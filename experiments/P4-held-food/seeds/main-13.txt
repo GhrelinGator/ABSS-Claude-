@@ -1,0 +1,7 @@
+seed 13, 100 founders, 20 days, the Hadza's temperatures (10 s)
+alive by 5 days: 98 94 88 83
+deaths: dehydration 5, animal 2, blows 10
+kcal eaten 701506; plant kg grass 42, tuber 226, berry 45, nut 0, greens 500, bitterRoot 249, nightshade 7, reed 125; meat kg 7.2; water kg 144
+pick up begun 2780, done 2704, failed 66; consume begun 14015; decisions 52038
+portions made NaN, kg gathered NaN, kg eaten from portions NaN; food-held agent-ticks 0
+food passed hand to hand: given 0 (0.00 kg), taken 0; all gives done 92, takes won 44

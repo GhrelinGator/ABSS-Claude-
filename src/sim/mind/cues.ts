@@ -6,7 +6,7 @@
 // means the same thing in every run of one version of the code.
 
 import { GROUP_KINDS } from '../world/animals.ts';
-import { MATERIALS, Material } from '../world/materials.ts';
+import { FoodMaterial, MATERIALS, Material, isFoodMaterial, plantFoodMaterial } from '../world/materials.ts';
 import { PLANT_SPECIES } from '../world/plants.ts';
 
 /** Kinds of cue (the top 4 bits). 0 is never a cue, so a zeroed key means "empty". */
@@ -113,6 +113,8 @@ export const ClassKind = {
   ANIMAL: 10,
   FIGURE: 11,
   FIRE: 12,
+  /** A portion of food lying or held (§5.9.5). */
+  FOOD: 13,
 } as const;
 
 function buildClasses() {
@@ -182,6 +184,15 @@ function buildClasses() {
   as(ClassKind.FIRE);
   const flaming = add('fire, flaming', SightGroup.FIRE, false);
   const smouldering = add('fire, smouldering', SightGroup.FIRE, false);
+  // Portions of food (§5.9.5), appended so no earlier class number changes: things on the ground.
+  const foodOf = new Int16Array(FoodMaterial.PLANT_FIRST + PLANT_SPECIES.length).fill(-1);
+  as(ClassKind.FOOD, FoodMaterial.MEAT);
+  foodOf[FoodMaterial.MEAT] = add('meat, a piece', SightGroup.GROUND, false);
+  for (const [index, species] of PLANT_SPECIES.entries()) {
+    const m = plantFoodMaterial(index);
+    as(ClassKind.FOOD, m);
+    foodOf[m] = add(`${species.name}, a portion`, SightGroup.GROUND, false);
+  }
   if (stillCount > 64) throw new Error(`cues: ${stillCount} still classes do not fit a 64-bit mask.`);
   // A touch-on cue packs two class numbers in 8 bits each (§4.16.3).
   if (classes.length > 256) throw new Error(`cues: ${classes.length} classes do not fit a touch-on cue.`);
@@ -207,6 +218,7 @@ function buildClasses() {
     figure,
     flaming,
     smouldering,
+    foodOf,
   };
 }
 
@@ -238,10 +250,14 @@ export function plantClass(species: number, look: number): number {
   return BUILT.plant[species] + look;
 }
 
-/** The class of a lying thing of material id `material`: stone plain or edged, wood small or long, hide; -1 for none. */
+/**
+ * The class of a lying thing of material id `material`: stone plain or edged, wood small or long, hide, a
+ * portion of food (§5.9.5); -1 for none.
+ */
 export function materialClass(material: number, edged: boolean, long: boolean): number {
   if (material === Material.WOOD) return long ? BUILT.longWood : BUILT.smallWood;
   if (material === Material.HIDE) return BUILT.hide;
+  if (isFoodMaterial(material)) return BUILT.foodOf[material];
   if (material < 0 || material >= BUILT.plainOf.length) return -1;
   return edged ? BUILT.edgedOf[material] : BUILT.plainOf[material];
 }
@@ -260,7 +276,7 @@ export function classKind(c: number): number {
 
 /**
  * Which one of its kind class `c` is: a plant's catalogue index, a stone's material id, 0 for small and
- * 1 for long wood, an animal group's kind; -1 for the rest.
+ * 1 for long wood, an animal group's kind, a portion's food material id; -1 for the rest.
  */
 export function classWhat(c: number): number {
   return c >= 0 && c < BUILT.whatOf.length ? BUILT.whatOf[c] : -1;

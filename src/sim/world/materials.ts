@@ -34,6 +34,28 @@ export const Material = {
   HIDE: 8,
 } as const;
 
+/**
+ * Food materials (DESIGN.md §5.9.1): meat, and the food of each plant species at 10 + its catalogue index
+ * (appended to the plants' order, which never changes). Kept apart from `Material`, whose count is the
+ * number of materials acts are practised on (§4.12); these are never renumbered either.
+ */
+export const FoodMaterial = { MEAT: 9, PLANT_FIRST: 10 } as const;
+
+/** The food material of plant species `species` (its index in PLANT_SPECIES). */
+export function plantFoodMaterial(species: number): number {
+  return FoodMaterial.PLANT_FIRST + species;
+}
+
+/** Is `material` a food (meat or a plant's food)? */
+export function isFoodMaterial(material: number): boolean {
+  return material >= FoodMaterial.MEAT && material < FoodMaterial.PLANT_FIRST + PLANT_SPECIES.length;
+}
+
+/** The plant species whose food `material` is; -1 for meat and for anything not a plant's food. */
+export function foodSpecies(material: number): number {
+  return material >= FoodMaterial.PLANT_FIRST && material < FoodMaterial.PLANT_FIRST + PLANT_SPECIES.length ? material - FoodMaterial.PLANT_FIRST : -1;
+}
+
 /** How a material fails when struck. */
 export const Fracture = {
   /** Breaks along smooth curved surfaces, so a blow can detach a thin piece with a keen edge. */
@@ -244,7 +266,34 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     standsUp: false,
     rotPerRealDay: 0.05,
   },
+  // Food (§5.9.1): soft, pliable, edgeless, too wet to burn, no screen or insulation [estimates]. It
+  // spoils in the pathogens system (§5.9.4), not by `rotPerRealDay`.
+  foodSpec('meat', FoodMaterial.MEAT),
+  ...PLANT_SPECIES.map((species, index) => foodSpec(`${species.name} food`, plantFoodMaterial(index))),
 ]);
+
+function foodSpec(name: string, id: number): MaterialSpec {
+  return {
+    name,
+    id,
+    densityKgM3: 1000,
+    hardness: 1,
+    fracture: Fracture.PLIABLE,
+    flakeEnergyJ: 0,
+    breakEnergyJPerKg: 0,
+    crumbleKgPerJ: 0,
+    freshEdge: 0,
+    weatheredEdge: 0,
+    sparkFuel: 0,
+    flammability: 0,
+    fuelMJPerKg: 0,
+    insulationCloPerKg: 0,
+    coverM2PerKg: 0,
+    shedsRain: 0,
+    standsUp: false,
+    rotPerRealDay: 0,
+  };
+}
 
 const BY_ID: ReadonlyArray<MaterialSpec | undefined> = (() => {
   const table: Array<MaterialSpec | undefined> = [];
@@ -294,6 +343,8 @@ export const LAST_BURN_LAYER = 'fire.lastBurnDay';
 
 export const OBJECT_STORE = 'objects';
 export const ROCK_SHELTER_STORE = 'rockShelters';
+/** Object columns other systems name. */
+export const OBJECT_COLUMNS = { pathogenLoad: 'pathogenLoad' } as const;
 
 export const MATERIAL_CONSTANTS = {
   /**
@@ -407,6 +458,8 @@ function declareObjects(state: SimState): void {
   for (const name of ['mass', 'length', 'edge', 'integrity']) store.ensureColumn({ name, dtype: 'f32', category: 'body' });
   // Id of the agent holding it; 0 while it lies on the ground.
   store.ensureColumn({ name: 'holder', dtype: 'u32', category: 'body' });
+  // Microbes in a portion of meat, 0 to 1 as carcass meat's (§2.14, §5.9.1); 0 for everything else.
+  store.ensureColumn({ name: OBJECT_COLUMNS.pathogenLoad, dtype: 'f32', category: 'body' });
 
   const shelters = state.addStore(ROCK_SHELTER_STORE);
   shelters.ensureColumn({ name: 'kind', dtype: 'u8', category: 'identity' });
@@ -497,6 +550,22 @@ export function takeWood(sim: Sim, long: boolean, x: number, y: number, s: Uint3
   }
   stock[cell] -= mass;
   return spawnObject(sim, Material.WOOD, x, y, mass, length, wood.weatheredEdge);
+}
+
+/** Length of a portion of food of this mass, m: a roughly equant lump (§5.9.1). */
+export function portionLength(massKg: number): number {
+  return stoneLength(massKg, 1000);
+}
+
+/**
+ * Put a portion of food into the world, lying at (x, y) (§5.9.2): `material` a food material, `load` its
+ * pathogen load (meat's; 0 for a plant's food). Where it came from has already given it up. Returns its slot.
+ */
+export function spawnPortion(sim: Sim, material: number, x: number, y: number, massKg: number, load: number): number {
+  if (!isFoodMaterial(material)) throw new RangeError(`spawnPortion: material ${material} is not food.`);
+  const slot = spawnObject(sim, material, x, y, massKg, portionLength(massKg), 0);
+  sim.state.store(OBJECT_STORE).column<Float32Array>(OBJECT_COLUMNS.pathogenLoad).data[slot] = load < 0 ? 0 : load > 1 ? 1 : load;
+  return slot;
 }
 
 // ---------------------------------------------------------------- striking

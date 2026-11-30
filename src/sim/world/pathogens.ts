@@ -1,10 +1,13 @@
 // Pathogens in water and rotting meat: real causes agents can't see (docs/DESIGN.md §2.7, §2.14).
 
+import { exp, log } from '../core/dmath.ts';
 import { defineSystem } from '../core/registry.ts';
 import type { SystemDef } from '../core/registry.ts';
 import type { Sim, SimState } from '../sim.ts';
-import { CARCASS_LAYER, CARCASS_LOAD_LAYER } from './animals.ts';
-import { CLIMATE_CONSTANTS, CLIMATE_PARTS, dailyMeanTemperatureC } from './climate.ts';
+import { ANIMAL_CONSTANTS, CARCASS_LAYER, CARCASS_LOAD_LAYER } from './animals.ts';
+import { CLIMATE_CONSTANTS, CLIMATE_PARTS, MOISTURE_LAYER, dailyMeanTemperatureC } from './climate.ts';
+import { FoodMaterial, MATERIAL_CONSTANTS, OBJECT_COLUMNS, OBJECT_STORE, foodSpecies, isFoodMaterial, rotFactor } from './materials.ts';
+import { PLANT_SPECIES } from './plants.ts';
 import { TERRAIN_LAYERS, Water } from './terrain.ts';
 
 export const WATER_PATHOGEN_LAYER = 'water.pathogen';
@@ -32,7 +35,8 @@ export const PATHOGEN_CONSTANTS = {
 const P = PATHOGEN_CONSTANTS;
 
 // ALIBI: microbes multiply in warm standing water and in dead flesh, and running water carries
-// them away, whether or not anything ever drinks or eats there.
+// them away, whether or not anything ever drinks or eats there; picked fruit, dug roots and cut
+// meat spoil wherever they lie or are held (§5.9.4), whoever picked them.
 export const pathogens: SystemDef = defineSystem({
   name: 'world.pathogens',
   declare(state: SimState) {
@@ -41,6 +45,7 @@ export const pathogens: SystemDef = defineSystem({
     state.world.ensureLayer(CARCASS_LAYER, 'f32');
     state.world.ensureLayer(TERRAIN_LAYERS.waterKind, 'u8');
     state.world.ensureLayer(TERRAIN_LAYERS.elevation, 'f32');
+    state.world.ensureLayer(MOISTURE_LAYER, 'f32');
   },
   init(sim: Sim) {
     const kind = sim.state.world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind);
@@ -64,6 +69,46 @@ export const pathogens: SystemDef = defineSystem({
     const lapse = CLIMATE_CONSTANTS.lapseRatePerM;
     const reference = CLIMATE_CONSTANTS.referenceElevationM;
     const growthSpan = P.lakeGrowthFullAtC - P.lakeGrowthFromC;
+    const cellSizeM = config.world.cellSizeM;
+    const moisture = world.layer<Float32Array>(MOISTURE_LAYER);
+    // Food lying or held (§5.9.4), when the objects store exists (pipelines without materials have none).
+    const objects = state.stores.find((s) => s.name === OBJECT_STORE) ?? null;
+    // −ln 2 ÷ each plant food's storage half-life, real days.
+    const spoilRate = PLANT_SPECIES.map((sp) => -log(2) / sp.storageHalfLifeDays);
+    const A = ANIMAL_CONSTANTS;
+
+    /** Food objects spoil: plant food by its storage half-life × the rot factor, meat as carcass meat. */
+    function spoilFood(atReference: number): void {
+      if (objects === null || objects.count === 0) return;
+      const material = objects.column<Uint8Array>('material').data;
+      const ox = objects.column<Float64Array>('x').data;
+      const oy = objects.column<Float64Array>('y').data;
+      const mass = objects.column<Float32Array>('mass').data;
+      const load = objects.column<Float32Array>(OBJECT_COLUMNS.pathogenLoad).data;
+      const alive = objects.alive.data;
+      const high = objects.highWater;
+      for (let slot = 0; slot < high; slot++) {
+        if (alive[slot] !== 1 || !isFoodMaterial(material[slot])) continue;
+        let i = Math.floor(ox[slot] / cellSizeM);
+        let j = Math.floor(oy[slot] / cellSizeM);
+        i = i < 0 ? 0 : i >= W ? W - 1 : i;
+        j = j < 0 ? 0 : j >= H ? H - 1 : j;
+        const cell = j * W + i;
+        const temperature = atReference - lapse * (elevation[cell] - reference);
+        let m = mass[slot];
+        if (material[slot] === FoodMaterial.MEAT) {
+          m *= 1 - (A.rotPerDay + A.rotPerDayPerC * (temperature > 0 ? temperature : 0));
+          if (temperature > P.meatGrowthFromC) {
+            const l = load[slot] + P.meatPerDegreeDay * (temperature - P.meatGrowthFromC);
+            load[slot] = l < 1 ? l : 1;
+          }
+        } else {
+          m *= exp(spoilRate[foodSpecies(material[slot])] * rotFactor(temperature, moisture[cell]));
+        }
+        if (!(m >= MATERIAL_CONSTANTS.leastPieceKg)) objects.remove(slot);
+        else mass[slot] = m;
+      }
+    }
 
     /** Carcass meat in the 3 × 3 cells around k, kg. */
     function meatAround(k: number): number {
@@ -107,6 +152,7 @@ export const pathogens: SystemDef = defineSystem({
         }
         water[k] = l < 0 ? 0 : l > 1 ? 1 : l;
       }
+      spoilFood(atReference);
     };
   },
 });
