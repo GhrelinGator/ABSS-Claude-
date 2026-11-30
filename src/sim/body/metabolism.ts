@@ -206,6 +206,8 @@ export const BODY_COLUMNS = {
 const C = BODY_COLUMNS;
 /** body.injury's heat of healing (§3.10), named here so metabolism need not import injury. */
 const HEAL_COLUMN = 'healW';
+/** body.injury's lean tissue lost to wounds and still to be rebuilt (§3.10): not a sign of hunger. */
+const REBUILD_COLUMN = 'rebuildKg';
 /** body.fitness's trained muscle (§3.11), named here so metabolism need not import fitness. */
 const TRAINED_COLUMN = 'trainedKg';
 /** body.reproduction's heat of pregnancy and of making milk, and the mass a pregnancy adds (§3.13). */
@@ -423,6 +425,7 @@ export const metabolism: SystemDef = defineSystem({
     const dies = deathDoor(sim, 'body.metabolism');
     // The heat of healing and fighting infection, when the pipeline holds body.injury (§3.10).
     const healing = agents.hasColumn(HEAL_COLUMN);
+    const rebuilding = agents.hasColumn(REBUILD_COLUMN);
     // Trained muscle, when the pipeline holds body.fitness (§3.11): the frame is built lean mass less it.
     const training = agents.hasColumn(TRAINED_COLUMN);
     // Pregnancy and milk, when the pipeline holds body.reproduction (§3.13).
@@ -456,6 +459,7 @@ export const metabolism: SystemDef = defineSystem({
       const gravid = bearing ? agents.column<Float64Array>(GRAVID_COLUMN).data : null;
       const basalScale = inherited ? agents.column<Float64Array>(BASAL_SCALE_COLUMN).data : null;
       const withheld = agents.column<Float64Array>(C.basalWithheld.name).data;
+      const owed = rebuilding ? agents.column<Float64Array>(REBUILD_COLUMN).data : null;
       const balance = agents.column<Float64Array>(C.netPerDay.name).data;
 
       for (let slot = 0; slot < agents.highWater; slot++) {
@@ -537,12 +541,13 @@ export const metabolism: SystemDef = defineSystem({
         lean[slot] = newLean;
 
         // The withheld share follows its target: the larger of the deficit ramp (the balance averaged over
-        // about a day, in multiples of the basal rate) and the depletion ramp (lean mass short of built).
+        // about a day, in multiples of the basal rate) and the depletion ramp (lean mass short of built, not
+        // counting tissue a wound took that is still to be rebuilt).
         const averaged = balance[slot] + (net * ticksPerDay - balance[slot]) * balanceShare;
         balance[slot] = averaged;
         let deficit = (-averaged / (ownBasalPerSecond * 86_400) - M.withheldDeficitFrom) / deficitSpan;
         deficit = deficit < 0 ? 0 : deficit > 1 ? 1 : deficit;
-        let depletion = (1 - newLean / leanBuilt[slot]) / M.withheldDepletionFull;
+        let depletion = (1 - (owed ? newLean + owed[slot] : newLean) / leanBuilt[slot]) / M.withheldDepletionFull;
         depletion = depletion < 0 ? 0 : depletion > 1 ? 1 : depletion;
         const target = M.withheldMax * (deficit > depletion ? deficit : depletion);
         withheld[slot] = kept + (target - kept) * withheldShare;

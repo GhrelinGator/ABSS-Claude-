@@ -145,6 +145,10 @@ test('a wound bleeding 600 mL a minute kills by shock within the hour; one bleed
   const mobility = col(sim, INJURY_COLUMNS.mobility.name)[light];
   assert.ok(mobility > 0.5 && mobility <= 1, `bleeding 0.5 L weakens a little (${mobility})`);
   assert.equal(injuries(sim, InjuryKind.WOUND), 2);
+  // Blood lost is lean tissue owed, not hunger: a fed bleeder withholds none of its basal rate (T-025).
+  stepSim(sim, 4 * TPD);
+  const withheld = col(sim, BODY_COLUMNS.basalWithheld.name)[light];
+  assert.ok(withheld < 0.001, `a fed bleeder withholds ${withheld}`);
   assert.deepEqual(auditConserved(sim.state.agents), []);
 });
 
