@@ -62,10 +62,11 @@ docs/          design, roadmap, status, decisions, research, tuning log.
 - Check that GitHub's run of the tests comes back green: `gh api "repos/GhrelinGator/ABSS-Claude-/actions/runs?branch=<branch>&per_page=3"`. Report its result, not just the local one.
 - When it's green, merge it yourself (D-025): `gh api repos/GhrelinGator/ABSS-Claude-/pulls/<n>/merge -X PUT -f merge_method=merge`. Leave it open, and say why, only if it waits on one of the owner decisions below.
 
-## Owner's standing instructions (2026-11-16, D-025; 2026-11-19, D-034)
+## Owner's standing instructions (2026-11-16, D-025; 2026-11-19, D-034; 2026-11-29, D-065)
 
 - **Decide as much as you want, as long as it serves the primary goal** (the Prime Directive). Don't ask about choices inside a milestone; record them in `DECISIONS.md` instead.
 - **Still ask the owner, and wait,** before: a missing mechanism (nudge-protocol (c), `GUARDRAILS.md` §4) in agents' minds (perception, learning, memory, choice, drives, biases) or between agents (signals, imitation, giving, mate choice); a classification that is ambiguous; adding a drive (`GUARDRAILS.md`); and merging any work that reports a social phenomenon emerged (he sees the claim and its null model first).
+- **Don't let a question idle the project (D-065, 2026-11-29: "make this stuff more automated").** Q16 left every hourly run stopping for four days. So: (1) **ask early**: write a question into "Decisions needed from the owner" as soon as it can be foreseen, with its options and a recommendation, not when it blocks; (2) **merge what doesn't need him**, so `main` stays current and only the part waiting on him is held; (3) **keep building**: while a question waits, runs take the next item under "Work while a question waits" in `STATUS.md` that doesn't depend on the answer, and stop only when none is left; (4) **lead with it**: when a question is waiting, the run's closing sentences start with it in plain words, so the push to his phone carries it. His approval on the list above is unchanged.
 - **Tell him, without waiting,** about a new mechanism with no social content: in the world (land, water, weather, plants, animals, pathogens, materials, fire) or in agents' bodies (energy and water, injury, illness, aging, growth, pregnancy and birth) (D-034); about removing or simplifying a designed mechanism (`GUARDRAILS.md`); and about anything surprising. The alibi rule, the banned terms, logging before a change and preregistration still apply to all of it; only the wait is gone.
 
 ## Unattended runs (D-025, D-030, D-034)
@@ -76,10 +77,10 @@ Scheduled sessions build the project while the owner is away; he doesn't code. A
 3. **Do the next milestone** named in `STATUS.md` under "Next action": one milestone, or two when `STATUS.md` says they're small enough to share a run.
 4. **[F] milestones run on Opus too** (D-034: the owner has no Fable credits). Be extra careful on them, and when one merges, add it to "For a Fable second look" in `STATUS.md` with its pull request and the judgment calls a Fable session should re-check.
 5. **Push as you go.** Commit and push whenever a piece passes its tests, so a run cut off by a usage limit leaves its work on GitHub.
-6. **Stop at owner decisions** (the list above): write the question under "Decisions needed from the owner" in `STATUS.md`, push it, and leave the pull request open.
+6. **At an owner decision** (the list above): write the question under "Decisions needed from the owner" in `STATUS.md`, merge whatever doesn't need his answer, and hold only what does. A later run that finds the next milestone waiting on him takes an item from "Work while a question waits" instead of stopping (D-065).
 7. **Log the run.** Before merging, add one line to `docs/RUNS.md`: date and time (US Central), milestone, outcome, and pull request. Runs that stop at once (rule 1) don't log.
 8. **Spend carefully.** The owner's usage limits are the project's budget. Batch checks into few commands; don't probe what a test already shows.
-9. **End with three plain sentences at most:** what was built, what to look at on the page, and anything that needs him or that he should hear about (such as a new mechanism added without waiting, D-034).
+9. **End with three plain sentences at most**, the first being any question waiting on him (D-065): what was built, what to look at on the page, and anything that needs him or that he should hear about (such as a new mechanism added without waiting, D-034).
 
 ## Chained runs
 

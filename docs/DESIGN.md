@@ -1498,6 +1498,7 @@ ALIBI (in `sleep.ts`): the pressure to sleep that builds in a nervous system whi
 - **Q14's dials:** without `needCuriosity` 27 more of 800 starved and 53 fewer were alive at day 20; without `restlessness` nothing measurable changed. Consume acts on seeds 7 and 8 failed more often in the first 15 days (63–86% against 42–58%), as the untried is tried more under need.
 - **Cold** is the second cause of death: more founders live into the compressed winter (§4.14.3).
 - The Phase 3 checks (`results.md`): 3a and 4 pass; 1 (now), 2 and 3b fail. Check 1 failed because learners start better on day 1, so their lifetime's rise over the baseline is smaller, and on one seed they traded energy for less poison.
+- **Answered 2026-11-29 (Q16, D-064):** a mind feels what it holds (milestone 3.7d), measured again before anything is done about the cold.
 
 ## 5. Interaction primitives
 
