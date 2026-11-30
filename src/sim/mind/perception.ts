@@ -586,6 +586,7 @@ export function createPerception(sim: Sim): Perception {
     agentsCount = agents.count;
     const alive = agents.alive.data;
     agentGrid.build(agents.column<Float64Array>('x').data, agents.column<Float64Array>('y').data, agents.highWater, (s) => alive[s] === 1);
+    fetchOthers();
   }
 
   function refreshAnimals(): void {
@@ -716,6 +717,44 @@ export function createPerception(sim: Sim): Perception {
   const figureCue = cue(CueKind.CLASS, CLASS.figure);
   const col = <T extends Float64Array | Float32Array | Uint8Array | Uint32Array>(name: string): T | null =>
     agents.hasColumn(name) ? agents.column<T>(name).data : null;
+  // The columns a look reads of others, fetched with the agents' index (they move only when agents are spawned).
+  const none64: Float64Array = new Float64Array(0);
+  let seenMotion: Uint8Array = new Uint8Array(0);
+  let seenAct: Uint8Array = new Uint8Array(0);
+  let seenCue: Uint32Array = new Uint32Array(0);
+  let seenWho: Uint32Array = new Uint32Array(0);
+  let heldCol: Uint32Array | null = null;
+  let sexCol: Uint8Array | null = null;
+  let leanCol = none64;
+  let energyCol = none64;
+  let gutCol = none64;
+  let coreCol: Float64Array | null = null;
+  let woundCol: Float64Array | null = null;
+  let bleedCol = none64;
+  let burnCol = none64;
+  let mobilityCol = none64;
+  let armCol = none64;
+  function fetchOthers(): void {
+    seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
+    seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
+    seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
+    seenWho = agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data;
+    heldCol = col<Uint32Array>(HELD_COLUMN);
+    sexCol = col<Uint8Array>(BODY_COLUMNS.sex.name);
+    if (sexCol !== null) {
+      leanCol = agents.column<Float64Array>(BODY_COLUMNS.leanKg.name).data;
+      energyCol = agents.column<Float64Array>(BODY_COLUMNS.energy.name).data;
+      gutCol = agents.column<Float64Array>(BODY_COLUMNS.gut.name).data;
+    }
+    coreCol = col<Float64Array>(HEAT_COLUMNS.coreC.name);
+    woundCol = col<Float64Array>(INJURY_COLUMNS.woundCm2.name);
+    if (woundCol !== null) {
+      bleedCol = agents.column<Float64Array>(INJURY_COLUMNS.bleedMlMin.name).data;
+      burnCol = agents.column<Float64Array>(INJURY_COLUMNS.burnShare.name).data;
+      mobilityCol = agents.column<Float64Array>(INJURY_COLUMNS.mobility.name).data;
+      armCol = agents.column<Float64Array>(INJURY_COLUMNS.armUse.name).data;
+    }
+  }
 
   // ALIBI: what another animal is doing, what is in its grip and what shape its body is in are on its surface
   // for any eye near enough, whether or not anything ever comes of seeing them (§5.7.4).
@@ -724,23 +763,19 @@ export function createPerception(sim: Sim): Perception {
    * seen of it (§5.7.1). `me` is the looker's id; the first `who` entries of whoSlot are the persons named.
    */
   function seeOther(out: Percepts, n: number, s: number, d: number, hide: number, me: number, who: number): void {
-    const motion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
-    const act = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
-    const on = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
-    const whom = agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data;
     const ids = agents.id.data;
-    out.motion[n] = motion[s];
-    const a = act[s];
+    out.motion[n] = seenMotion[s];
+    const a = seenAct[s];
     if (a !== 0) {
       out.doing[n] = a;
-      const target = whom[s];
+      const target = seenWho[s];
       if (target !== 0) {
         // A person acted on: who it is if this look names it, or it is the looker; else a person's shape.
         let named = target === me;
         for (let q = 0; q < who && !named; q++) named = ids[whoSlot[q]] === target;
         out.doingOn[n] = named ? cue(CueKind.INDIVIDUAL, target) : figureCue;
       } else {
-        const c = on[s];
+        const c = seenCue[s];
         if (c >>> 24 === CueKind.CLASS) {
           const k = c & 0xffffff;
           if (k < groupOf.length && d <= R[groupOf[k]] * hide) out.doingOn[n] = c;
@@ -748,8 +783,8 @@ export function createPerception(sim: Sim): Perception {
       }
     }
     // What its hands hold, each within its own class's range.
-    const held = col<Uint32Array>(HELD_COLUMN);
-    if (held !== null && objects.count > 0) {
+    const held = heldCol;
+    if (held !== null && (held[2 * s] | held[2 * s + 1]) !== 0 && objects.count > 0) {
       const holder = objects.column<Uint32Array>('holder').data;
       const material = objects.column<Uint8Array>('material').data;
       const edge = objects.column<Float32Array>('edge').data;
@@ -765,24 +800,24 @@ export function createPerception(sim: Sim): Perception {
     }
     // Its body.
     let bits = 0;
-    const sex = col<Uint8Array>(BODY_COLUMNS.sex.name);
+    const sex = sexCol;
     if (sex !== null && sex[s] !== Sex.NONE) {
       if (sex[s] === Sex.FEMALE) bits |= Looks.FEMALE;
-      const lean = agents.column<Float64Array>(BODY_COLUMNS.leanKg.name).data[s];
-      const fat = fatKgOf(agents.column<Float64Array>(BODY_COLUMNS.energy.name).data[s], agents.column<Float64Array>(BODY_COLUMNS.gut.name).data[s], lean);
+      const lean = leanCol[s];
+      const fat = fatKgOf(energyCol[s], gutCol[s], lean);
       const kg = lean + (fat > 0 ? fat : 0);
       if (kg < OTHERS.smallBelowKg) bits |= Looks.SIZE_SMALL;
       else if (kg < OTHERS.midBelowKg) bits |= Looks.SIZE_MID;
     }
-    const core = col<Float64Array>(HEAT_COLUMNS.coreC.name);
-    const wound = col<Float64Array>(INJURY_COLUMNS.woundCm2.name);
+    const core = coreCol;
+    const wound = woundCol;
     if (wound !== null && core !== null && core[s] !== 0) {
       if (d <= R[SightGroup.GROUND] * hide) {
-        if (wound[s] >= OTHERS.woundCm2 || agents.column<Float64Array>(INJURY_COLUMNS.bleedMlMin.name).data[s] >= OTHERS.bleedMlMin) bits |= Looks.WOUND;
-        if (agents.column<Float64Array>(INJURY_COLUMNS.burnShare.name).data[s] >= OTHERS.burnShare) bits |= Looks.BURN;
+        if (wound[s] >= OTHERS.woundCm2 || bleedCol[s] >= OTHERS.bleedMlMin) bits |= Looks.WOUND;
+        if (burnCol[s] >= OTHERS.burnShare) bits |= Looks.BURN;
       }
-      if (agents.column<Float64Array>(INJURY_COLUMNS.mobility.name).data[s] < OTHERS.lameBelow) bits |= Looks.LAME;
-      if (agents.column<Float64Array>(INJURY_COLUMNS.armUse.name).data[s] < OTHERS.armBelow) bits |= Looks.ARM;
+      if (mobilityCol[s] < OTHERS.lameBelow) bits |= Looks.LAME;
+      if (armCol[s] < OTHERS.armBelow) bits |= Looks.ARM;
     }
     out.looks[n] = bits;
   }
