@@ -153,6 +153,7 @@ export const DEATH_WORDS: Readonly<Record<number, string>> = {
   [metabolism.DeathCause.CONGENITAL]: 'inherited disorder',
   [metabolism.DeathCause.POISONING]: 'poison',
   [metabolism.DeathCause.ANIMAL]: 'animals',
+  [metabolism.DeathCause.BLOWS]: 'blows from a person',
 };
 
 /** "thirst", "thirst or hunger", or "a cause not recorded". */
@@ -357,6 +358,16 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
           return worked === Act.STRIKE ? `striking ${what}` : `${moving ? going : 'going'} to strike ${what}`;
         case Act.MANIPULATE:
           return `knocking or rubbing what it holds against ${what}`;
+        case Act.GIVE:
+          return worked === Act.GIVE ? `handing something to ${what}` : `${moving ? going : 'going'} to hand something to ${what}`;
+        case Act.TAKE:
+          return worked === Act.TAKE ? `pulling at what ${what} holds` : `${moving ? going : 'going'} to take what ${what} holds`;
+        case Act.TOUCH:
+          return worked === Act.TOUCH ? `pressed against ${what}` : `${moving ? going : 'going'} to ${what} to touch`;
+        case Act.FOLLOW:
+          return worked === Act.FOLLOW ? `keeping up with ${what}` : `${moving ? going : 'going'} after ${what}`;
+        case Act.ATTEND:
+          return `watching ${what}`;
         default:
           return 'nothing yet';
       }

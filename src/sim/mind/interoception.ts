@@ -24,6 +24,11 @@ export const INTEROCEPTION = {
   /** Pain: open wound cm² at the most pain; burned share of skin × this [estimates]. */
   woundMostCm2: 100,
   burnPerShare: 5,
+  /**
+   * Bruising's blow energy at the most pain, J (§5.8.4, T-027) [estimate: a 1 kg stone swung hard, about
+   * 30 J, hurts 0.15, past the rise of 0.1 at which pain interrupts what a body does, §4.7.2].
+   */
+  bruiseMostJ: 200,
 } as const;
 const K = INTEROCEPTION;
 
@@ -82,6 +87,7 @@ export function createInteroception(sim: Sim): Interoception {
   let leg = f(INJURY_COLUMNS.legBroken.name);
   let arm = f(INJURY_COLUMNS.armBroken.name);
   let strain = f(INJURY_COLUMNS.strain.name);
+  let bruise = f(INJURY_COLUMNS.bruiseJ.name);
   let woundInf = f(INJURY_COLUMNS.woundInfection.name);
   let gutInf = f(INJURY_COLUMNS.gutInfection.name);
   let fitness = f(FITNESS_COLUMNS.fitness.name);
@@ -109,6 +115,7 @@ export function createInteroception(sim: Sim): Interoception {
       leg = f(INJURY_COLUMNS.legBroken.name);
       arm = f(INJURY_COLUMNS.armBroken.name);
       strain = f(INJURY_COLUMNS.strain.name);
+      bruise = f(INJURY_COLUMNS.bruiseJ.name);
       woundInf = f(INJURY_COLUMNS.woundInfection.name);
       gutInf = f(INJURY_COLUMNS.gutInfection.name);
       fitness = f(FITNESS_COLUMNS.fitness.name);
@@ -154,6 +161,7 @@ export function createInteroception(sim: Sim): Interoception {
       free *= 1 - clamp01(burn[slot] * K.burnPerShare);
       free *= 1 - clamp01(leg[slot] > arm[slot] ? leg[slot] : arm[slot]);
       free *= 1 - clamp01(strain[slot]);
+      free *= 1 - clamp01(bruise[slot] / K.bruiseMostJ);
       free *= 1 - clamp01(woundInf[slot] + gutInf[slot]);
       free *= 1 - clamp01(poisonStrength(poisonActive[slot], mass) / GUT.painAt);
       out[offset + Channel.PAIN] = 1 - free;
@@ -173,6 +181,7 @@ export function createInteroception(sim: Sim): Interoception {
       free *= 1 - clamp01(burn[slot] * K.burnPerShare);
       free *= 1 - clamp01(leg[slot] > arm[slot] ? leg[slot] : arm[slot]);
       free *= 1 - clamp01(strain[slot]);
+      free *= 1 - clamp01(bruise[slot] / K.bruiseMostJ);
       const g = gutInf[slot];
       const p = poisonActive[slot];
       if (!(g > 0) && !(p > 0)) return 0;
