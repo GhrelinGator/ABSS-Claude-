@@ -1,0 +1,40 @@
+thirsty choices: 100 founders, 48 days, seed 12, the Hadza's temperatures; choices made with thirst > 0.5
+
+[dehydration] 37 founders, 5298 thirsty choices (37 founders made any)
+  a drink among the candidates: water in sight 4%, only remembered water 25%, none 72%
+  when offered: thirst 0.76; drinking predicted to change thirst by -0.068; never learned (variance at the prior) 29%; chance of a drink 0%; best value less the drink's 1.158
+  valued highest instead: consume plant 48%, sleep 9%, approach plant 6%, avoid plant 6%, explore 4%, strike stone 3%
+  drinks begun at these choices: 2 (replayed chances expect 1.5)
+
+[starvation] 31 founders, 2078 thirsty choices (20 founders made any)
+  a drink among the candidates: water in sight 1%, only remembered water 22%, none 77%
+  when offered: thirst 0.61; drinking predicted to change thirst by -0.031; never learned (variance at the prior) 76%; chance of a drink 0%; best value less the drink's 0.828
+  valued highest instead: consume plant 18%, explore 16%, strike stone 13%, sleep 12%, strike wood 8%, approach plant 7%
+  drinks begun at these choices: 4 (replayed chances expect 1.9)
+
+[animal] 15 founders, 684 thirsty choices (5 founders made any)
+  a drink among the candidates: water in sight 6%, only remembered water 68%, none 26%
+  when offered: thirst 0.67; drinking predicted to change thirst by -0.195; never learned (variance at the prior) 95%; chance of a drink 0%; best value less the drink's 0.814
+  valued highest instead: consume plant 69%, sleep 11%, explore 6%, approach plant 5%, avoid plant 2%, avoid stone 2%
+  drinks begun at these choices: 2 (replayed chances expect 1.6)
+
+[alive] 10 founders, 1591 thirsty choices (8 founders made any)
+  a drink among the candidates: water in sight 7%, only remembered water 17%, none 76%
+  when offered: thirst 0.70; drinking predicted to change thirst by -0.090; never learned (variance at the prior) 15%; chance of a drink 1%; best value less the drink's 0.554
+  valued highest instead: consume plant 24%, approach plant 16%, sleep 11%, pick_up wood 10%, drop wood 10%, rest 4%
+  drinks begun at these choices: 3 (replayed chances expect 2.7)
+
+[poisoning] 4 founders, 159 thirsty choices (2 founders made any)
+  a drink among the candidates: water in sight 1%, only remembered water 9%, none 91%
+  when offered: thirst 0.51; drinking predicted to change thirst by -0.209; never learned (variance at the prior) 100%; chance of a drink 6%; best value less the drink's 0.370
+  valued highest instead: explore 33%, manipulate wood 13%, avoid stone 13%, pick_up stone 13%, approach shelter 7%, sleep 7%
+  drinks begun at these choices: 1 (replayed chances expect 0.9)
+
+[two causes in a tick] 2 founders, 441 thirsty choices (2 founders made any)
+  a drink among the candidates: water in sight 0%, only remembered water 39%, none 61%
+  when offered: thirst 0.59; drinking predicted to change thirst by -0.066; never learned (variance at the prior) 0%; chance of a drink 1%; best value less the drink's 0.454
+  valued highest instead: strike stone 47%, manipulate stone 16%, sleep 14%, avoid litter 12%, consume plant 8%, strike animal 1%
+  drinks begun at these choices: 1 (replayed chances expect 1.1)
+
+[hyperthermia] 1 founders, 0 thirsty choices (0 founders made any)
+  a drink among the candidates: water in sight —, only remembered water —, none —

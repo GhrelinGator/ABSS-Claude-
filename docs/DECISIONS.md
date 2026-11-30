@@ -778,3 +778,17 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Judgment calls for a Fable session:** the order of work and leaving perception last; the engine as an option outside `config`; the reading of one kernel's ×2 as the planning figure; the claim that the world and bodies, not the mind, set the floor.
 - **Owner approval:** none needed (benchmarks and a plan; nothing in the simulation changed). He is told what the port can and cannot buy (D-034: anything surprising) and asked Q17 early.
 - **Null-model re-run:** not applicable; nothing in the simulation changed and nothing is claimed.
+
+### D-073: Thirst in the warmth diagnosed: founders eat half as much once eating no longer warms them, most never have water among their choices, and drinking learned when barely thirsty predicts little; nothing changed, Q18 asked
+- **Date:** 2026-11-30 (US Central, early morning) · **Status:** Accepted (a diagnosis; `DESIGN.md` §4.18 [provisional])
+- **Who:** Opus 5.5, unattended run, side work while Q11 holds 4.2 (D-065): item 4 of "Work while a question waits", tagged [F]. The week's eighth run.
+- **Decisions:**
+  1. **Measure before anything else, and change nothing in `src/`** (`GUARDRAILS.md` §4): 3.7's `thirst.ts` extended (the Hadza's temperatures, death causes from the tally, the water balance, diet and drives by day), and a new `thirst-choice.ts` that watches the real predictor at every thirsty choice and replays `choose()`. The watcher passes every call through; the run is the same run, and its replayed chances match the drinks begun.
+  2. **3.7's diagnostic misread when an act began:** thirst read at the end of the tick, after a drink had lowered it. Corrected in the script; §4.14.1's conclusions do not rest on it.
+  3. **Classification** (T-026): the water balance and water in reach are **(d)**, true consequences of what is built (eating no longer relieves the cold in the warmth, so founders eat about half as much and take in half the water with food; most thirsty founders never see or remember water); **valuing a drink is ambiguous** (drinking learned only when barely thirsty predicts little when very thirsty), a mind matter, so **Q18** goes to the owner, asked early (D-065), blocking nothing.
+  4. **§4.17.5's guess of more sweat is corrected** in place with a note, not removed.
+  5. **Seeds 12, 17 and 18** (most and fewest deaths of thirst in 3.7e), against the default temperatures and blank minds, were enough to separate the links; no other seed was run.
+- **Alternatives considered:** reading what is in sight with a second perception, as `experiments/P3-minds-exit-4/run.ts` does (watching the predictor gives the mind's own candidates, including remembered water, at no risk to the run); a test that builds a thirsty agent beside water by hand (it would show what the mind does in one case, not how often the case arises).
+- **Judgment calls for a Fable session:** the classification of link 2 as ambiguous rather than (d); recommending (a) in Q18; the 150 m and 0.5 thresholds in the diagnostics; reading the cold's extra eating as eating learned to relieve the cold (measured as what eating keys predict, not separated by an ablation); not checking water turnover.
+- **Owner approval:** none needed for a diagnosis; Q18 is his. He is told what was found (D-034: anything surprising: the cold had been making founders eat).
+- **Null-model re-run:** not applicable (no social outcome).

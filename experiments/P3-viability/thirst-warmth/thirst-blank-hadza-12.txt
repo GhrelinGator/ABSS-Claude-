@@ -1,0 +1,41 @@
+thirst diagnosis: 100 founders, 48 days, seed 12, blank minds, the Hadza's temperatures
+groups by the death tally's cause (0 of 100 guessed from the drive at its limit, two causes in one tick)
+
+[starvation] 91 founders; died at day (median) 35.5
+  start: median 1231 m from water; within 400 m 20/91
+  ever drank 59/91; first drink at hour (median of drinkers) 101.8; drinking ticks a life (median) 1
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 0/91; remembered a water cell 0/91
+  thirsty (> 0.3) ticks with water within 400 m: 7%; mean distance from water over life (median) 2063 m; at the end 2500 m
+  acts begun while thirst > 0.5: consume 17%, approach 31%, avoid 31%, explore 3%, rest 2%, sleep 5%, pick_up 4%, drop 4%, strike 1%, manipulate 2% (2380); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 1.25 kg, with food 0.92, drunk 0.03; sweat 0.8% of its most
+
+[dehydration] 6 founders; died at day (median) 41.0
+  start: median 1980 m from water; within 400 m 1/6
+  ever drank 5/6; first drink at hour (median of drinkers) 58.5; drinking ticks a life (median) 4
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 0/6; remembered a water cell 0/6
+  thirsty (> 0.3) ticks with water within 400 m: 9%; mean distance from water over life (median) 1584 m; at the end 3587 m
+  acts begun while thirst > 0.5: consume 15%, approach 31%, avoid 31%, explore 4%, rest 4%, sleep 5%, pick_up 4%, drop 4%, strike 1%, manipulate 3% (354); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 1.33 kg, with food 0.94, drunk 0.05; sweat 0.9% of its most
+
+[animal] 3 founders; died at day (median) 10.1
+  start: median 600 m from water; within 400 m 1/3
+  ever drank 1/3; first drink at hour (median of drinkers) 228.0; drinking ticks a life (median) 0
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 0/3; remembered a water cell 0/3
+  thirsty (> 0.3) ticks with water within 400 m: 18%; mean distance from water over life (median) 1318 m; at the end 383 m
+  acts begun while thirst > 0.5: consume 40%, approach 20%, avoid 20%, sleep 20% (5); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 1.09 kg, with food 0.63, drunk 0.09; sweat 1.3% of its most
+
+by day, all living founders: founder-days, water a founder-day lost / with food / drunk (kg), sweat, deaths of dehydration; mean hunger, thirst and cold; share of time eating; the most eating is learned to lower the cold drive (mean of founders' best); kcal eaten a founder-day; kg eaten a founder-day by plant and meat; the water share of food eaten
+  plants: grass, tuber, berry, nut, greens, bitterRoot, nightshade, reed
+  days 1–4: 398, 1.32 / 0.85 / 0.07, 1.8%, 0; 0.49 0.08 0.11; eating 12%; 0.000; 520 kcal; 0.00 0.34 0.00 0.00 0.14 0.21 0.00 0.07 | meat 0.00; water share 0.73
+  days 5–8: 396, 1.22 / 0.93 / 0.06, 1.2%, 0; 0.50 0.14 0.15; eating 11%; 0.000; 530 kcal; 0.00 0.37 0.00 0.00 0.24 0.20 0.00 0.03 | meat 0.00; water share 0.75
+  days 9–12: 393, 1.30 / 0.93 / 0.04, 1.8%, 0; 0.51 0.21 0.18; eating 13%; 0.000; 578 kcal; 0.02 0.34 0.00 0.00 0.25 0.24 0.00 0.00 | meat 0.00; water share 0.73
+  days 13–16: 388, 1.15 / 1.04 / 0.05, 0.6%, 0; 0.53 0.21 0.24; eating 16%; 0.000; 666 kcal; 0.04 0.39 0.01 0.00 0.29 0.25 0.00 0.02 | meat 0.00; water share 0.73
+  days 17–20: 384, 1.20 / 0.95 / 0.02, 0.6%, 2; 0.56 0.15 0.28; eating 18%; 0.000; 516 kcal; 0.01 0.30 0.10 0.00 0.22 0.17 0.02 0.03 | meat 0.00; water share 0.76
+  days 21–24: 380, 1.21 / 1.01 / 0.01, 0.3%, 0; 0.58 0.10 0.34; eating 18%; 0.000; 578 kcal; 0.00 0.31 0.13 0.00 0.19 0.22 0.03 0.01 | meat 0.00; water share 0.76
+  days 25–28: 380, 1.29 / 0.94 / 0.00, 0.0%, 0; 0.61 0.04 0.60; eating 19%; 0.000; 577 kcal; 0.00 0.31 0.08 0.02 0.08 0.24 0.01 0.01 | meat 0.00; water share 0.71
+  days 29–32: 333, 1.27 / 0.84 / 0.00, 0.1%, 0; 0.61 0.02 0.61; eating 21%; 0.000; 711 kcal; 0.00 0.30 0.04 0.14 0.04 0.22 0.01 0.01 | meat 0.01; water share 0.59
+  days 33–36: 210, 1.18 / 0.84 / 0.00, 0.0%, 1; 0.54 0.03 0.61; eating 20%; 0.000; 861 kcal; 0.00 0.33 0.02 0.18 0.02 0.29 0.00 0.01 | meat 0.03; water share 0.56
+  days 37–40: 149, 1.15 / 0.79 / 0.00, 0.0%, 0; 0.53 0.09 0.51; eating 19%; 0.000; 932 kcal; 0.00 0.35 0.01 0.22 0.01 0.26 0.00 0.01 | meat 0.05; water share 0.53
+  days 41–44: 37, 1.30 / 0.68 / 0.03, 0.1%, 2; 0.52 0.21 0.48; eating 19%; 0.000; 705 kcal; 0.00 0.28 0.01 0.16 0.00 0.18 0.00 0.03 | meat 0.04; water share 0.55
+  days 45–48: 1, 2.21 / 0.84 / 0.00, 0.0%, 1; 0.49 0.66 0.61; eating 6%; 0.000; 986 kcal; 0.00 0.04 0.00 0.00 0.00 0.79 0.00 0.02 | meat 0.00; water share 0.61

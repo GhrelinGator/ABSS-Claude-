@@ -1,0 +1,25 @@
+thirsty choices: 100 founders, 48 days, seed 17, the Hadza's temperatures; choices made with thirst > 0.5
+
+[starvation] 34 founders, 3025 thirsty choices (20 founders made any)
+  a drink among the candidates: water in sight 9%, only remembered water 21%, none 70%
+  when offered: thirst 0.65; drinking predicted to change thirst by -0.070; never learned (variance at the prior) 35%; chance of a drink 1%; best value less the drink's 0.483
+  valued highest instead: explore 24%, consume plant 17%, sleep 15%, approach plant 7%, manipulate wood 7%, avoid litter 5%
+  drinks begun at these choices: 7 (replayed chances expect 9.3)
+
+[dehydration] 27 founders, 6336 thirsty choices (27 founders made any)
+  a drink among the candidates: water in sight 6%, only remembered water 8%, none 86%
+  when offered: thirst 0.67; drinking predicted to change thirst by -0.039; never learned (variance at the prior) 21%; chance of a drink 0%; best value less the drink's 0.351
+  valued highest instead: consume plant 35%, strike stone 17%, sleep 14%, approach plant 6%, explore 6%, avoid plant 4%
+  drinks begun at these choices: 0 (replayed chances expect 2.1)
+
+[alive] 20 founders, 1829 thirsty choices (14 founders made any)
+  a drink among the candidates: water in sight 10%, only remembered water 19%, none 70%
+  when offered: thirst 0.68; drinking predicted to change thirst by -0.193; never learned (variance at the prior) 41%; chance of a drink 3%; best value less the drink's 0.296
+  valued highest instead: consume plant 49%, explore 12%, sleep 9%, approach plant 6%, approach water 5%, avoid plant 4%
+  drinks begun at these choices: 16 (replayed chances expect 16.2)
+
+[animal] 19 founders, 1052 thirsty choices (13 founders made any)
+  a drink among the candidates: water in sight 14%, only remembered water 14%, none 72%
+  when offered: thirst 0.59; drinking predicted to change thirst by -0.067; never learned (variance at the prior) 7%; chance of a drink 3%; best value less the drink's 0.297
+  valued highest instead: consume plant 16%, approach plant 12%, explore 12%, strike stone 12%, avoid plant 11%, sleep 11%
+  drinks begun at these choices: 9 (replayed chances expect 8.1)

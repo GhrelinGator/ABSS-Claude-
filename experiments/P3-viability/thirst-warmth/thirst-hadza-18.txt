@@ -1,0 +1,77 @@
+thirst diagnosis: 100 founders, 48 days, seed 18, memory, the Hadza's temperatures
+groups by the death tally's cause (0 of 100 guessed from the drive at its limit, two causes in one tick)
+
+[starvation] 66 founders; died at day (median) 32.1
+  start: median 383 m from water; within 400 m 34/66
+  ever drank 41/66; first drink at hour (median of drinkers) 91.8; drinking ticks a life (median) 1
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 10/66; remembered a water cell 21/66
+  thirsty (> 0.3) ticks with water within 400 m: 15%; mean distance from water over life (median) 2354 m; at the end 2341 m
+  acts begun while thirst > 0.5: consume 3%, approach 1%, avoid 6%, explore 20%, rest 1%, sleep 19%, pick_up 3%, drop 3%, strike 2%, manipulate 42% (772); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 1.89 kg, with food 1.53, drunk 0.03; sweat 0.3% of its most
+  first thirst > 0.5 at day (median) 20.9 (4/66); in thirsty hours (thirst > 0.5): thirst learned to be relievable 1% of a drive's limit, hunger 0.70
+  drinks begun 346, at thirst (mean) 0.01; drinking learned to lower thirst by (median of the learners) 0.05; acts begun while thirst > 0.5 holding a water cell in memory 0, of them drinks 0
+  acts begun while thirst > 0.5 with water within 150 m, of them drinks: never drank before 0 of 13; drank, relief not learned 0 of 9; relief learned 0 of 0
+  eating learned to relieve thirst (a (thing, consume) key predicting thirst < −0.02) 31/66; dials (median): needCuriosity 1.01, restlessness 0.26
+
+[alive] 16 founders; died at day (median) —
+  start: median 383 m from water; within 400 m 9/16
+  ever drank 10/16; first drink at hour (median of drinkers) 79.2; drinking ticks a life (median) 1
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 0/16; remembered a water cell 4/16
+  thirsty (> 0.3) ticks with water within 400 m: 0%; mean distance from water over life (median) 2420 m; at the end 3804 m
+  acts begun while thirst > 0.5: — (0); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 2.54 kg, with food 2.40, drunk 0.01; sweat 0.2% of its most
+  first thirst > 0.5 at day (median) — (0/16); in thirsty hours (thirst > 0.5): thirst learned to be relievable —% of a drive's limit, hunger —
+  drinks begun 35, at thirst (mean) 0.00; drinking learned to lower thirst by (median of the learners) —; acts begun while thirst > 0.5 holding a water cell in memory 0, of them drinks 0
+  acts begun while thirst > 0.5 with water within 150 m, of them drinks: never drank before 0 of 0; drank, relief not learned 0 of 0; relief learned 0 of 0
+  eating learned to relieve thirst (a (thing, consume) key predicting thirst < −0.02) 9/16; dials (median): needCuriosity 1.12, restlessness 0.29
+
+[dehydration] 7 founders; died at day (median) 21.6
+  start: median 1000 m from water; within 400 m 3/7
+  ever drank 4/7; first drink at hour (median of drinkers) 128.5; drinking ticks a life (median) 1
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 1/7; remembered a water cell 2/7
+  thirsty (> 0.3) ticks with water within 400 m: 1%; mean distance from water over life (median) 2234 m; at the end 5014 m
+  acts begun while thirst > 0.5: consume 3%, approach 11%, avoid 5%, explore 13%, rest 17%, sleep 10%, pick_up 8%, drop 8%, strike 5%, manipulate 20% (1129); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 1.68 kg, with food 1.19, drunk 0.02; sweat 0.4% of its most
+  first thirst > 0.5 at day (median) 14.5 (7/7); in thirsty hours (thirst > 0.5): thirst learned to be relievable 2% of a drive's limit, hunger 0.52
+  drinks begun 23, at thirst (mean) 0.01; drinking learned to lower thirst by (median of the learners) 0.05; acts begun while thirst > 0.5 holding a water cell in memory 118, of them drinks 0
+  acts begun while thirst > 0.5 with water within 150 m, of them drinks: never drank before 0 of 0; drank, relief not learned 0 of 2; relief learned 0 of 2
+  eating learned to relieve thirst (a (thing, consume) key predicting thirst < −0.02) 5/7; dials (median): needCuriosity 1.04, restlessness 0.28
+
+[poisoning] 6 founders; died at day (median) 29.0
+  start: median 1300 m from water; within 400 m 1/6
+  ever drank 2/6; first drink at hour (median of drinkers) 55.3; drinking ticks a life (median) 0
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 0/6; remembered a water cell 0/6
+  thirsty (> 0.3) ticks with water within 400 m: 0%; mean distance from water over life (median) 3386 m; at the end 3883 m
+  acts begun while thirst > 0.5: — (0); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 2.76 kg, with food 2.62, drunk 0.00; sweat 0.2% of its most
+  first thirst > 0.5 at day (median) — (0/6); in thirsty hours (thirst > 0.5): thirst learned to be relievable —% of a drive's limit, hunger —
+  drinks begun 4, at thirst (mean) 0.00; drinking learned to lower thirst by (median of the learners) —; acts begun while thirst > 0.5 holding a water cell in memory 0, of them drinks 0
+  acts begun while thirst > 0.5 with water within 150 m, of them drinks: never drank before 0 of 0; drank, relief not learned 0 of 0; relief learned 0 of 0
+  eating learned to relieve thirst (a (thing, consume) key predicting thirst < −0.02) 4/6; dials (median): needCuriosity 0.98, restlessness 0.21
+
+[animal] 5 founders; died at day (median) 18.1
+  start: median 907 m from water; within 400 m 0/5
+  ever drank 4/5; first drink at hour (median of drinkers) 113.8; drinking ticks a life (median) 4
+  learned that drinking quenches (a (water, consume) key predicting thirst < −0.02) 0/5; remembered a water cell 2/5
+  thirsty (> 0.3) ticks with water within 400 m: 0%; mean distance from water over life (median) 1159 m; at the end 1100 m
+  acts begun while thirst > 0.5: — (0); of them drinking 0%, approaching water 0%
+  water a day (mean): lost 1.90 kg, with food 1.64, drunk 0.05; sweat 0.2% of its most
+  first thirst > 0.5 at day (median) — (0/5); in thirsty hours (thirst > 0.5): thirst learned to be relievable —% of a drive's limit, hunger —
+  drinks begun 33, at thirst (mean) 0.00; drinking learned to lower thirst by (median of the learners) —; acts begun while thirst > 0.5 holding a water cell in memory 0, of them drinks 0
+  acts begun while thirst > 0.5 with water within 150 m, of them drinks: never drank before 0 of 0; drank, relief not learned 0 of 0; relief learned 0 of 0
+  eating learned to relieve thirst (a (thing, consume) key predicting thirst < −0.02) 2/5; dials (median): needCuriosity 0.88, restlessness 0.38
+
+by day, all living founders: founder-days, water a founder-day lost / with food / drunk (kg), sweat, deaths of dehydration; mean hunger, thirst and cold; share of time eating; the most eating is learned to lower the cold drive (mean of founders' best); kcal eaten a founder-day; kg eaten a founder-day by plant and meat; the water share of food eaten
+  plants: grass, tuber, berry, nut, greens, bitterRoot, nightshade, reed
+  days 1–4: 399, 2.03 / 1.70 / 0.04, 0.0%, 0; 0.47 0.01 0.48; eating 36%; 0.287; 1091 kcal; 0.00 0.63 0.00 0.00 0.36 0.44 0.00 0.21 | meat 0.00; water share 0.74
+  days 5–8: 400, 1.93 / 1.63 / 0.02, 0.3%, 0; 0.48 0.04 0.38; eating 27%; 0.408; 1163 kcal; 0.00 0.49 0.00 0.00 0.40 0.56 0.00 0.21 | meat 0.00; water share 0.73
+  days 9–12: 400, 1.89 / 1.58 / 0.03, 0.2%, 0; 0.50 0.06 0.38; eating 30%; 0.448; 1297 kcal; 0.06 0.50 0.00 0.00 0.38 0.67 0.00 0.06 | meat 0.00; water share 0.70
+  days 13–16: 396, 2.13 / 1.86 / 0.03, 0.3%, 2; 0.52 0.06 0.36; eating 38%; 0.483; 1695 kcal; 0.09 0.63 0.01 0.00 0.42 0.89 0.00 0.06 | meat 0.00; water share 0.69
+  days 17–20: 380, 1.87 / 1.56 / 0.02, 0.6%, 0; 0.56 0.07 0.29; eating 31%; 0.505; 1300 kcal; 0.01 0.47 0.13 0.00 0.28 0.70 0.01 0.06 | meat 0.00; water share 0.71
+  days 21–24: 348, 2.16 / 1.89 / 0.01, 0.6%, 3; 0.55 0.06 0.28; eating 36%; 0.538; 1766 kcal; 0.00 0.61 0.16 0.00 0.27 1.00 0.03 0.07 | meat 0.00; water share 0.70
+  days 25–28: 278, 2.35 / 2.11 / 0.00, 0.3%, 0; 0.52 0.03 0.30; eating 45%; 0.590; 2332 kcal; 0.00 0.85 0.10 0.03 0.13 1.36 0.01 0.05 | meat 0.03; water share 0.67
+  days 29–32: 238, 2.49 / 2.25 / 0.01, 0.1%, 0; 0.50 0.02 0.44; eating 45%; 0.621; 2707 kcal; 0.00 1.10 0.04 0.15 0.04 1.48 0.00 0.02 | meat 0.00; water share 0.63
+  days 33–36: 191, 2.26 / 2.00 / 0.00, 0.2%, 0; 0.50 0.01 0.48; eating 43%; 0.637; 2464 kcal; 0.00 0.89 0.01 0.17 0.01 1.35 0.00 0.06 | meat 0.01; water share 0.62
+  days 37–40: 142, 2.58 / 2.29 / 0.02, 0.1%, 0; 0.50 0.01 0.43; eating 44%; 0.666; 2983 kcal; 0.00 1.21 0.00 0.28 0.01 1.50 0.00 0.01 | meat 0.02; water share 0.61
+  days 41–44: 103, 2.29 / 2.01 / 0.00, 0.5%, 2; 0.49 0.05 0.39; eating 43%; 0.672; 2682 kcal; 0.00 1.04 0.00 0.31 0.00 1.31 0.00 0.01 | meat 0.00; water share 0.59
+  days 45–48: 71, 2.35 / 2.10 / 0.01, 0.1%, 0; 0.48 0.02 0.41; eating 47%; 0.661; 2714 kcal; 0.00 1.10 0.00 0.26 0.00 1.38 0.00 0.02 | meat 0.00; water share 0.61
