@@ -8,7 +8,7 @@
 // wrapped: the wrapper runs the real mind unchanged and, after its acts and before body.injury's tick,
 // reads each body's bruise column, which strikeBody raises by exactly each landed blow's effective energy
 // E (§5.8.4), so E landed on each body in each tick is exact. Each striker's blow is recomputed as acts
-// computes it (½ × kg × (8 m/s)², at most 300 J, × strength × strength at age; T-028), so blows landed
+// computes it (through acts' door `blowEnergyJ` where it exists, T-030; else ½ × kg × (8 m/s)², at most 300 J; × strength × strength at age, T-028), so blows landed
 // in a tick are E ÷ the striker's E a blow when one striker struck that body. Nothing is written: the run
 // is the same run as bench/founders.ts's with these settings. The bleeding a blow started is what
 // strikeBody's formula gives for that body, read from INJURY and ENCOUNTER, so it follows the code: since
@@ -21,11 +21,12 @@ import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
 import { createSim, stepSim } from '../../src/sim/sim.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
+import * as ACTS_MODULE from '../../src/sim/mind/acts.ts';
 import { ACT_COLUMNS, ACTS, Act, ActEnd } from '../../src/sim/mind/acts.ts';
 import { HELD_COLUMN, PerceptSource } from '../../src/sim/mind/perception.ts';
 import { INJURY, INJURY_COLUMNS, bloodVolumeL } from '../../src/sim/body/injury.ts';
 import { ENCOUNTER } from '../../src/sim/world/animals.ts';
-import { OBJECT_STORE } from '../../src/sim/world/materials.ts';
+import { Material, OBJECT_STORE } from '../../src/sim/world/materials.ts';
 import { strength } from '../../src/sim/body/fitness.ts';
 import { strengthAtAge } from '../../src/sim/body/lifecourse.ts';
 import { BODY_COLUMNS, BODY_PARTS, DeathCause, fatKgOf } from '../../src/sim/body/metabolism.ts';
@@ -44,6 +45,11 @@ if (warm) raw.climate.temperature = { ...LAKE_EYASI_TEMPERATURE };
 const config = validateConfig(raw);
 const perYear = ticksPerYear(config);
 const perDay = config.time.ticksPerDay;
+/** acts' own door where it exists (since T-030, side work 12); on `main` before it, 3.3's formula (T-028). */
+const swingJ: (kg: number, lengthM: number, material: number, onHeld: boolean) => number =
+  (ACTS_MODULE as unknown as Record<string, unknown>).blowEnergyJ !== undefined
+    ? ((ACTS_MODULE as unknown as Record<string, unknown>).blowEnergyJ as (kg: number, l: number, m: number, h: boolean) => number)
+    : (kg) => Math.min(0.5 * kg * ACTS.blowMs * ACTS.blowMs, ACTS.blowMostJ);
 const harmFromJ = (INJURY as unknown as Record<string, number | undefined>).blowHarmFromJ ?? 0;
 
 /** One tick's blows on one body. */
@@ -56,6 +62,7 @@ interface Hit {
   eBlow: number; // effective energy a blow of the (first) striker, J
   jBlow: number; // the swing's energy before the edge, J
   kg: number;
+  wood: boolean;
   edge: number;
   still: boolean; // asleep or lying
   massKg: number;
@@ -94,6 +101,8 @@ const watchedMind = defineSystem({
       const strain = agents.column<Float64Array>(INJURY_COLUMNS.strain.name).data;
       const mass = objects.column<Float32Array>('mass').data;
       const edges = objects.column<Float32Array>('edge').data;
+      const lengths = objects.column<Float32Array>('length').data;
+      const materials = objects.column<Uint8Array>('material').data;
       const tick = sim.state.tick;
       for (let v = 0; v < agents.highWater; v++) {
         if (!agents.isAlive(v)) continue;
@@ -106,13 +115,14 @@ const watchedMind = defineSystem({
         let jBlow = NaN;
         let kg = NaN;
         let edge = NaN;
+        let wood = false;
         if (strikers.length > 0) {
           const s = strikers[0];
           const o = objects.slotOf(held[s * ACTS.hands]);
           kg = o >= 0 ? mass[o] : NaN;
           edge = o >= 0 ? edges[o] : NaN;
-          const swing = 0.5 * kg * ACTS.blowMs * ACTS.blowMs;
-          jBlow = (swing < ACTS.blowMostJ ? swing : ACTS.blowMostJ) * strength(lean[s], strain[s]) * strengthAtAge((tick - born[s]) / perYear);
+          wood = o >= 0 && materials[o] === Material.WOOD;
+          jBlow = (o >= 0 ? swingJ(kg, lengths[o], materials[o], false) : NaN) * strength(lean[s], strain[s]) * strengthAtAge((tick - born[s]) / perYear);
         }
         const eBlow = jBlow * (1 + ENCOUNTER.edgeGain * (edge > 1 ? 1 : edge < 0 ? 0 : edge));
         const n = strikers.length === 1 ? Math.round(e / eBlow) : 0;
@@ -124,7 +134,7 @@ const watchedMind = defineSystem({
         const still = (kind[v] === Act.SLEEP || kind[v] === Act.REST) && end[v] === ActEnd.GOING;
         hits.push({
           tick, victim: ids[v], strikers: strikers.map((s) => ids[s]), e,
-          blows: strikers.length === 1 ? e / eBlow : NaN, eBlow, jBlow, kg, edge, still, massKg: bodyKg,
+          blows: strikers.length === 1 ? e / eBlow : NaN, eBlow, jBlow, kg, wood, edge, still, massKg: bodyKg,
           bleedMl: (bleedsJ * fatalMl) / (ENCOUNTER.lethalJPerKg * bodyKg), fatalMl,
         });
       }
@@ -237,7 +247,10 @@ console.log('');
 console.log('things swung at the bodies dead of blows, per tick struck (kg swung, E a blow, blows, E landed, still):');
 for (const d of dead.sort((a, b) => b.e - a.e)) {
   const hs = hits.filter((h) => h.victim === d.id);
-  console.log(`  #${d.id}: ${hs.map((h) => `${f(h.kg, 1)} kg ${f(h.eBlow, 0)} J ×${Number.isFinite(h.blows) ? f(h.blows, 1) : '?'} = ${f(h.e, 0)}${h.still ? ' s' : ''}`).join('; ')}`);
+  console.log(`  #${d.id}: ${hs.map((h) => `${f(h.kg, 1)} kg${h.wood ? ' wood' : ''} ${f(h.eBlow, 0)} J ×${Number.isFinite(h.blows) ? f(h.blows, 1) : '?'} = ${f(h.e, 0)}${h.still ? ' s' : ''}`).join('; ')}`);
 }
 const heavy = single.filter((h) => h.kg >= 2);
 console.log(`E landed with things of 2 kg or more: ${f((100 * hits.filter((h) => h.kg >= 2).reduce((a, h) => a + h.e, 0)) / hits.reduce((a, h) => a + h.e, 0))}% of all E; blows with them ${heavy.reduce((a, h) => a + Math.round(h.blows), 0)} of ${blowE.length}`);
+// Side work 12: what the dead took their heaviest tick of blows from (by E landed in the tick).
+const heaviest = dead.map((d) => hits.filter((h) => h.victim === d.id).reduce((a, h) => (h.e > a.e ? h : a)));
+console.log(`dead of blows, their heaviest tick struck: with wood ${heaviest.filter((h) => h.wood).length}, with other things ${heaviest.filter((h) => !h.wood && Number.isFinite(h.kg)).length}, striker not named ${heaviest.filter((h) => !Number.isFinite(h.kg)).length}`);

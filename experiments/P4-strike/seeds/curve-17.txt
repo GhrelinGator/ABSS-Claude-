@@ -1,0 +1,57 @@
+$ node experiments/P4-strike/swung.ts 100 20 17
+things swung: 100 founders, 20 days, seed 17, the Hadza's temperatures (9 s)
+alive at day 20: 67 of 100
+deaths by cause: dehydration 27, animal 3, blows 3
+per blow (10th / 25th / median / 75th / 90th percentile):
+  at person: 1295 blows
+    kg:        0.00 / 0.03 / 0.26 / 0.80 / 1.76 (max 6.92, n 1295)
+    J a blow:  0.0 / 0.7 / 7.3 / 27.8 / 59.5 (max 194.4, n 1295)
+    material:  wood 470, quartzite 265, #14 140, granite 125, sandstone 95, #15 65, #11 60, #10 35, #12 20, #17 15, #16 5
+    of 2 kg or more: 100 blows (wood 70, sandstone 15, granite 5, quartzite 10); length m 0.16 / 0.17 / 1.81 / 2.96 / 3.12 (max 3.42, n 100); J 54.9 / 57.8 / 80.1 / 113.8 / 147.0 (max 165.6, n 100)
+  at animal: 31 blows
+    kg:        0.00 / 0.02 / 0.29 / 0.79 / 1.25 (max 7.53, n 31)
+    J a blow:  0.0 / 0.4 / 10.8 / 58.9 / 59.3 (max 131.9, n 31)
+    material:  wood 14, quartzite 8, sandstone 5, #14 3, granite 1
+    of 2 kg or more: 2 blows (wood 2); length m 1.56 / 1.56 / 2.74 / 2.74 / 2.74 (max 2.74, n 2); J 71.3 / 71.3 / 131.9 / 131.9 / 131.9 (max 131.9, n 2)
+  at thing: 5207 blows
+    kg:        0.00 / 0.03 / 0.19 / 0.72 / 1.35 (max 7.53, n 5207)
+    J a blow:  0.0 / 0.7 / 4.7 / 16.7 / 35.2 (max 113.8, n 5207)
+    material:  quartzite 1770, wood 1170, sandstone 602, granite 590, #16 310, #14 190, #10 190, #12 135, #15 105, #9 75, #17 35, #11 30, limestone 5
+    of 2 kg or more: 260 blows (wood 110, quartzite 15, granite 135); length m 0.15 / 0.16 / 0.16 / 1.61 / 1.71 (max 2.46, n 260); J 51.1 / 65.6 / 67.6 / 101.6 / 103.8 (max 113.8, n 260)
+  at in hand: 19500 blows
+    kg:        0.00 / 0.09 / 0.28 / 0.78 / 1.46 (max 15.40, n 19500)
+    J a blow:  0.1 / 2.3 / 7.3 / 20.5 / 35.5 (max 274.5, n 19500)
+    material:  quartzite 3850, granite 3450, wood 3250, sandstone 3200, #14 1950, #17 1150, #11 1100, #10 600, #15 450, #9 250, #12 150, limestone 50, #16 50
+    of 2 kg or more: 1400 blows (wood 1000, quartzite 300, granite 100); length m 0.16 / 0.16 / 2.49 / 3.19 / 3.40 (max 3.95, n 1400); J 67.7 / 70.9 / 226.3 / 246.4 / 267.1 (max 274.5, n 1400)
+
+$ node experiments/P4-blows/blows.ts 100 20 17
+blows on persons: 100 founders, 20 days, seed 17, the Hadza's temperatures (9 s)
+alive at day 20: 67 of 100
+deaths by cause: dehydration 27, animal 3, blows 3
+bodies struck: 81; ticks with blows landed on a body: 253 (214 by one striker); of them asleep or lying: 85
+dead of blows: 3; struck within 6 h of another death: 2
+
+a blow landed (ticks with one striker; 10th / 25th / median / 75th / 90th percentile):
+  thing swung, kg:            0.00 / 0.02 / 0.25 / 0.79 / 1.66 (max 6.92, n 419)
+  its edge (0–1):             0.00 / 0.00 / 0.02 / 0.05 / 0.27 (max 0.32, n 419)
+  swing energy J (no edge):   0.0 / 0.6 / 7.1 / 27.4 / 57.8 (max 194.4, n 419)
+  effective energy E, J:      0.0 / 0.6 / 7.3 / 31.1 / 59.5 (max 223.6, n 419)
+  blood put out, mL:          0 / 0 / 0 / 37 / 140 (max 694, n 419)
+  share edged (edge ≥ 0.5):   0.0%; E from edged things: 0.0%
+
+each body dead of blows: E landed in all (J), blood the blows put out (mL) against the fatal loss, ticks struck, blows (one striker), strikers, share of E landed asleep or lying, share from edged things, hours from first blow to death
+  #40: 798 J, 2286 of 1143 mL, 3 ticks, 5 blows, 3 strikers, still 39%, edged 0%, 164.5 h
+  #44: 689 J, 2083 of 1133 mL, 2 ticks, 5 blows, 2 strikers, still 97%, edged 0%, 101.8 h
+  #29: 394 J, 1269 of 1120 mL, 1 ticks, 0 blows, 1 striker, still 100%, edged 0%, 0.3 h
+
+struck and not dead of blows (78): E landed in all, J 3 / 15 / 59 / 173 / 322 (max 602, n 78)
+  most circulating volume missing ÷ fatal: 0.04 / 0.11 / 0.20 / 0.33 / 0.57 (max 0.96, n 42)
+  ticks struck: 1 / 2 / 2 / 4 / 6 (max 11, n 78)
+dead of blows (3): E landed in all, J 394 / 394 / 689 / 798 / 798 (max 798, n 3); ticks struck 1 / 1 / 2 / 3 / 3 (max 3, n 3)
+
+things swung at the bodies dead of blows, per tick struck (kg swung, E a blow, blows, E landed, still):
+  #40: 3.6 kg wood 78 J ×4.0 = 312 s; 2.8 kg 85 J ×1.0 = 85; – kg – J ×? = 400
+  #44: 0.3 kg 9 J ×2.0 = 18; 1.6 kg wood 224 J ×3.0 = 671 s
+  #29: – kg – J ×? = 394 s
+E landed with things of 2 kg or more: 21.5% of all E; blows with them 26 of 419
+dead of blows, their heaviest tick struck: with wood 1, with other things 0, striker not named 2
