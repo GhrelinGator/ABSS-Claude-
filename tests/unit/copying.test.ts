@@ -99,7 +99,7 @@ function harness(sim: Sim, options = {}) {
 test('the three copying biases are on the genome, neutral at 0 and founders centred on it', () => {
   for (const d of [SUCCESS_BIAS, ATTENDED_MODEL_BIAS, CONFORMITY_BIAS]) {
     const g = GENE_DIALS.find((x) => x.dial === d);
-    assert.ok(g, `${d.name} on the genome`);
+    if (!g) throw new Error(`${d.name} is not on the genome`);
     assert.equal(d.neutral, 0);
     assert.ok(d.min < 0 && d.max > 0, `${d.name} can evolve either way`);
     assert.equal(g.foundersFrom, -g.foundersTo, `${d.name}'s founders centred on its neutral value`);
@@ -223,7 +223,7 @@ test('the weight is 1 at neutral dials and follows seen eating, watcher-hours an
   f64(sim, GENETICS_COLUMNS.attendedModelBias.name)[wa] = 1;
   f64(sim, GENETICS_COLUMNS.conformityBias.name)[wc] = 1;
   f64(sim, GENETICS_COLUMNS.conformityBias.name)[wmax] = 2;
-  const { copying, ledger } = harness(sim);
+  const { copying } = harness(sim);
   const look = new Percepts();
   const n = seen(sim, look, m, Act.CONSUME, tuberOn);
   seen(sim, look, c, Act.CONSUME, cue(CueKind.CLASS, plantClass(TUBER, PlantLook.LEAF)));
