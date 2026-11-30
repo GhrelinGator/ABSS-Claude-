@@ -1540,6 +1540,9 @@ At a choice, what is held now is what the act will begin with. Touch joins the c
 - Touch reports sight's classes and nothing finer (§4.16.1).
 - What another agent holds (§5.1) waits for Phase 4.
 
+#### 4.16.8 Cost, measured
+`bench/acts.ts` (500 founders on the full map, seed 1, 2 days after a warm-up day; run beside `main` on the two cores at once, one pair): **the mind 9.67 µs per agent-tick against `main`'s 9.24** (42.2 µs a decision against 40.5), about 5% more, within the spread runs of this bench have shown on this machine; **decisions per awake agent-tick 0.320 against 0.319**. A decision reads at most two more keys a candidate on a class of thing, and only while something is held. The owner accepted a mind over its budget for now (Q13 (a), D-057); nothing was made cheaper.
+
 ## 5. Interaction primitives
 
 ### 5.1 Perceiving others
