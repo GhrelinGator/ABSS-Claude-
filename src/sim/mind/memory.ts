@@ -5,7 +5,8 @@
 // on and where they were. It is also the predictor choice reads (§4.7.10), replacing 3.3's blank one.
 // Since 3.5 it also keeps hidden-cause nodes (§4.11): what no known cause could explain, set aside with
 // where, in what light and in what season it happened, and learned about like anything seen. Since 3.6b
-// a second, longer kernel ties the gut's part of later pain to acts of eating and drinking (§4.13).
+// a second, longer kernel ties the gut's part of later pain to acts of eating and drinking (§4.13). Since
+// 3.7d what the hands held as an act began is a cue too, alone and with the thing acted on (§4.16).
 //
 // Every number an agent holds here is learned content, kept in store columns of category `learned`, so
 // a new agent starts with nothing (T5) and the blank-slate guardrail covers it with no extra code. The
@@ -18,7 +19,7 @@ import type { Sim, SimState } from '../sim.ts';
 import { GENETICS_COLUMNS } from '../body/genetics.ts';
 import { ACTS, ACT_COLUMNS, ACT_KINDS, ACT_TALLY_PART, Act, ActEnd, ActTally } from './acts.ts';
 import type { Candidates, ChoiceDials, Predictor } from './choice.ts';
-import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload } from './cues.ts';
+import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload, touchOnCue } from './cues.ts';
 import { MIND_DIAL_DEFAULTS } from './dials.ts';
 import { CHANNELS, Channel } from './interoception.ts';
 import { PERCEPTION, PerceptSource } from './perception.ts';
@@ -133,10 +134,13 @@ export function actOfKey(k: number): number {
   return k & 15;
 }
 
-/** Is a cue context (place, light, day length, warmth), which starts at a tenth of a thing's plasticity (§4.7.6)? */
+/**
+ * Is a cue context (place, light, day length, warmth, and since 3.7d what is in hand, §4.16.3), which starts
+ * at a tenth of a thing's plasticity (§4.7.6)?
+ */
 export function isContext(c: number): boolean {
   const kind = cueKind(c);
-  return kind === CueKind.PLACE || kind === CueKind.LIGHT || kind === CueKind.DAY_LENGTH || kind === CueKind.WARMTH;
+  return kind === CueKind.PLACE || kind === CueKind.LIGHT || kind === CueKind.DAY_LENGTH || kind === CueKind.WARMTH || kind === CueKind.TOUCH;
 }
 
 /** Worth of an outcome `o` to drives `d` (§4.7.10's first term). */
@@ -224,8 +228,15 @@ export interface Memory extends Predictor {
   placeOfCell(cell: number): number;
 }
 
-export function createMemory(sim: Sim): Memory {
+/** How a memory is built. */
+export interface MemoryOptions {
+  /** Whether what is in hand takes part in learning and valuing (§4.16); false is 3.7d's ablation (§4.16.5). Default true. */
+  touch?: boolean;
+}
+
+export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   const { config, state } = sim;
+  const feels = options.touch !== false;
   const agents = state.agents;
   const { widthCells: W, cellSizeM: cs } = config.world;
   const ticksPerHour = config.time.ticksPerDay / 24;
@@ -275,6 +286,7 @@ export function createMemory(sim: Sim): Memory {
   let actSource: Uint8Array;
   let actRef: Float64Array;
   let actDrives: Float32Array;
+  let actTouch: Uint32Array;
   let formed: Uint8Array | null = null;
   let dialColumns: Float64Array[] = [];
 
@@ -318,6 +330,7 @@ export function createMemory(sim: Sim): Memory {
     actSource = agents.column<Uint8Array>(ACT_COLUMNS.actSource.name).data;
     actRef = agents.column<Float64Array>(ACT_COLUMNS.actRef.name).data;
     actDrives = agents.column<Float32Array>(ACT_COLUMNS.actDrives.name).data;
+    actTouch = agents.column<Uint32Array>(ACT_COLUMNS.actTouch.name).data;
     if (genomes) {
       formed = agents.column<Uint8Array>(GENETICS_COLUMNS.genomeFormed.name).data;
       const G = GENETICS_COLUMNS;
@@ -1007,7 +1020,9 @@ export function createMemory(sim: Sim): Memory {
 
   // ---- learning when an act ends (§4.10.2)
 
-  const keys = new Uint32Array(16);
+  // At most 22: the target, six context keys, two salient percepts and two nodes with two keys each, three
+  // keys for each of two touch cues (§4.16.3), and the place's.
+  const keys = new Uint32Array(24);
   const outcome = new Float64Array(CHANNELS);
 
   function learn(slot: number, look: Percepts, drives: Float64Array, offset: number, gutPain = 0): void {
@@ -1050,6 +1065,17 @@ export function createMemory(sim: Sim): Memory {
     }
     const node0 = tookN > 0 ? keyOf(nodeCue(took[0]), act) : 0;
     const node1 = tookN > 1 ? keyOf(nodeCue(took[1]), act) : 0;
+    // What the hands held as the act began: as context, and on the thing acted on as a thing (§4.16.3).
+    if (feels) {
+      for (let h = 0; h < 2; h++) {
+        const t = actTouch[slot * 2 + h];
+        if (t === 0) continue;
+        keys[n++] = keyOf(t, act);
+        keys[n++] = keyOf(t, 0);
+        const on = touchOnCue(t, target);
+        if (on !== 0) keys[n++] = keyOf(on, act);
+      }
+    }
     // A key named twice would be counted twice.
     let m = 0;
     for (let i = 0; i < n; i++) {
@@ -1162,6 +1188,9 @@ export function createMemory(sim: Sim): Memory {
   const ctxAct = new Float64Array(ACT_KINDS * CHANNELS);
   const salAct = new Float64Array(K.salientPercepts * ACT_KINDS * CHANNELS);
   let ctxDone = 0;
+  // What the hands hold now, which is what the act chosen will begin with (§4.16.4).
+  const touchNow = new Uint32Array(2);
+  let touchN = 0;
   let light = 0;
   let dayLength = 0;
   let warmth = 0;
@@ -1204,6 +1233,11 @@ export function createMemory(sim: Sim): Memory {
     addNow(slot, keyOf(dayLength, 0), pav, 0);
     addNow(slot, keyOf(warmth, 0), pav, 0);
     for (let i = 0; i < salientN; i++) addNow(slot, keyOf(salient[i], 0), pav, 0);
+    touchN = feels ? look.touchN : 0;
+    for (let h = 0; h < touchN; h++) {
+      touchNow[h] = look.touch[h];
+      addNow(slot, keyOf(touchNow[h], 0), pav, 0);
+    }
     anyNodes = hasNodes(slot);
     hereN = anyNodes ? activeAt(slot, cuePayload(look.place), cuePayload(light), cuePayload(dayLength), tickNow, here) : 0;
     for (let i = 0; i < hereN; i++) {
@@ -1228,6 +1262,7 @@ export function createMemory(sim: Sim): Memory {
     addNow(who, keyOf(dayLength, act), ctxAct, o);
     addNow(who, keyOf(warmth, act), ctxAct, o);
     for (let i = 0; i < hereN; i++) addNow(who, keyOf(hereCue[i], act), ctxAct, o);
+    for (let h = 0; h < touchN; h++) addNow(who, keyOf(touchNow[h], act), ctxAct, o);
     for (let i = 0; i < salientN; i++) {
       const so = (i * ACT_KINDS + act) * CHANNELS;
       for (let ch = 0; ch < CHANNELS; ch++) salAct[so + ch] = 0;
@@ -1268,6 +1303,11 @@ export function createMemory(sim: Sim): Memory {
           subNow(who, keyOf(hereCue[q], act), out);
         }
       }
+    }
+    // The act on this thing with what is in hand (§4.16.4); the hands go with the body.
+    for (let h = 0; h < touchN; h++) {
+      const on = touchOnCue(touchNow[h], c);
+      if (on !== 0) addNow(who, keyOf(on, act), out, 0);
     }
     const k = keyOf(c, act);
     const s = find(who, k);

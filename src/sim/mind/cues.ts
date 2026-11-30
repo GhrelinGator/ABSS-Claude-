@@ -19,6 +19,10 @@ export const CueKind = {
   WARMTH: 6,
   NODE: 7,
   SELF: 8,
+  /** What a hand holds, as touch reports it: the class sight would give it lying (§4.16.1). */
+  TOUCH: 9,
+  /** An act on a class of thing with a touch class in hand: the unique cue of the compound (§4.16.3). */
+  TOUCH_ON: 10,
 } as const;
 
 /** Largest payload a cue can carry (24 bits). */
@@ -41,6 +45,20 @@ export function cuePayload(c: number): number {
 
 /** The cue of untargeted acts (rest, sleep, explore). */
 export const SELF_CUE = cue(CueKind.SELF, 0);
+
+/** The touch cue of a held thing of class `c` (§4.16.1). */
+export function touchCue(c: number): number {
+  return cue(CueKind.TOUCH, c);
+}
+
+/**
+ * The cue of an act on the thing whose cue is `target` with touch cue `t` in hand (§4.16.3): touch's
+ * class × 256 + the target's class. 0 when the target is not a class of thing (a person, or nothing).
+ */
+export function touchOnCue(t: number, target: number): number {
+  if (target >>> 24 !== CueKind.CLASS) return 0;
+  return ((CueKind.TOUCH_ON << 24) | ((t & 0xff) << 8) | (target & 0xff)) >>> 0;
+}
 
 /** How a plant looks: no green leaves, in leaf, or bearing what it bears above ground. */
 export const PlantLook = { BARE: 0, LEAF: 1, BEARING: 2 } as const;
@@ -165,6 +183,8 @@ function buildClasses() {
   const flaming = add('fire, flaming', SightGroup.FIRE, false);
   const smouldering = add('fire, smouldering', SightGroup.FIRE, false);
   if (stillCount > 64) throw new Error(`cues: ${stillCount} still classes do not fit a 64-bit mask.`);
+  // A touch-on cue packs two class numbers in 8 bits each (§4.16.3).
+  if (classes.length > 256) throw new Error(`cues: ${classes.length} classes do not fit a touch-on cue.`);
   return {
     classes: Object.freeze(classes),
     kindOf: Uint8Array.from(kinds),

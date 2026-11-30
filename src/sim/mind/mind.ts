@@ -9,14 +9,14 @@ import { STREAM_WORDS, StreamDomain, globalStreamOffset, nextInt } from '../core
 import type { Sim, SimState, StatePart } from '../sim.ts';
 import { Sex, BODY_COLUMNS } from '../body/metabolism.ts';
 import { SLEEP, SLEEP_COLUMNS } from '../body/sleep.ts';
-import { Material, OBJECT_STORE } from '../world/materials.ts';
+import { OBJECT_STORE } from '../world/materials.ts';
 import { ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, createActs, declareActs } from './acts.ts';
 import { CHOICE, Candidates, DEFAULT_CHOICE_DIALS, PREDICTION_LENGTH, choose, gatherCandidates, interrupts } from './choice.ts';
 import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
-import { CueKind, SELF_CUE, cue, materialClass } from './cues.ts';
+import { CueKind, SELF_CUE, cue } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
-import { PERCEPTION, Percepts, createPerception, declarePerception } from './perception.ts';
+import { Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
 import { createMemory, declareMemory } from './memory.ts';
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
@@ -85,8 +85,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
         const length = objects.column<Float32Array>('length').data;
         for (let h = 0; h < n; h++) {
           const o = objects.slotOf(heldIds[h]);
-          const m = material[o];
-          const c = materialClass(m, m !== Material.WOOD && edge[o] >= PERCEPTION.edgedFrom, length[o] >= PERCEPTION.longWoodM);
+          const c = touchClass(material[o], edge[o], length[o]);
           heldCues[h] = c >= 0 ? cue(CueKind.CLASS, c) : SELF_CUE;
         }
         return n;
@@ -99,6 +98,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
 
       function decide(slot: number): void {
         perception.perceive(slot, look);
+        // What the hands hold is felt with every look (§4.16.1).
+        look.touchN = acts.touchOf(slot, look.touch);
         // The act that just ended is learned from before the next is chosen (§4.10.2).
         if (predictor.learn) predictor.learn(slot, look, drives, 0, intero.gutPain(slot));
         if (mustSleep(slot)) {

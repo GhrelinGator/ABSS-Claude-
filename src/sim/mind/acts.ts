@@ -25,8 +25,8 @@ import { Material, OBJECT_STORE, strikeObjects, takeStone, takeWood } from '../w
 import { WATER_PATHOGEN_LAYER } from '../world/pathogens.ts';
 import { PLANT_SPECIES, foodLayer } from '../world/plants.ts';
 import { TERRAIN_LAYERS, Water } from '../world/terrain.ts';
-import { ClassKind, classKind, classWhat, cuePayload } from './cues.ts';
-import { PerceptSource } from './perception.ts';
+import { ClassKind, classKind, classWhat, cuePayload, touchCue } from './cues.ts';
+import { PerceptSource, touchClass } from './perception.ts';
 import type { Perception } from './perception.ts';
 
 /** Act kinds (§5.5). 0 is "whatever was done" in an association key (§4.7.5), never an act. */
@@ -141,6 +141,8 @@ export const ACT_COLUMNS = {
   actDrives: { name: 'actDrives', dtype: 'f32', category: 'body', width: 8 },
   /** Ids of the objects in the two hands; 0 for an empty hand. */
   held: { name: 'held', dtype: 'u32', category: 'body', width: 2 },
+  /** What the hands held as the act began, as touch cues (§4.16.2); 0 for none. */
+  actTouch: { name: 'actTouch', dtype: 'u32', category: 'body', width: 2 },
   /** Metres walked in the agent's last tick: animals notice a body that moves (§2.17). */
   movedTickM: { name: MOVED_TICK_COLUMN, dtype: 'f64', category: 'body' },
 } as const satisfies Record<string, ColumnSpec>;
@@ -193,6 +195,8 @@ export interface Acts {
   limitTicks(kind: number): number;
   /** Ids of the objects agent `slot` holds, alive and still its own; writes up to two into `out`, returns how many. */
   heldBy(slot: number, out: Float64Array): number;
+  /** What agent `slot`'s hands hold, as touch cues (§4.16.1), one for each class held; writes into `out`, returns how many. */
+  touchOf(slot: number, out: Uint32Array): number;
 }
 
 function clamp(x: number, lo: number, hi: number): number {
@@ -267,6 +271,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let got = f(C.actGot.name);
   let drivesAt = agents.column<Float32Array>(C.actDrives.name).data;
   let held = agents.column<Uint32Array>(C.held.name).data;
+  let touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
   let movedTick = f(C.movedTickM.name);
   let effort = agents.column<Uint8Array>(B.effort.name).data;
   let moved = f(B.movedM.name);
@@ -351,6 +356,24 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     return n;
   }
   const heldScratch = new Float64Array(2);
+
+  function touchOf(slot: number, out: Uint32Array): number {
+    const n = heldBy(slot, heldScratch);
+    const material = objects.column<Uint8Array>('material').data;
+    const edge = objF32('edge');
+    const length = objF32('length');
+    let m = 0;
+    for (let h = 0; h < n; h++) {
+      const o = objects.slotOf(heldScratch[h]);
+      const c = touchClass(material[o], edge[o], length[o]);
+      if (c < 0) continue;
+      const t = touchCue(c);
+      if (m > 0 && out[0] === t) continue;
+      out[m++] = t;
+    }
+    return m;
+  }
+  const touchScratch = new Uint32Array(2);
 
   function heldMass(slot: number): number {
     const n = heldBy(slot, heldScratch);
@@ -962,6 +985,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     workS[slot] = 0;
     got[slot] = 0;
     for (let ch = 0; ch < 8; ch++) drivesAt[slot * 8 + ch] = drives[offset + ch];
+    // What the hands held as it began: what it is learned with (§4.16.2).
+    const felt = touchOf(slot, touchScratch);
+    for (let h = 0; h < K.hands; h++) touchAt[slot * K.hands + h] = h < felt ? touchScratch[h] : 0;
     tally[ActTally.BEGUN + k] += 1;
     if (k === Act.EXPLORE) {
       const u = nextFloat(rng, slot * STREAM_WORDS);
@@ -1000,6 +1026,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       got = f(C.actGot.name);
       drivesAt = agents.column<Float32Array>(C.actDrives.name).data;
       held = agents.column<Uint32Array>(C.held.name).data;
+      touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
       movedTick = f(C.movedTickM.name);
       effort = agents.column<Uint8Array>(B.effort.name).data;
       moved = f(B.movedM.name);
@@ -1024,5 +1051,6 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     run,
     limitTicks: (k) => limits[k],
     heldBy,
+    touchOf,
   };
 }
