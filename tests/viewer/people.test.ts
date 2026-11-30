@@ -98,7 +98,7 @@ test('every person is put into words, and watching and reading leave the run unc
     if (t % 25 !== 0) continue;
     reader.refresh();
     for (const [slot] of watch.living()) {
-      const words = [reader.who(slot), reader.doing(slot), ...reader.holding(slot), reader.learned(slot), ...reader.body(slot).flat()];
+      const words = [reader.who(slot), reader.doing(slot), ...reader.holding(slot), reader.learned(slot), reader.known(slot), ...reader.body(slot).flat()];
       for (const w of words) assert.ok(w.length > 0 && !/undefined|NaN/.test(w), w);
       reader.drives(slot, drives);
       for (const d of drives) assert.ok(d >= 0 && d <= 1);

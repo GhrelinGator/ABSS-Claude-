@@ -314,9 +314,9 @@ export function injure(sim: Sim, slot: number, injury: Injury): void {
  * energy E = joules × (1 + edgeGain × edge). The part of E over blowHarmFromJ bleeds so that about
  * lethalJPerKg × the body's mass of it kills by shock once bleeding has clotted, as wounds add up on an
  * animal (§2.17), and splits skin; an edge cuts skin with all of E. All of E bruises, which hurts (T-027).
- * Marks the body as struck, so a death by shock within `mauledHours` counts as killed by blows.
+ * Marks the body as struck, so a death by shock within `mauledHours` counts as killed by blows. Returns E.
  */
-export function strikeBody(sim: Sim, slot: number, joules: number, edge: number): void {
+export function strikeBody(sim: Sim, slot: number, joules: number, edge: number): number {
   bodySlot(sim, slot, 'strikeBody');
   if (!(joules >= 0 && Number.isFinite(joules))) throw new RangeError(`strikeBody: ${joules} J.`);
   const e = joules * (1 + ENCOUNTER.edgeGain * share(edge, 'strikeBody', 'edge'));
@@ -333,6 +333,7 @@ export function strikeBody(sim: Sim, slot: number, joules: number, edge: number)
   col(C.struckAt.name)[slot] = sim.state.tick + 1;
   col(C.bruiseJ.name)[slot] += e;
   tallyOf(sim.state)[InjuryKind.BLOW] += 1;
+  return e;
 }
 
 /**

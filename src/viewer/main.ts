@@ -880,6 +880,7 @@ function showPeople(now: number): void {
     ['Where', where(record)],
     ...reader.body(slot),
     ['Has learned', reader.learned(slot)],
+    ['Knows', reader.known(slot)],
   ];
   personCard.innerHTML =
     `<h3>#${record.id} · ${escapeText(reader.who(slot))}</h3>` +
