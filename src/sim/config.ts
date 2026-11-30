@@ -59,6 +59,14 @@ export interface SimConfig {
     readonly count: number;
     readonly radiusM: number;
   };
+  /**
+   * The infant clock's factor (docs/DESIGN.md §3.13.1): body years a compressed year in infancy, from
+   * 0.2 to 1 (1 is the calendar, the clock before 4.2a). Optional, and kept only when given: without it
+   * the body's own constant applies. Added in 4.2a (D-086) for null models and experiments.
+   */
+  readonly infancy?: {
+    readonly clockFactor: number;
+  };
 }
 
 /** The defaults from docs/DESIGN.md §1.1 and §1.2. */
@@ -128,7 +136,7 @@ function positive(where: string, value: unknown): number {
 /** Check a config and return a frozen, normalised copy. Throws on anything unexpected. */
 export function validateConfig(input: unknown): SimConfig {
   // "genetics" came in Phase 2.7; configs written before it get its default.
-  const root = section('config', input, ['seed', 'time', 'world', 'climate'], ['genetics', 'founders']);
+  const root = section('config', input, ['seed', 'time', 'world', 'climate'], ['genetics', 'founders', 'infancy']);
   const time = section('config.time', root.time, ['ticksPerDay', 'daysPerYear']);
   const world = section('config.world', root.world, ['widthCells', 'heightCells', 'cellSizeM', 'circumscription']);
   const climate = section('config.climate', root.climate, ['variability'], ['temperature']);
@@ -157,6 +165,15 @@ export function validateConfig(input: unknown): SimConfig {
             radiusM: positive('config.founders.radiusM', fo.radiusM),
           });
         })();
+  // "infancy" came in 4.2a; it is kept only when given, so configs without it are unchanged. Infancy must
+  // end (body age 2.5) before childhood has caught up with the calendar (13), so the factor is at least 0.2.
+  const infancy =
+    root.infancy === undefined
+      ? undefined
+      : (() => {
+          const inf = section('config.infancy', root.infancy, ['clockFactor']);
+          return Object.freeze({ clockFactor: between('config.infancy.clockFactor', inf.clockFactor, 0.2, 1) });
+        })();
   const base = {
     seed: integer('config.seed', root.seed, 0, 0xffffffff),
     time: Object.freeze({
@@ -174,7 +191,8 @@ export function validateConfig(input: unknown): SimConfig {
       recessiveLoad: flag('config.genetics.recessiveLoad', genetics.recessiveLoad),
     }),
   };
-  return Object.freeze(founders === undefined ? base : { ...base, founders });
+  const withFounders = founders === undefined ? base : { ...base, founders };
+  return Object.freeze(infancy === undefined ? withFounders : { ...withFounders, infancy });
 }
 
 /** JSON with object keys in sorted order, so equal configs always produce equal text. */

@@ -21,7 +21,7 @@ import { BITES_INJURY_FIELDS, ENCOUNTER, bitesOf } from '../world/animals.ts';
 import { CLIMATE_PARTS } from '../world/climate.ts';
 import { BODY_COLUMNS, DeathCause, METABOLISM, Sex, basalKcalPerDay, deathDoor, fatKgOf } from './metabolism.ts';
 import { HEAT, HEAT_COLUMNS, SURROUNDINGS, fullWaterKg, skinAreaM2 } from './heat.ts';
-import { walkingAtAge } from './lifecourse.ts';
+import { bodyYears, clockFactorOf, walkingAtAge } from './lifecourse.ts';
 
 /** Every number injury uses, in one place. Estimates unless a source is named (docs/RESEARCH.md, *Bodies*). */
 export const INJURY = {
@@ -344,7 +344,7 @@ export function mobilityOf(sim: Sim, slot: number): number {
   bodySlot(sim, slot, 'mobilityOf');
   const agents = sim.state.agents;
   const age = (sim.state.tick - agents.column<Float64Array>(B.born.name).data[slot]) / ticksPerYear(sim.config);
-  return agents.column<Float64Array>(C.mobility.name).data[slot] * walkingAtAge(age);
+  return agents.column<Float64Array>(C.mobility.name).data[slot] * walkingAtAge(bodyYears(age, clockFactorOf(sim.config)));
 }
 
 /** Pathogens swallowed: `dose` infectious units (waterDose, meatDose), from what the world has already given up. */
@@ -382,6 +382,7 @@ export const injury: SystemDef = defineSystem({
     const dt = 86_400 / config.time.ticksPerDay;
     const days = dt / 86_400;
     const perYear = ticksPerYear(config);
+    const infantClock = clockFactorOf(config);
     const s = state.streams;
     const o = globalStreamOffset(StreamDomain.BODY);
     const clotKeep = exp(-dt / K.clotSeconds);
@@ -658,7 +659,7 @@ export const injury: SystemDef = defineSystem({
         if (sick > 1) sick = 1;
         const feverNow = feverOf(sick);
         fever[slot] = feverNow;
-        const basalW = (basalKcalPerDay(sx, (tick - born[slot]) / perYear, mass) * JOULES_PER_KCAL) / 86_400;
+        const basalW = (basalKcalPerDay(sx, bodyYears((tick - born[slot]) / perYear, infantClock), mass) * JOULES_PER_KCAL) / 86_400;
         let bones = leg[slot] + arm[slot];
         if (bones > 1) bones = 1;
         let skin = K.burnHeat * openShare;

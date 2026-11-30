@@ -15,7 +15,7 @@ import { StreamDomain, globalStreamOffset, nextExponential } from '../core/rng.t
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState } from '../sim.ts';
 import { INJURY } from './injury.ts';
-import { LIFECOURSE, frameShare, oldAgeDeathAge } from './lifecourse.ts';
+import { LIFECOURSE, bodyYears, clockFactorOf, frameShare, oldAgeDeathAge } from './lifecourse.ts';
 import { BODY_COLUMNS, DeathCause, METABOLISM, Sex, deathDoor, fatKgOf } from './metabolism.ts';
 
 export const AGING_COLUMNS = {
@@ -40,6 +40,7 @@ export const aging: SystemDef = defineSystem({
     const agents = state.agents;
     if (!agents.hasColumn(B.adultFrameKg.name)) throw new Error('body.aging needs body.metabolism in the pipeline.');
     const perYear = ticksPerYear(config);
+    const infantClock = clockFactorOf(config);
     const tickDays = 1 / config.time.ticksPerDay;
     const growShare = 1 - exp(-tickDays / K.growthDays);
     const shrinkShare = 1 - exp(-tickDays / K.shrinkDays);
@@ -74,11 +75,13 @@ export const aging: SystemDef = defineSystem({
           throw new Error(`body.aging: agent id ${ids[slot]} has no body; call formBody right after spawnAgent.`);
         }
         const age = (tick - born[slot]) / perYear;
+        // The frame curve reads the body age (§3.13.1); old age and the end of growth, the calendar.
+        const bodyAge = bodyYears(age, infantClock);
         const frame = leanBuilt[slot] - (trained ? trained[slot] : 0);
 
         // The first tick: the adult frame, if the body came without one, and the age it dies of old age.
         if (oldAgeAt[slot] === 0) {
-          if (adultFrame[slot] === 0) adultFrame[slot] = frame / frameShare(sx, age);
+          if (adultFrame[slot] === 0) adultFrame[slot] = frame / frameShare(sx, bodyAge);
           const at = oldAgeDeathAge(age, nextExponential(s, o));
           oldAgeAt[slot] = at > 0 ? at : 1e-9;
         }
@@ -89,7 +92,7 @@ export const aging: SystemDef = defineSystem({
           continue;
         }
 
-        const target = frameShare(sx, age) * adultFrame[slot];
+        const target = frameShare(sx, bodyAge) * adultFrame[slot];
         if (age < K.growthEndsYears) {
           // 1. Growth: toward the curve, with nourishment; first into lean the body already holds above
           // its frame, then built from fat, paying a share of the energy as heat.

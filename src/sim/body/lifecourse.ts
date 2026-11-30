@@ -1,9 +1,12 @@
 // The course of a life, as pure functions of age (docs/DESIGN.md §3.5, §3.12,
 // §3.13): the frame curve a body grows along and shrinks along, what age takes
 // from capacity, strength and skill after their peak, the age at which a body
-// dies of old age, fertility by age, and what a young body cannot yet do. Ages are compressed years (§1.1). Nothing here holds state.
+// dies of old age, fertility by age, and what a young body cannot yet do. Ages are compressed years (§1.1),
+// and since 4.2a a young body's growth, digestion, walking and basal band read its body age (§3.13.1).
+// Nothing here holds state.
 
 import { exp, log } from '../core/dmath.ts';
+import type { SimConfig } from '../config.ts';
 
 /** Every number of the life course, in one place. Estimates unless a source is named (docs/RESEARCH.md). */
 export const LIFECOURSE = {
@@ -50,6 +53,20 @@ export const LIFECOURSE = {
   solidsByAge: [[0.3, 0], [1, 0.5], [2, 1]] as ReadonlyArray<readonly [number, number]>,
   /** Share of an adult's walking a young body can do: first steps at about a year, near an adult's pace by ten [estimate]. */
   walkingByAge: [[0.75, 0], [1.25, 0.2], [3, 0.5], [6, 0.8], [10, 1]] as ReadonlyArray<readonly [number, number]>,
+  /**
+   * The infant clock (§3.13.1, D-086): body years a compressed year from birth until the body age reaches
+   * `infantClockEndsYears`, so infancy lasts infantClockEndsYears ÷ this compressed years. Chosen by
+   * T-032's rule from FAO/WHO/UNU 2004's infant requirements: the largest factor, in steps of 0.05, at
+   * which a nursed infant's daily energy in every month of its first body year is within two individual
+   * SDs of a real infant's at the same mass (at 0.6, 1.08–1.27 times it, against 1.32–1.47 at 1). So
+   * infancy lasts 2.5 ÷ 0.6 = 4.17 compressed years. 1 is the calendar (the clock before 4.2a);
+   * `config.infancy.clockFactor` replaces it for a run.
+   */
+  infantClockFactor: 0.6,
+  /** Body age at which the infant clock ends: weaning, about 2.5 years (Sellen 2001; Quinlan & Quinlan 2008). */
+  infantClockEndsYears: 2.5,
+  /** Age by which childhood has caught up with the calendar: the start of the adolescent spurt. */
+  catchUpEndsYears: 13,
 } as const;
 const K = LIFECOURSE;
 
@@ -66,7 +83,25 @@ function interpolate(points: ReadonlyArray<readonly [number, number]>, x: number
   return points[points.length - 1][1];
 }
 
-/** The frame curve: the share of its adult frame a body of this sex (1 female, 2 male) has at this age. */
+/** The infant clock's factor for a run (§3.13.1): the config's, when it gives one, or the body's constant. */
+export function clockFactorOf(config: SimConfig): number {
+  return config.infancy === undefined ? K.infantClockFactor : config.infancy.clockFactor;
+}
+
+/**
+ * A body's age in body years (§3.13.1) at `ageYears` compressed years since its birth, with the infant
+ * clock's factor `k`: k × the age to the end of infancy (body age infantClockEndsYears), then linearly to
+ * the age of catchUpEndsYears, and the age itself from there. With k = 1 it is the age, exactly.
+ */
+export function bodyYears(ageYears: number, k: number): number {
+  if (k >= 1 || ageYears >= K.catchUpEndsYears) return ageYears;
+  const end = K.infantClockEndsYears;
+  const endsAt = end / k;
+  if (ageYears <= endsAt || endsAt >= K.catchUpEndsYears) return k * ageYears;
+  return end + ((ageYears - endsAt) * (K.catchUpEndsYears - end)) / (K.catchUpEndsYears - endsAt);
+}
+
+/** The frame curve: the share of its adult frame a body of this sex (1 female, 2 male) has at this (body) age. */
 export function frameShare(sex: number, ageYears: number): number {
   return interpolate(sex === 1 ? K.frameFemale : K.frameMale, ageYears);
 }
@@ -106,12 +141,12 @@ export function fecundityAtAge(sex: number, ageYears: number): number {
   return interpolate(sex === 1 ? K.fecundityFemale : K.fecundityMale, ageYears);
 }
 
-/** The share of solid food's energy a body of this age digests (§3.13). */
+/** The share of solid food's energy a body of this (body) age digests (§3.13). */
 export function solidsAtAge(ageYears: number): number {
   return interpolate(K.solidsByAge, ageYears);
 }
 
-/** The share of an adult's walking a body of this age can do (§3.13). */
+/** The share of an adult's walking a body of this (body) age can do (§3.13). */
 export function walkingAtAge(ageYears: number): number {
   return interpolate(K.walkingByAge, ageYears);
 }

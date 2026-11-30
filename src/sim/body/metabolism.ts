@@ -10,7 +10,7 @@ import { ticksPerYear } from '../core/clock.ts';
 import { exp } from '../core/dmath.ts';
 import { defineSystem } from '../core/registry.ts';
 import { CARCASS_LAYER, CARCASS_LOAD_LAYER, dilutedLoad } from '../world/animals.ts';
-import { solidsAtAge } from './lifecourse.ts';
+import { bodyYears, clockFactorOf, solidsAtAge } from './lifecourse.ts';
 import type { SystemDef } from '../core/registry.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sink, Source } from '../core/codec.ts';
@@ -376,7 +376,7 @@ export function ingest(sim: Sim, slot: number, kcal: number): number {
   }
   if (!(kcal >= 0 && Number.isFinite(kcal))) throw new RangeError(`ingest: ${kcal} kcal.`);
   const age = (sim.state.tick - agents.column<Float64Array>(C.born.name).data[slot]) / ticksPerYear(sim.config);
-  const digested = solidsAtAge(age);
+  const digested = solidsAtAge(bodyYears(age, clockFactorOf(sim.config)));
   const taken = digested >= 1 ? kcal : kcal * digested;
   agents.column<Float64Array>(C.gut.name).data[slot] += taken;
   agents.column<Float64Array>(C.energy.name).data[slot] += taken;
@@ -418,6 +418,7 @@ export const metabolism: SystemDef = defineSystem({
     const agents = state.agents;
     const secondsPerTick = 86_400 / config.time.ticksPerDay;
     const perYear = ticksPerYear(config);
+    const infantClock = clockFactorOf(config);
     const absorbPerTick = (M.absorbKcalPerMinute * secondsPerTick) / 60;
     const ticksPerDay = config.time.ticksPerDay;
     const balanceShare = 1 - exp(-1 / (M.balanceDays * ticksPerDay));
@@ -494,7 +495,7 @@ export const metabolism: SystemDef = defineSystem({
         if (metres > 0 && movingSeconds === 0) {
           throw new RangeError(`body.metabolism: agent id ${ids[slot]} moved ${metres} m in no time.`);
         }
-        const basalPerSecond = basalKcalPerDay(s, (tick - born[slot]) / perYear, mass) / 86_400;
+        const basalPerSecond = basalKcalPerDay(s, bodyYears((tick - born[slot]) / perYear, infantClock), mass) / 86_400;
         // A pregnancy is carried like the body's own mass (§3.13).
         const bulk = gravid ? mass + gravid[slot] : mass;
         let active =

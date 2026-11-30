@@ -14,6 +14,7 @@ import type { SystemDef } from '../core/registry.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState } from '../sim.ts';
 import { BODY_COLUMNS, DeathCause, Effort, METABOLISM, Sex, basalKcalPerDay, deathDoor, fatKgOf } from './metabolism.ts';
+import { bodyYears, clockFactorOf } from './lifecourse.ts';
 
 export const HEAT = {
   /** Core temperature a body starts at and returns to, °C. */
@@ -184,6 +185,7 @@ export const heat: SystemDef = defineSystem({
     const agents = state.agents;
     const dt = 86_400 / config.time.ticksPerDay;
     const perYear = ticksPerYear(config);
+    const infantClock = clockFactorOf(config);
     const dies = deathDoor(sim, 'body.heat');
     const restingRatio = METABOLISM.effortRatio[Effort.STILL];
     const urineLeastPerBasalW = (H.urineLeastKgPerDay * dt) / (H.urineLeastAtBasalKcal * JOULES_PER_KCAL);
@@ -230,7 +232,7 @@ export const heat: SystemDef = defineSystem({
         const leanKg = lean[slot];
         const fatKg = fatKgOf(energy[slot], gut[slot], leanKg);
         const mass = leanKg + fatKg;
-        const basalW = (basalKcalPerDay(s, (tick - born[slot]) / perYear, mass) * JOULES_PER_KCAL) / 86_400;
+        const basalW = (basalKcalPerDay(s, bodyYears((tick - born[slot]) / perYear, infantClock), mass) * JOULES_PER_KCAL) / 86_400;
         if (core[slot] === 0) {
           // The first tick this system sees the body: it is at 37 °C and holds its full water.
           core[slot] = H.coreC;
