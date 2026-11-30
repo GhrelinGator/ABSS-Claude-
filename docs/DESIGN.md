@@ -1662,12 +1662,67 @@ A smoke run of `experiments/P3-minds-exit-4/run.ts` (development seed 7, 20 foun
 - **Founders still cannot live a compressed year:** 114 of 800 alive at day 48 (7–20 a seed), against 9 in the default temperatures; women fertile on 4.8–13.2% of their days. Viability fails on every seed; checks 3a and 4 pass, 1, 2 and 3b fail, as in 3.7c and 3.7d.
 - **The cold's deaths went** (252 to 0), and bodies spent 19% less a day (3,048 against 3,754 kcal a founder-day); they still shiver on the Hadza's nights, at about two thirds of the cold's rate.
 - **Starvation is still the first cause** (413), later; founders ate about 16% less a day (1,080 against 1,278 kcal).
-- **Thirst kills again:** 127 of 800 died of dehydration (12 in the cold), most on seeds 12 and 17. Warmer days and drier land mean more sweat, and §4.14.1's chain (no search for water by a learner that has not drunk while thirsty) shows again. Not diagnosed.
+- **Thirst kills again:** 127 of 800 died of dehydration (12 in the cold), most on seeds 12 and 17. Warmer days and drier land mean more sweat, and §4.14.1's chain (no search for water by a learner that has not drunk while thirsty) shows again. Not diagnosed. *(Diagnosed in §4.18, side work 4: not sweat. In the warmth founders eat about half as much in their first week, since eating no longer also relieves the cold, and so take in half the water with food; most that die of thirst never have water among their choices, and those that remember water learned from drinking when barely thirsty that it does little.)*
 - **By D-066, Phase 3 exits with its failed checks as known limits.** Founders' runs from here on take the Hadza's temperatures (T-021); the page and runs without the setting keep the default ones.
 
 #### 4.17.6 Not in this version
 - The default climate is not changed: the page and runs without the setting keep 12, 9 and 5. Whether Phase 4's runs and the page should take the Hadza setting as their default is left to the results here and §4.17.4.
 - Rain is the default's (about 2.5 mm a day at mean rainfall 1, wettest in late spring), not the Hadza's single wet season; day length and the plants' calendar are a temperate latitude's.
+
+### 4.18 Thirst in the warmth (side work 4) [provisional]
+
+Written 2026-11-30, side work while Q11 holds 4.2 (D-065), item 4 of "Work while a question waits" (tagged [F], done on Opus, unattended; D-073, T-026). In the Hadza's temperatures 127 of 800 founders died of dehydration in 3.7e's viability run (119 after D-071), most on seeds 12 and 17, against 12 in the default temperatures; §4.17.5 guessed more sweat. This is a diagnosis (`GUARDRAILS.md` §4, steps 2–5): **nothing in `src/` changed.**
+
+#### 4.18.1 How it was measured
+- **`experiments/P3-viability/thirst.ts`** (3.7's diagnostic) gained `--hadza` and, for each founder, the cause body.metabolism's tally counted in the tick it died; water lost, taken in with food and drunk; sweat; what drinking and eating were learned to do to thirst; the search dials; acts begun while thirsty, split into drinks, drinks with water within 150 m and drinks while a water cell is in place memory; and, for all living founders by day, the same water balance, mean hunger, thirst and cold, time spent eating, kcal and kg eaten by plant, the diet's water share, and the most eating is learned to lower the cold drive. **A correction to 3.7's version:** it read thirst at the end of the tick in which an act began; a drink takes in up to 10 kg in a tick (1 kg a minute), so by then thirst had already fallen, and no drink could be counted as begun while thirsty. Acts begun are now classed by the thirst the mind decided on (the start of the tick). §4.14.1's other numbers are unaffected.
+- **`experiments/P3-viability/thirst-choice.ts`** (new) runs the real mind with its predictor wrapped in a watcher that passes every call through and copies what it predicts for each candidate; at each choice made while thirst is above 0.5 it replays `choose()`'s arithmetic (value, the bonus for uncertainty weighed by the unmet need, restlessness, softmax at the agent's temperature). The run is the same run (its deaths match `thirst.ts`'s), and the replayed chances match the drinks the run began (seed 17's living: 16 begun, 16.2 expected; seed 12's dead of thirst: 2 and 1.5).
+- Seeds 12 and 17 (the most deaths of thirst in 3.7e) and 18 (few), 100 founders in a 3 km disc, 48 days, in the Hadza's temperatures; the same minds in the default temperatures on 12 and 17; blank minds in the Hadza's temperatures on 12. The outputs are in `experiments/P3-viability/thirst-warmth/`. Deaths of dehydration: **37, 27 and 7** (seeds 12, 17, 18); 3 and 3 in the default temperatures; **6 of 100 blank minds** on seed 12.
+
+#### 4.18.2 The chain, for founders that died of thirst (Hadza's temperatures)
+§4.14.1's chain, thirsty → water in reach → drinks → learns that drinking relieves thirst → remembers where → goes back, with the body's water balance before it:
+
+| Link | Seed 12 (37 died of thirst) | Seed 17 (27) |
+|---|---|---|
+| Water a day lost / with food / drunk, kg (mean over life) | 1.13 / 0.48 / 0.05 | 1.23 / 0.64 / 0.03 |
+| Sweat, share of its most | 1.3% | 0.9% |
+| Thirst first above 0.5, died (median day) | 9.0, 14.7 | 6.6, 15.5 |
+| Start, median distance from water; within 400 m | 1,331 m; 5 of 37 | 949 m; 7 of 27 |
+| Thirsty choices (thirst > 0.5) with **no drink among the candidates** (no water seen, none remembered) | **72%** of 5,298 | **86%** of 6,336 |
+| ... a drink offered: water in sight / only remembered water | 4% / 25% | 6% / 8% |
+| When offered: drinking predicted to change thirst by; never learned | −0.068; 29% | −0.039; 21% |
+| When offered: chance of a drink (replayed); the best value less the drink's | under 0.5%; 1.16 | under 0.5%; 0.35 |
+| Drinks begun, mean thirst at their start | 90, 0.06 | 50, 0.02 |
+| Ever drank / learned a relief (< −0.02, median 0.07 and 0.03) / remembered water | 12 / 11 / 9 of 37 | 8 / 3 / 5 of 27 |
+| Acts begun thirsty while holding a water cell in place memory, of them drinks | 1,563, 1 | 806, 0 |
+
+What was valued above an offered drink was mostly eating a plant (48% and 35%), sleep, approaching or avoiding a plant, striking stone. Founders that lived had learned more from drinking (seed 17: a median fall of 0.23, a 3% chance when a drink was offered).
+
+#### 4.18.3 What the warmth changed
+All living founders, days 1–4 and 5–8 (each cell "1–4 / 5–8"):
+
+| | Seed 12, Hadza's | Seed 12, default | Seed 17, Hadza's | Seed 17, default | Seed 12, Hadza's, blank minds |
+|---|---|---|---|---|---|
+| Water lost a founder-day, kg | 1.16 / 0.99 | 1.44 / 1.38 | 1.25 / 1.33 | 1.81 / 1.43 | 1.32 / 1.22 |
+| ... taken in with food | 0.58 / 0.55 | 1.10 / 1.03 | 0.73 / 0.66 | 1.43 / 1.07 | 0.85 / 0.93 |
+| kcal eaten a founder-day | 274 / 164 | 608 / 500 | 384 / 242 | 871 / 585 | 520 / 530 |
+| Water share of the food eaten | 0.74 / 0.81 | 0.75 / 0.78 | 0.73 / 0.80 | 0.74 / 0.76 | 0.73 / 0.75 |
+| Mean hunger | 0.50 / 0.51 | 0.49 / 0.51 | 0.49 / 0.51 | 0.48 / 0.51 | 0.49 / 0.50 |
+| Mean cold drive | 0.14 / 0.17 | 0.36 / 0.29 | 0.23 / 0.19 | 0.43 / 0.28 | 0.11 / 0.15 |
+| Time spent eating | 8% / 8% | 23% / 19% | 12% / 11% | 33% / 17% | 12% / 11% |
+| Most eating is learned to lower the cold drive (founders' mean) | 0.09 / 0.12 | 0.21 / 0.28 | 0.12 / 0.16 | 0.27 / 0.36 | — |
+| Sweat, share of its most | 1.3% / 0.7% | 0.2% / 0.2% | 0.9% / 1.7% | 0.1% / 0.4% | 1.8% / 1.2% |
+
+- **Not sweat.** Sweat stays under 2% of its most, and bodies lose *less* water a day in the warmth than in the cold (1.0–1.3 kg against 1.4–1.8). §4.17.5's guess was wrong.
+- **Founders eat half as much, so they take in half the water with food.** The diet's water share is the same (0.73–0.81), and so is hunger (about 0.5). In the cold, eating was also learned to lower the cold drive: digging is moderate work, whose heat stands in for shivering (§3.9), and a learner learns what follows its acts. So eating was worth more and founders spent two to three times as long at it. In the warmth that second reason to eat is gone, and food covers about half the water lost (about three quarters in the cold), so thirst rises from the first day.
+- **Learners eat less than blank minds in the warmth**: on seed 12, 164–274 kcal a founder-day in the first week against 520–530, and they lose more to thirst (37 of 100 against 6). Why learners eat less than a uniform chooser is not separated here; 3.7b found that an hour of digging by hand returns about what it costs (§4.14.5).
+- **Where founders start matters**: seed 18's start a median 383 m from water (seeds 12 and 17: 950–1,330 m), and 7 died of thirst; those 7 started a median 1,000 m away.
+
+#### 4.18.4 Classification
+1. **The water balance** (the first link where the warmth differs from the cold): physics and learning working as designed; neither a bug nor a number out of line with a measurement. **(d)**, a true consequence. Water lost a day has not been checked against measured water turnover (Known risks).
+2. **Water in reach** (§4.14.1's first broken link, again): at 72–86% of thirsty choices no drink is a candidate. Q14's search is built (§4.15) and its dials are heritable, so they are not tuned (`GUARDRAILS.md` T4). **(d)** under the present mechanisms.
+3. **Valuing a drink: ambiguous.** Founders drink mostly when barely thirsty, as they pass water. By §4.10.2 an act is learned as the change it made in each drive, held within what that drive could show, so a drink at a thirst of 0.05 can teach at most a fall of 0.05, and at a thirst of 0.7 the mind predicts what drinking did at 0.05; a walk to remembered water then costs more than it is predicted to relieve. Animals do something like this: rats must drink while dehydrated before dehydration makes them drink (Changizi, McGehee & Hall 2002, *Evidence that appetitive responses for dehydration and food-deprivation are learned*: the title and authors found by a search, the paper not read), and goal-directed actions are revalued in a new state of need only by experience in it (Dickinson and Balleine's incentive learning, remembered). Whether the mind should learn by the state it is in is a mind mechanism: **Q18, for the owner** (`STATUS.md`).
+
+**Nothing changed** (T-026). Under D-062's rule, what remains is reported as a true result. Thirst in the warmth joins Phase 3's known limits until the owner answers Q18; Phase 4's persistence check will feel it.
 
 ## 5. Interaction primitives
 
