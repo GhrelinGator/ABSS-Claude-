@@ -1,12 +1,13 @@
 // Reproduction (docs/DESIGN.md §3.6, §3.13): conception, pregnancy, birth,
-// milk, infancy, and the interbirth interval of scripted mothers against §9.
+// milk, infancy, and the interbirth interval of scripted mothers against §9. Since 4.2a
+// (§3.13.1) a young body's growth, digestion and walking read its body age, and so does the script.
 // Targets were written in DESIGN.md §3.13 before the first run; where one
 // fails, the test says so and checks the measured value instead (D-046).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { auditConserved, freshSpawnProblems } from '../../src/sim/core/audit.ts';
-import { defaultConfig } from '../../src/sim/config.ts';
+import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
 import type { SystemDef } from '../../src/sim/core/registry.ts';
 import { createSim, hashSim, loadSim, saveSim, stepSim } from '../../src/sim/sim.ts';
@@ -17,7 +18,7 @@ import { aging, AGING_COLUMNS } from '../../src/sim/body/aging.ts';
 import { fitness } from '../../src/sim/body/fitness.ts';
 import { heat } from '../../src/sim/body/heat.ts';
 import { INJURY_COLUMNS, injury, mobilityOf } from '../../src/sim/body/injury.ts';
-import { fecundityAtAge, solidsAtAge, walkingAtAge } from '../../src/sim/body/lifecourse.ts';
+import { LIFECOURSE, bodyYears, fecundityAtAge, solidsAtAge, walkingAtAge } from '../../src/sim/body/lifecourse.ts';
 import { BODY_COLUMNS, BODY_PARTS, DeathCause, Sex, fatKgOf, ingest, metabolism } from '../../src/sim/body/metabolism.ts';
 import {
   BirthEvent,
@@ -37,6 +38,8 @@ import type { Rearing } from '../fixtures/rearing.ts';
 
 const TPD = 144;
 const TPY = TPD * 48;
+/** The infant clock's factor in a default config (§3.13.1): body years a compressed year in infancy. */
+const K_INFANT = LIFECOURSE.infantClockFactor;
 const R = REPRODUCTION_COLUMNS;
 const f64 = (sim: Sim, name: string) => sim.state.agents.column<Float64Array>(name).data;
 const u8 = (sim: Sim, name: string) => sim.state.agents.column<Uint8Array>(name).data;
@@ -49,18 +52,19 @@ const spare = (sim: Sim) => {
   for (let s = 0; s < a.highWater; s++) if (a.isAlive(s)) f64(sim, AGING_COLUMNS.oldAgeAtYears.name)[s] = 1000;
 };
 
-/** Mild surroundings; bodies under two are held (other bodies against a third of their skin). */
-function mild(simRef: () => Sim): SystemDef {
+/** Mild surroundings; bodies under two body years are held (other bodies against a third of their skin). */
+function mild(simRef: () => Sim, k: number): SystemDef {
   return fxSurroundings((tick, slot) => {
     const born = f64(simRef(), BODY_COLUMNS.born.name)[slot];
-    return (tick - born) / TPY < 2 ? { ...still(26), contact: 0.3 } : still(26);
+    return bodyYears((tick - born) / TPY, k) < 2 ? { ...still(26), contact: 0.3 } : still(26);
   });
 }
 
-/** The whole body stack with scripted surroundings and `first` before it. */
-function bodySim(seed: number, first: SystemDef[]): Sim {
+/** The whole body stack with scripted surroundings and `first` before it; `clock` replaces the infant clock's factor. */
+function bodySim(seed: number, first: SystemDef[], clock?: number): Sim {
   let ref: Sim | null = null;
-  const sim = createSim(defaultConfig(seed), [...first, mild(() => ref!), injury, heat, reproduction, metabolism, fitness, aging]);
+  const config = clock === undefined ? defaultConfig(seed) : validateConfig({ ...defaultConfig(seed), infancy: { clockFactor: clock } });
+  const sim = createSim(config, [...first, mild(() => ref!, clock ?? K_INFANT), injury, heat, reproduction, metabolism, fitness, aging]);
   ref = sim;
   return sim;
 }
@@ -234,19 +238,20 @@ test('milk: made as it is taken, at its cost; it stops without suckling; a newbo
   const child = 2;
   const bornAt = f64(sim, BODY_COLUMNS.born.name)[child];
   spare(sim);
-  const takenAt = (age: number) => {
-    stepSim(sim, Math.max(0, Math.round(bornAt + age * TPY) - sim.state.tick));
+  // At body ages (§3.13.1): in infancy the body age is K_INFANT × the age.
+  const takenAt = (bodyAge: number) => {
+    stepSim(sim, Math.max(0, Math.round(bornAt + (bodyAge / K_INFANT) * TPY) - sim.state.tick));
     return { milk: f64(sim, R.milkOutKg.name)[mother], made: f64(sim, R.milkMadeKg.name)[mother], out: f64(sim, BODY_COLUMNS.energyOut.name)[mother] };
   };
   const a = takenAt(0.1);
   const b = takenAt(0.5);
-  const days = 0.4 * 48;
+  const days = (0.4 / K_INFANT) * 48;
   const perDay = (b.milk - a.milk) / days;
   const cost = ((b.made - a.made) * REPRODUCTION.milkKcalPerKg) / REPRODUCTION.milkEfficiency / days;
   const lean = f64(sim, BODY_COLUMNS.leanBuiltKg.name)[child];
   const curve = (sx: number) => (sx === Sex.MALE ? 0.065 + 0.5 * (0.18 - 0.065) : 0.075 + 0.5 * (0.19 - 0.075));
   const frame = f64(sim, BODY_COLUMNS.adultFrameKg.name)[child] * curve(u8(sim, BODY_COLUMNS.sex.name)[child]);
-  t.diagnostic(`nursed alone, 0.1–0.5 years: ${perDay.toFixed(2)} kg of milk a day, costing the mother ${cost.toFixed(0)} kcal a day; frame at 0.5 ${lean.toFixed(2)} kg against ${frame.toFixed(2)}`);
+  t.diagnostic(`nursed alone, 0.1–0.5 body years: ${perDay.toFixed(2)} kg of milk a day, costing the mother ${cost.toFixed(0)} kcal a day; frame at 0.5 ${lean.toFixed(2)} kg against ${frame.toFixed(2)}`);
   assert.ok(perDay >= 0.6 && perDay <= 1.1, `milk taken ${perDay.toFixed(2)} kg a day`);
   assert.ok(cost >= 500 && cost <= 900, `milk's cost ${cost.toFixed(0)} kcal a day`);
   assert.ok(Math.abs(lean / frame - 1) < 0.1, 'a nursed newborn grows along its curve');
@@ -270,34 +275,39 @@ test('milk: made as it is taken, at its cost; it stops without suckling; a newbo
   assert.ok(f64(sim2, R.milkKg.name)[m2] < 0.01, `what was left was taken back (${f64(sim2, R.milkKg.name)[m2].toFixed(3)} kg left, rate ${f64(sim2, R.milkRate.name)[m2]})`);
   assert.deepEqual(auditConserved(sim2.state.agents), []);
 
-  // A newborn given only solid food (plenty of it) digests none before 0.3 years, lives on the fat it was
-  // born with, and then on the share it digests: it grows far less than a nursed one.
+  // A newborn given only solid food (plenty of it) digests none before 0.3 body years and lives on the fat
+  // it was born with. Before 4.2a that fat outlasted the window (0.3 compressed years, 14 days) and it grew
+  // on the share it digested; on infancy's own clock the window is 0.3 ÷ K_INFANT compressed years, and it
+  // dies in it, as a real newborn would (§3.13.1, predicted before the run).
+  const window = (0.3 / K_INFANT) * TPY;
   const solidsOnly = defineSystem({
     name: 'fixture.solidsOnly',
     create: (s) => () => {
       if (s.state.tick % 6 !== 0 || !s.state.agents.isAlive(0)) return;
       const taken = ingest(s, 0, 100);
-      if (s.state.tick < 0.3 * TPY) assert.equal(taken, 0, 'nothing digested before 0.3 years');
+      if (s.state.tick < window) assert.equal(taken, 0, 'nothing digested before 0.3 body years');
     },
   });
   const sim3 = createSim(defaultConfig(5), [solidsOnly, metabolism, aging]);
   spawnWithBody(sim3, 100, 100, { sex: Sex.FEMALE, ageYears: 0, leanKg: 2.55, fatKg: 0.42, adultFrameKg: 34 });
   stepSim(sim3, 1);
   spare(sim3);
+  // Run to 0.4 body years, when it could digest at most 7% of what it eats.
   let lowest = 1;
-  for (let day = 0; day < 24 && sim3.state.agents.isAlive(0); day++) {
-    stepSim(sim3, TPD);
+  while (sim3.state.tick < (0.4 / K_INFANT) * TPY && sim3.state.agents.isAlive(0)) {
+    stepSim(sim3, 1);
     if (sim3.state.agents.isAlive(0)) lowest = Math.min(lowest, fatOf(sim3, 0) / massOf(sim3, 0));
   }
   const alive = sim3.state.agents.isAlive(0);
-  const grown = alive ? f64(sim3, BODY_COLUMNS.leanBuiltKg.name)[0] / (34 * (0.075 + 0.5 * (0.19 - 0.075))) : 0;
-  t.diagnostic(`given only solid food: ${alive ? `alive at 0.5 years, frame ${(100 * grown).toFixed(0)}% of its curve, fat as low as ${(100 * lowest).toFixed(1)}%` : 'died'}`);
-  assert.ok(!alive || grown < 0.85, 'it grows less than a nursed newborn');
+  const day = sim3.state.tick / TPD;
+  t.diagnostic(`given only solid food: ${alive ? `alive after ${day.toFixed(1)} days, fat as low as ${(100 * lowest).toFixed(1)}%` : `died on day ${day.toFixed(1)} (it digests none for ${(window / TPD).toFixed(0)} days)`}`);
+  assert.ok(!alive, 'a newborn cannot live on solid food alone');
+  assert.equal(part(sim3, BODY_PARTS.deaths)[DeathCause.STARVATION], 1);
 });
 
 /** Eight Hadza-like mothers of 20 and one man on a regime for eight years: every interval between births. */
-function intervals(r: Rearing, seed: number): { gaps: number[]; mothersAlive: number; audit: string[]; births: number } {
-  const sim = bodySim(seed, [fxRearing(r)]);
+function intervals(r: Rearing, seed: number, clock?: number): { gaps: number[]; mothersAlive: number; audit: string[]; births: number } {
+  const sim = bodySim(seed, [fxRearing(r)], clock);
   spawnWithBody(sim, 100, 100, HADZA_MAN);
   const mothers: number[] = [];
   for (let i = 0; i < 8; i++) mothers.push(spawnWithBody(sim, 100 + 3 * i, 100, { ...HADZA_WOMAN, ageYears: 20 }));
@@ -322,19 +332,28 @@ function intervals(r: Rearing, seed: number): { gaps: number[]; mothersAlive: nu
   return { gaps, mothersAlive: ids.filter((id) => a.slotOf(id) >= 0).length, audit: auditConserved(a), births: seen.size };
 }
 
-test('interbirth intervals: about 3–4 years for a forager mother; closer when fed for what she gives, further when she has no surplus', (t) => {
+test('interbirth intervals: about 3–4 years for a forager mother, longer than on the old clock; closer when fed for what she gives, further when she has no surplus', (t) => {
   const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+  // D-046's forager mothers on the old clock (factor 1): 3.07 years apart here, all eight alive.
+  const old = intervals(FORAGER_REARING, 1, 1);
   const forager = intervals(FORAGER_REARING, 1);
   const fed = intervals({ ...FORAGER_REARING, extraPerDay: 0, refeedYoung: true }, 1);
   const lean = intervals({ ...FORAGER_REARING, extraPerDay: 0 }, 1);
   t.diagnostic(
-    `mean interval: forager ${mean(forager.gaps).toFixed(2)} years (${forager.gaps.length}, ${forager.mothersAlive} of 8 mothers alive), ` +
+    `mean interval: old clock ${mean(old.gaps).toFixed(2)} years (${old.gaps.length}, ${old.mothersAlive} of 8 mothers alive), ` +
+      `forager ${mean(forager.gaps).toFixed(2)} years (${forager.gaps.length}, ${forager.mothersAlive} of 8 mothers alive), ` +
       `fed ${mean(fed.gaps).toFixed(2)} (${fed.mothersAlive} alive), no surplus ${mean(lean.gaps).toFixed(2)} (${lean.gaps.length}, ${lean.mothersAlive} alive)`,
   );
   assert.ok(forager.gaps.length >= 8);
   assert.ok(mean(forager.gaps) >= 2.5 && mean(forager.gaps) <= 4.5, `forager ${mean(forager.gaps).toFixed(2)}`);
   assert.ok(mean(fed.gaps) < 2.5, `fed ${mean(fed.gaps).toFixed(2)}`);
   assert.ok(lean.gaps.length === 0 || mean(lean.gaps) > mean(forager.gaps), `no surplus ${mean(lean.gaps).toFixed(2)}`);
-  assert.equal(forager.mothersAlive, 8);
-  for (const r of [forager, fed, lean]) assert.deepEqual(r.audit, []);
+  // On infancy's own clock (§3.13.1, predicted before the run) the intervals lengthen; and since D-046's
+  // script feeds a mother 300 kcal a day over her own upkeep and nothing for milk, a longer lactation
+  // starves some of them within the eight years (6 of 8 alive here; D-046's 8 of 8 holds on the old clock).
+  assert.equal(old.mothersAlive, 8);
+  assert.ok(mean(old.gaps) >= 2.5 && mean(old.gaps) <= 3.5, `old clock ${mean(old.gaps).toFixed(2)}`);
+  assert.ok(mean(forager.gaps) > mean(old.gaps), 'intervals lengthen on the infant clock');
+  assert.ok(forager.mothersAlive <= old.mothersAlive);
+  for (const r of [old, forager, fed, lean]) assert.deepEqual(r.audit, []);
 });

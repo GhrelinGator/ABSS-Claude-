@@ -8,7 +8,7 @@ import { capacity as capacityFrom, FITNESS_COLUMNS, tiredness } from '../body/fi
 import { GUT, GUT_COLUMNS, poisonStrength } from '../body/gut.ts';
 import { HEAT, HEAT_COLUMNS, fullWaterKg } from '../body/heat.ts';
 import { INJURY_COLUMNS } from '../body/injury.ts';
-import { capacityAtAge } from '../body/lifecourse.ts';
+import { bodyYears, capacityAtAge, clockFactorOf } from '../body/lifecourse.ts';
 import { BODY_COLUMNS, METABOLISM, basalKcalPerDay, fatKgOf } from '../body/metabolism.ts';
 import { SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
 
@@ -68,6 +68,7 @@ export function createInteroception(sim: Sim): Interoception {
   }
   const fullGutKcal = METABOLISM.absorbKcalPerMinute * 60 * K.fullGutHours;
   const perYear = ticksPerYear(config);
+  const infantClock = clockFactorOf(config);
   const basalScaleName = 'basalScale';
   const f = (name: string) => agents.column<Float64Array>(name).data;
   let sex = agents.column<Uint8Array>(BODY_COLUMNS.sex.name).data;
@@ -135,7 +136,7 @@ export function createInteroception(sim: Sim): Interoception {
       const fillKcal = gut[slot] / fullGutKcal;
       const fillBulk = stomach[slot] / GUT.stomachMostKg;
       const fill = clamp01(fillKcal > fillBulk ? fillKcal : fillBulk);
-      let basal = basalKcalPerDay(sex[slot], age, mass);
+      let basal = basalKcalPerDay(sex[slot], bodyYears(age, infantClock), mass);
       if (basalScale && basalScale[slot] > 0) basal *= basalScale[slot];
       const fatDays = ((fatKg > 0 ? fatKg : 0) * METABOLISM.fatKcalPerKg) / basal;
       const depletion = clamp01(1 - fatDays / K.fatDaysFull);

@@ -6,6 +6,7 @@ import { ticksPerYear } from '../../src/sim/core/clock.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
 import type { SystemDef } from '../../src/sim/core/registry.ts';
 import { HEAT_COLUMNS, drink, fullWaterKg } from '../../src/sim/body/heat.ts';
+import { bodyYears, clockFactorOf } from '../../src/sim/body/lifecourse.ts';
 import { BODY_COLUMNS, METABOLISM, Sex, fatKgOf, ingest } from '../../src/sim/body/metabolism.ts';
 import { REPRODUCTION, REPRODUCTION_COLUMNS, mate, nurse } from '../../src/sim/body/reproduction.ts';
 import type { Sim } from '../../src/sim/sim.ts';
@@ -22,7 +23,7 @@ export interface Rearing {
    */
   extraPerDay: number;
   refeedYoung: boolean;
-  /** Share of a child's needs given as milk, by age: 1 to `solidsFrom`, then falling linearly to 0 at `weanAt`. */
+  /** Share of a child's needs given as milk, by body age (§3.13.1): 1 to `solidsFrom`, then falling linearly to 0 at `weanAt`. */
   solidsFrom: number;
   weanAt: number;
   /** A child is fed toward this fat share of its mass. */
@@ -39,7 +40,7 @@ export const FORAGER_REARING: Rearing = {
   childFat: 0.15,
 };
 
-/** Share of a child's needs it takes as milk at this age. */
+/** Share of a child's needs it takes as milk at this body age. */
 export function milkShare(r: Rearing, ageYears: number): number {
   if (ageYears <= r.solidsFrom) return 1;
   if (ageYears >= r.weanAt) return 0;
@@ -48,7 +49,7 @@ export function milkShare(r: Rearing, ageYears: number): number {
 
 /**
  * The script: matings at noon every `mateEveryDays` days; every hour each child under 15 with its
- * mother alive takes what it needs (what it spent since its last feed, plus half of what it is short of
+ * mother alive takes what it needs (by its body age, §3.13.1, since 4.2a) (what it spent since its last feed, plus half of what it is short of
  * `childFat`), milk for its share by age and solid food for the rest (a child without a mother gets all
  * of it as solid food); every six hours grown females eat by the rule above and males what they spent;
  * every hour every body from half a year drinks what it is short of full water (younger ones live on
@@ -66,6 +67,7 @@ export function fxRearing(r: Rearing): SystemDef {
       const perDay = sim.config.time.ticksPerDay;
       const perHour = perDay / 24;
       const perYear = ticksPerYear(sim.config);
+      const infantClock = clockFactorOf(sim.config);
       const watered = agents.hasColumn(HEAT_COLUMNS.water.name);
       return () => {
         const tick = sim.state.tick;
@@ -109,7 +111,7 @@ export function fxRearing(r: Rearing): SystemDef {
             mark[slot] = out[slot];
             if (need > 0) {
               const mother = mothers[slot] > 0 ? agents.slotOf(mothers[slot]) : -1;
-              const share = mother >= 0 ? milkShare(r, a) : 0;
+              const share = mother >= 0 ? milkShare(r, bodyYears(a, infantClock)) : 0;
               if (share > 0) nurse(sim, mother, slot, (need * share) / REPRODUCTION.milkKcalPerKg);
               if (share < 1) ingest(sim, slot, need * (1 - share));
             }
@@ -127,7 +129,7 @@ export function fxRearing(r: Rearing): SystemDef {
             }
             if (meal > 0) ingest(sim, slot, meal);
           }
-          if (watered && hour && a >= 0.5 && f64(sim, HEAT_COLUMNS.coreC.name)[slot] !== 0) {
+          if (watered && hour && bodyYears(a, infantClock) >= 0.5 && f64(sim, HEAT_COLUMNS.coreC.name)[slot] !== 0) {
             const shortWater = fullWaterKg(f64(sim, BODY_COLUMNS.leanKg.name)[slot]) - f64(sim, HEAT_COLUMNS.water.name)[slot];
             if (shortWater > 0) drink(sim, slot, shortWater);
           }

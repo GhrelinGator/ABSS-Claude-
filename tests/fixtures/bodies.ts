@@ -11,7 +11,7 @@ import type { Sim } from '../../src/sim/sim.ts';
 import { HEAT_COLUMNS, drink, fullWaterKg } from '../../src/sim/body/heat.ts';
 import { INJURY_COLUMNS, exposeGut, injure, waterDose } from '../../src/sim/body/injury.ts';
 import { SKILL_COLUMNS, SKILL_KINDS, practice } from '../../src/sim/body/skills.ts';
-import { solidsAtAge } from '../../src/sim/body/lifecourse.ts';
+import { bodyYears, clockFactorOf, solidsAtAge } from '../../src/sim/body/lifecourse.ts';
 import { ticksPerYear } from '../../src/sim/core/clock.ts';
 import { GENETICS_COLUMNS, formGenome } from '../../src/sim/body/genetics.ts';
 
@@ -54,7 +54,7 @@ export function spawnWithBody(sim: Sim, x: number, y: number, spec: BodySpec = H
  */
 export function feedAsMilk(sim: Sim, slot: number, kcal: number): void {
   const age = (sim.state.tick - f64(sim, BODY_COLUMNS.born.name)[slot]) / ticksPerYear(sim.config);
-  if (solidsAtAge(age) >= 1) {
+  if (solidsAtAge(bodyYears(age, clockFactorOf(sim.config))) >= 1) {
     ingest(sim, slot, kcal);
     return;
   }

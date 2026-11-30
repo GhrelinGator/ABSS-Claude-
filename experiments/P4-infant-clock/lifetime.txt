@@ -1,0 +1,72 @@
+a compressed lifetime, 8 mothers from 15 to 50 on the forager regime, infant clock 1, seed 1
+mothers' ages at death: 21.6, 22.8, 23.3, 23.9, 23.9, 25.0, 25.8
+births per woman 3.50 (3, 8, 2, 3, 3, 3, 3, 3); 1 of 8 mothers alive at 50; deaths of anyone by starvation 7, shock 0
+age at first birth 17.2, at last 25.9; mean interval 3.50 years (20)
+share of 15–50 pregnant 0.08, making milk 0.21; mean cost of milk on a day making it 630 kcal, 0.75 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the forager regime, infant clock 0.6, seed 1
+mothers' ages at death: 21.6, 23.0, 23.5, 24.1, 25.0, 25.8, 26.2, 36.2
+births per woman 2.63 (2, 2, 2, 3, 4, 3, 3, 2); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 17.2, at last 24.1; mean interval 4.30 years (13)
+share of 15–50 pregnant 0.06, making milk 0.22; mean cost of milk on a day making it 582 kcal, 0.70 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the fed regime, infant clock 1, seed 1
+mothers' ages at death: none died
+births per woman 16.25 (15, 15, 15, 17, 17, 16, 17, 18); 8 of 8 mothers alive at 50; deaths of anyone by starvation 0, shock 0
+age at first birth 17.1, at last 43.4; mean interval 1.72 years (122)
+share of 15–50 pregnant 0.37, making milk 0.75; mean cost of milk on a day making it 879 kcal, 1.05 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the fed regime, infant clock 0.6, seed 1
+mothers' ages at death: none died
+births per woman 16.25 (15, 15, 15, 17, 17, 16, 17, 18); 8 of 8 mothers alive at 50; deaths of anyone by starvation 0, shock 0
+age at first birth 17.1, at last 43.4; mean interval 1.72 years (122)
+share of 15–50 pregnant 0.37, making milk 0.84; mean cost of milk on a day making it 936 kcal, 1.12 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the nosurplus regime, infant clock 1, seed 1
+mothers' ages at death: 17.5, 17.6, 18.1, 18.3, 18.4, 18.8, 19.3, 19.9
+births per woman 1.00 (1, 1, 1, 1, 1, 1, 1, 1); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 17.2, at last 17.2; mean interval NaN years (0)
+share of 15–50 pregnant 0.02, making milk 0.04; mean cost of milk on a day making it 865 kcal, 1.03 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the nosurplus regime, infant clock 0.6, seed 1
+mothers' ages at death: 17.8, 17.9, 18.3, 18.6, 18.7, 19.1, 19.4, 20.0
+births per woman 1.00 (1, 1, 1, 1, 1, 1, 1, 1); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 17.2, at last 17.2; mean interval NaN years (0)
+share of 15–50 pregnant 0.02, making milk 0.04; mean cost of milk on a day making it 735 kcal, 0.88 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the forager regime, infant clock 1, seed 2
+mothers' ages at death: 20.9, 24.4, 24.4, 25.7, 27.6, 28.8, 29.1, 30.8
+births per woman 3.50 (3, 4, 3, 4, 2, 3, 5, 4); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 18.1, at last 25.6; mean interval 2.99 years (20)
+share of 15–50 pregnant 0.08, making milk 0.21; mean cost of milk on a day making it 629 kcal, 0.75 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the forager regime, infant clock 0.6, seed 2
+mothers' ages at death: 20.3, 23.9, 24.2, 24.3, 25.0, 26.8, 27.4, 28.6
+births per woman 2.38 (2, 2, 2, 2, 2, 3, 3, 3); 0 of 8 mothers alive at 50; deaths of anyone by starvation 7, shock 1
+age at first birth 18.0, at last 23.2; mean interval 3.78 years (11)
+share of 15–50 pregnant 0.05, making milk 0.20; mean cost of milk on a day making it 614 kcal, 0.73 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the fed regime, infant clock 1, seed 2
+mothers' ages at death: 28.5
+births per woman 16.25 (19, 18, 17, 9, 15, 16, 19, 17); 7 of 8 mothers alive at 50; deaths of anyone by starvation 0, shock 1
+age at first birth 18.0, at last 40.6; mean interval 1.48 years (122)
+share of 15–50 pregnant 0.38, making milk 0.68; mean cost of milk on a day making it 929 kcal, 1.11 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the fed regime, infant clock 0.6, seed 2
+mothers' ages at death: 28.5
+births per woman 16.25 (19, 18, 17, 9, 15, 16, 19, 17); 7 of 8 mothers alive at 50; deaths of anyone by starvation 0, shock 1
+age at first birth 18.0, at last 40.6; mean interval 1.48 years (122)
+share of 15–50 pregnant 0.38, making milk 0.74; mean cost of milk on a day making it 986 kcal, 1.18 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the nosurplus regime, infant clock 1, seed 2
+mothers' ages at death: 18.1, 19.1, 19.3, 19.5, 19.6, 19.9, 20.1, 22.1
+births per woman 1.00 (1, 1, 1, 1, 1, 1, 1, 1); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 18.3, at last 18.3; mean interval NaN years (0)
+share of 15–50 pregnant 0.02, making milk 0.04; mean cost of milk on a day making it 775 kcal, 0.93 kg
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the nosurplus regime, infant clock 0.6, seed 2
+mothers' ages at death: 18.4, 19.4, 19.4, 19.8, 19.8, 20.1, 20.3, 21.1
+births per woman 1.00 (1, 1, 1, 1, 1, 1, 1, 1); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 18.1, at last 18.1; mean interval NaN years (0)
+share of 15–50 pregnant 0.02, making milk 0.05; mean cost of milk on a day making it 679 kcal, 0.81 kg
+audit problems 0

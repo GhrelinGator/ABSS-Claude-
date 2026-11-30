@@ -16,6 +16,7 @@ import { heat } from '../../src/sim/body/heat.ts';
 import { injure, injury } from '../../src/sim/body/injury.ts';
 import {
   LIFECOURSE,
+  bodyYears,
   capacityAtAge,
   frameShare,
   oldAgeDeathAge,
@@ -283,8 +284,10 @@ test('a fed newborn grows along its frame curve; one fed only what it spends gro
   const fed = runs.fed;
   assert.ok(fed.alive);
   assert.equal(fed.adult, 44);
+  // The curve is read at the body age (§3.13.1): infancy runs on its own clock and catches up by 13.
+  const k = LIFECOURSE.infantClockFactor;
   for (const age of [2, 5, 10, 15, 20]) {
-    const want = frameShare(Sex.MALE, age) * 44;
+    const want = frameShare(Sex.MALE, bodyYears(age, k)) * 44;
     assert.ok(Math.abs(fed.at[age] / want - 1) < 0.05, `fed, at ${age}: frame ${fed.at[age].toFixed(2)} kg against ${want.toFixed(2)}`);
   }
   assert.ok(Math.abs(fed.at[25] / 44 - 1) < 0.02, `fed, at 25: frame ${fed.at[25].toFixed(2)} kg`);
@@ -352,7 +355,7 @@ test('the adult frame comes from the spec or from the curve; aging needs metabol
   const adult = spawnWithBody(sim, 300, 100, HADZA_WOMAN);
   stepSim(sim, 1);
   const frames = f64(sim, BODY_COLUMNS.adultFrameKg.name);
-  assert.ok(Math.abs(frames[child] - 14.6 / frameShare(Sex.FEMALE, 10)) < 1e-6);
+  assert.ok(Math.abs(frames[child] - 14.6 / frameShare(Sex.FEMALE, bodyYears(10, LIFECOURSE.infantClockFactor))) < 1e-6, 'from the curve at its body age (§3.13.1)');
   assert.equal(frames[given], 40);
   assert.ok(Math.abs(frames[adult] - HADZA_WOMAN.leanKg) < 1e-9, 'a grown body is its own adult frame');
   assert.ok(f64(sim, AGING_COLUMNS.oldAgeAtYears.name)[adult] > 28);

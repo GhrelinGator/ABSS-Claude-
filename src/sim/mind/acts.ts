@@ -15,7 +15,7 @@ import { FITNESS_COLUMNS, capacity as capacityFrom, strength as strengthFrom, ti
 import { GUT, GUT_COLUMNS, poison, swallow } from '../body/gut.ts';
 import { HEAT_COLUMNS, drink, fullWaterKg } from '../body/heat.ts';
 import { INJURY_COLUMNS, exposeGut, meatDose, strikeBody, waterDose } from '../body/injury.ts';
-import { capacityAtAge, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
+import { bodyYears, capacityAtAge, clockFactorOf, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
 import { BODY_COLUMNS, Effort, METABOLISM, ingest } from '../body/metabolism.ts';
 import { SLEEP, SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
 import { SkillAct, SkillKind, animalKind, bySkill, createSkillAccess, materialKind, plantKind } from '../body/skills.ts';
@@ -346,6 +346,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   const dt = 86_400 / config.time.ticksPerDay;
   const ticksPerHour = config.time.ticksPerDay / 24;
   const perYear = ticksPerYear(config);
+  const infantClock = clockFactorOf(config);
   const widthM = W * cs;
   const heightM = H * cs;
   const hectares = (cs * cs) / 10_000;
@@ -470,7 +471,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   /** Share of walking speed: mobility (injury, youth) and tiredness. */
   function legsOf(slot: number): number {
     if (bites !== null && bites.n > 0 && bites.holds(ids[slot])) return 0;
-    const m = core[slot] === 0 ? walkingAtAge(ageOf(slot)) : mobility[slot] * walkingAtAge(ageOf(slot));
+    const walking = walkingAtAge(bodyYears(ageOf(slot), infantClock));
+    const m = core[slot] === 0 ? walking : mobility[slot] * walking;
     return m * (1 - 0.5 * tiredOf(slot));
   }
 

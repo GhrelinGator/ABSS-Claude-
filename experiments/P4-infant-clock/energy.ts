@@ -2,7 +2,11 @@
 // a day at each mass, against what real infants need at that mass (FAO/WHO/UNU 2004, Table 3.2), and what
 // its mother pays to make the milk. A calibration measurement of bodies, not an experiment: nothing social.
 //
-//   node experiments/P4-infant-clock/energy.ts [clockFactor] [mothers=6] [seed=1]
+//   node experiments/P4-infant-clock/energy.ts [clockFactor|-] [mothers=6] [seeds=1,2,3] [--sweep]
+//
+// With --sweep, every factor from 1 down to 0.2 in steps of 0.05, one line each, and the factor T-032's
+// rule picks: the largest whose every body month of the first year inside the table's masses is within
+// two individual SDs of the requirement.
 //
 // Bodies only, in mild scripted surroundings (26 °C, still; bodies under two body years held against a
 // third of their skin), fed and nursed by the forager script of tests/fixtures/rearing.ts (nursed alone to
@@ -25,19 +29,13 @@ import { HADZA_MAN, HADZA_WOMAN, spawnWithBody } from '../../tests/fixtures/bodi
 import { fxSurroundings, still } from '../../tests/fixtures/surroundings.ts';
 import { FORAGER_REARING, fxRearing } from '../../tests/fixtures/rearing.ts';
 
-const args = process.argv.slice(2);
-const factor = args[0] !== undefined && args[0] !== '-' ? Number(args[0]) : undefined;
+const flags = process.argv.slice(2).filter((x) => x.startsWith('--'));
+const args = process.argv.slice(2).filter((x) => !x.startsWith('--'));
+const factorArg = args[0] !== undefined && args[0] !== '-' ? Number(args[0]) : undefined;
 const MOTHERS = Number(args[1] ?? 6);
-const seed = Number(args[2] ?? 1);
-
-const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
-if (factor !== undefined) raw.infancy = { clockFactor: factor };
-const config = validateConfig(raw);
-const TPD = config.time.ticksPerDay;
-const TPY = ticksPerYear(config);
+const SEEDS = (args[2] ?? '1,2,3').split(',').map(Number);
+const SWEEP = flags.includes('--sweep');
 const Lx = L as unknown as { bodyYears?: (ageYears: number, factor: number) => number; clockFactorOf?: (c: unknown) => number };
-const k = Lx.clockFactorOf ? Lx.clockFactorOf(config) : 1;
-const bodyYears = (c: number) => (Lx.bodyYears ? Lx.bodyYears(c, k) : c);
 
 // FAO/WHO/UNU 2004, Table 3.2 (all infants): [weight kg, TEE kcal/d, energy deposition kcal/d, requirement kcal/d], months 0–1 … 11–12.
 const FAO: Record<number, number[][]> = {
@@ -71,6 +69,14 @@ const f64 = (sim: Sim, name: string) => sim.state.agents.column<Float64Array>(na
 const u8 = (sim: Sim, name: string) => sim.state.agents.column<Uint8Array>(name).data;
 const R = REPRODUCTION_COLUMNS;
 
+function run(seed: number, factor: number | undefined): { rows: number[][]; note: string } {
+const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
+if (factor !== undefined) raw.infancy = { clockFactor: factor };
+const config = validateConfig(raw);
+const TPD = config.time.ticksPerDay;
+const TPY = ticksPerYear(config);
+const k = Lx.clockFactorOf ? Lx.clockFactorOf(config) : 1;
+const bodyYears = (c: number) => (Lx.bodyYears ? Lx.bodyYears(c, k) : c);
 let simRef: Sim | null = null;
 const mild: SystemDef = fxSurroundings((tick, slot) => {
   const born = f64(simRef!, BODY_COLUMNS.born.name)[slot];
@@ -98,7 +104,7 @@ const tracks: Track[] = [];
 const seen = new Set<number>();
 // rows: [sex, body months, mass kg, intake kcal/d, mother's milk cost kcal/d, milk kg/d]
 const rows: number[][] = [];
-const ENDS = 2.6; // body years
+const ENDS = SWEEP ? 1.05 : 2.6; // body years
 let done = false;
 for (let day = 0; day < 48 * 40 && !done; day++) {
   stepSim(sim, TPD);
@@ -125,34 +131,70 @@ for (let day = 0; day < 48 * 40 && !done; day++) {
     tr.madeMark = made;
   }
 }
-
-const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN);
-console.log(`infant clock factor ${k}; ${tracks.length} infants (${tracks.filter((t) => t.sex === Sex.MALE).length} boys), ${tracks.filter((t) => a.isAlive(t.slot)).length} alive at the end; ${mothers.filter((m) => a.isAlive(m)).length} of ${MOTHERS} mothers alive`);
-console.log('body month | compressed years | mass kg | intake kcal/d | FAO at that mass | ratio | z (SD 15% of TEE) | mother pays kcal/d | milk kg/d');
-let worstZ = -Infinity;
-let worstRatio = -Infinity;
-for (let m = 0; m < 30; m++) {
-  const rs = rows.filter((r) => r[1] >= m && r[1] < m + 1);
-  if (!rs.length) continue;
-  const ratios: number[] = [];
-  const zs: number[] = [];
-  const reqs: number[] = [];
-  for (const r of rs) {
-    const f = fao(r[0], r[2]);
-    if (!f) continue;
-    ratios.push(r[3] / f.req);
-    zs.push((r[3] - f.req) / (SD_SHARE * f.tee));
-    reqs.push(f.req);
-  }
-  const zr = mean(zs);
-  if (zs.length && m < 12) {
-    worstZ = Math.max(worstZ, zr);
-    worstRatio = Math.max(worstRatio, mean(ratios));
-  }
-  console.log(
-    `${String(m).padStart(2)} | ${mean(rs.map((r) => r[6])).toFixed(2)} | ${mean(rs.map((r) => r[2])).toFixed(2)} | ${mean(rs.map((r) => r[3])).toFixed(0)} | ` +
-      `${reqs.length ? mean(reqs).toFixed(0) : '–'} | ${ratios.length ? mean(ratios).toFixed(2) : '–'} | ${zs.length ? zr.toFixed(2) : '–'} | ` +
-      `${mean(rs.map((r) => r[4])).toFixed(0)} | ${mean(rs.map((r) => r[5])).toFixed(2)}`,
-  );
+const note = `seed ${seed}: ${tracks.length} infants (${tracks.filter((t) => t.sex === Sex.MALE).length} boys), ${tracks.filter((t) => a.isAlive(t.slot)).length} alive at the end; ${mothers.filter((m) => a.isAlive(m)).length} of ${MOTHERS} mothers alive`;
+return { rows, note };
 }
-console.log(`worst month in the first body year, within the table's weights: ratio ${worstRatio.toFixed(2)}, z ${worstZ.toFixed(2)}`);
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((sum, x) => sum + x, 0) / xs.length : NaN);
+
+/** Per body month: mean of the rows; and the first year's worst months above and below. */
+function summarise(rows: number[][], print: boolean): { high: number; low: number; ratioHigh: number; ratioLow: number } {
+  if (print) console.log('body month | compressed years | mass kg | intake kcal/d | FAO at that mass | ratio | z (SD 15% of TEE) | mother pays kcal/d | milk kg/d');
+  let high = -Infinity;
+  let low = Infinity;
+  let ratioHigh = -Infinity;
+  let ratioLow = Infinity;
+  for (let m = 0; m < 31; m++) {
+    const rs = rows.filter((r) => r[1] >= m && r[1] < m + 1);
+    if (!rs.length) continue;
+    const ratios: number[] = [];
+    const zs: number[] = [];
+    const reqs: number[] = [];
+    for (const r of rs) {
+      const f = fao(r[0], r[2]);
+      if (!f) continue;
+      ratios.push(r[3] / f.req);
+      zs.push((r[3] - f.req) / (SD_SHARE * f.tee));
+      reqs.push(f.req);
+    }
+    if (zs.length && m < 12) {
+      high = Math.max(high, mean(zs));
+      low = Math.min(low, mean(zs));
+      ratioHigh = Math.max(ratioHigh, mean(ratios));
+      ratioLow = Math.min(ratioLow, mean(ratios));
+    }
+    if (print) {
+      console.log(
+        `${String(m).padStart(2)} | ${mean(rs.map((r) => r[6])).toFixed(2)} | ${mean(rs.map((r) => r[2])).toFixed(2)} | ${mean(rs.map((r) => r[3])).toFixed(0)} | ` +
+          `${reqs.length ? mean(reqs).toFixed(0) : '–'} | ${ratios.length ? mean(ratios).toFixed(2) : '–'} | ${zs.length ? mean(zs).toFixed(2) : '–'} | ` +
+          `${mean(rs.map((r) => r[4])).toFixed(0)} | ${mean(rs.map((r) => r[5])).toFixed(2)}`,
+      );
+    }
+  }
+  return { high, low, ratioHigh, ratioLow };
+}
+
+if (SWEEP) {
+  console.log(`seeds ${SEEDS.join(', ')}, ${MOTHERS} mothers each: the first body year's worst months against FAO/WHO/UNU 2004 at the same mass`);
+  console.log('factor | infancy, compressed years | worst month above: z, ratio | worst month below: z, ratio | within ±2 SD');
+  let picked: number | null = null;
+  let best = { k: 1, worst: Infinity };
+  for (let i = 0; i <= 16; i++) {
+    const k = Math.round((1 - 0.05 * i) * 100) / 100;
+    const rows = SEEDS.flatMap((seed) => run(seed, k).rows);
+    const w = summarise(rows, false);
+    const inside = w.high <= 2 && w.low >= -2;
+    if (inside && picked === null) picked = k;
+    const worst = Math.max(w.high, -w.low);
+    if (worst < best.worst) best = { k, worst };
+    console.log(`${k.toFixed(2)} | ${(2.5 / k).toFixed(2)} | ${w.high.toFixed(2)}, ${w.ratioHigh.toFixed(2)} | ${w.low.toFixed(2)}, ${w.ratioLow.toFixed(2)} | ${inside ? 'yes' : 'no'}`);
+  }
+  console.log(picked !== null ? `T-032's rule picks ${picked.toFixed(2)}` : `no factor meets the rule; the smallest worst month is at ${best.k.toFixed(2)} (${best.worst.toFixed(2)} SDs)`);
+} else {
+  const runs = SEEDS.map((seed) => run(seed, factorArg));
+  const cfg = validateConfig(factorArg === undefined ? defaultConfig(1) : { ...JSON.parse(JSON.stringify(defaultConfig(1))), infancy: { clockFactor: factorArg } });
+  console.log(`infant clock factor ${Lx.clockFactorOf ? Lx.clockFactorOf(cfg) : 1}; seeds ${SEEDS.join(', ')}`);
+  for (const r of runs) console.log(r.note);
+  const w = summarise(runs.flatMap((r) => r.rows), true);
+  console.log(`first body year, inside the table's masses: worst month above ${w.high.toFixed(2)} SDs (ratio ${w.ratioHigh.toFixed(2)}), below ${w.low.toFixed(2)} SDs (ratio ${w.ratioLow.toFixed(2)})`);
+}

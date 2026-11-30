@@ -1,0 +1,24 @@
+interbirth intervals, eight mothers of 20 for 8 compressed years, infant clock 1, seed 1
+forager: mean interval 3.07 years (15 intervals, 2.33–4.17), 23 births, 8 of 8 mothers alive, 0 starved, audit problems 0
+fed for all they give: mean interval 1.32 years (36 intervals, 0.87–2.79), 44 births, 8 of 8 mothers alive, 0 starved, audit problems 0
+no surplus: mean interval 3.56 years (4 intervals, 3.33–3.79), 12 births, 0 of 8 mothers alive, 8 starved, audit problems 0
+interbirth intervals, eight mothers of 20 for 16 compressed years, infant clock 1, seed 1
+forager: mean interval 3.19 years (29 intervals, 2.33–4.79), 37 births, 2 of 8 mothers alive, 6 starved, audit problems 0
+fed for all they give: mean interval 1.41 years (79 intervals, 0.87–3.42), 87 births, 8 of 8 mothers alive, 0 starved, audit problems 0
+no surplus: mean interval 3.56 years (4 intervals, 3.33–3.79), 12 births, 0 of 8 mothers alive, 8 starved, audit problems 0
+interbirth intervals, eight mothers of 20 for 16 compressed years, infant clock 1, seed 2
+forager: mean interval 3.08 years (27 intervals, 2.33–3.75), 35 births, 2 of 8 mothers alive, 6 starved, audit problems 0
+fed for all they give: mean interval 1.43 years (78 intervals, 0.88–3.38), 86 births, 8 of 8 mothers alive, 0 starved, audit problems 0
+no surplus: mean interval 3.23 years (2 intervals, 3.17–3.29), 10 births, 0 of 8 mothers alive, 8 starved, audit problems 0
+interbirth intervals, eight mothers of 20 for 8 compressed years, infant clock 0.6, seed 1
+forager: mean interval 3.62 years (9 intervals, 1.08–5.54), 17 births, 6 of 8 mothers alive, 2 starved, audit problems 0
+fed for all they give: mean interval 1.32 years (36 intervals, 0.87–2.79), 44 births, 8 of 8 mothers alive, 0 starved, audit problems 0
+no surplus: mean interval NaN years (0 intervals, –), 8 births, 0 of 8 mothers alive, 8 starved, audit problems 0
+interbirth intervals, eight mothers of 20 for 16 compressed years, infant clock 0.6, seed 1
+forager: mean interval 3.80 years (14 intervals, 1.08–5.54), 22 births, 0 of 8 mothers alive, 7 starved, audit problems 0
+fed for all they give: mean interval 1.41 years (79 intervals, 0.87–3.42), 87 births, 8 of 8 mothers alive, 0 starved, audit problems 0
+no surplus: mean interval NaN years (0 intervals, –), 8 births, 0 of 8 mothers alive, 8 starved, audit problems 0
+interbirth intervals, eight mothers of 20 for 16 compressed years, infant clock 0.6, seed 2
+forager: mean interval 4.13 years (15 intervals, 1.21–5.25), 23 births, 1 of 8 mothers alive, 7 starved, audit problems 0
+fed for all they give: mean interval 1.43 years (78 intervals, 0.88–3.38), 86 births, 8 of 8 mothers alive, 0 starved, audit problems 0
+no surplus: mean interval NaN years (0 intervals, –), 8 births, 0 of 8 mothers alive, 8 starved, audit problems 0
