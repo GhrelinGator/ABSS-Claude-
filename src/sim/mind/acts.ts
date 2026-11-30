@@ -108,10 +108,15 @@ export const ACTS = {
   hands: 2,
   /** Seconds to pick up or drop a thing. */
   handleS: 60,
-  /** Striking: blows an act, a blow's speed (m/s), seconds a blow. */
+  /**
+   * Striking: blows an act, a blow's speed (m/s), seconds a blow, and the most a swing gives the thing
+   * swung, J × strength (T-028: men's best average strike energy, 311.5 J at the best mass of about 1.3 kg,
+   * Sprenger, Siegenthaler, Kneubuehl & Jackowski 2016, Int J Legal Med; heavier things gave less).
+   */
   blows: 5,
   blowMs: 8,
   blowS: 12,
+  blowMostJ: 300,
   /** Rubbing wood: an attempt's seconds and watts × strength; the act's work, s. */
   rubS: 120,
   rubW: 40,
@@ -377,6 +382,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
 
   function strengthNow(slot: number): number {
     return strengthFrom(lean[slot], strain[slot]) * strengthAtAge(ageOf(slot));
+  }
+
+  /** A blow's energy with a thing of `kg` (§4.9.3): ½ × kg × (8 m/s)², at most blowMostJ, × strength (T-028). */
+  function blowJ(slot: number, kg: number): number {
+    const e = 0.5 * kg * K.blowMs * K.blowMs;
+    return (e < K.blowMostJ ? e : K.blowMostJ) * strengthNow(slot);
   }
 
   function heldBy(slot: number, out: Float64Array): number {
@@ -791,11 +802,10 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   /** Strike `b` with `a` (object slots) `blows` times at `precision`; returns the blows struck. */
   function blowsOn(slot: number, a: number, b: number, blows: number, precision: number): number {
     const sOff = slot * STREAM_WORDS;
-    const force = strengthNow(slot);
     let n = 0;
     for (; n < blows; n++) {
       if (objects.alive.data[a] !== 1 || objects.alive.data[b] !== 1) break;
-      const energy = 0.5 * objF32('mass')[a] * K.blowMs * K.blowMs * force;
+      const energy = blowJ(slot, objF32('mass')[a]);
       const out = strikeObjects(sim, a, b, energy, precision, rng, sOff);
       tally[ActTally.PIECES] += out.pieces.length;
       if (out.sparks > 0 && sparksAt(sim, ax[slot], ay[slot], out.sparks, out.sparkHeat, rng, sOff)) tally[ActTally.FIRES_LIT] += 1;
@@ -812,7 +822,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const o = objects.slotOf(heldScratch[0]);
-    const joules = 0.5 * objF32('mass')[o] * K.blowMs * K.blowMs * strengthNow(slot);
+    const joules = blowJ(slot, objF32('mass')[o]);
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);
     if (blows > left) blows = left;
@@ -993,7 +1003,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const o = objects.slotOf(heldScratch[0]);
-    const joules = 0.5 * objF32('mass')[o] * K.blowMs * K.blowMs * strengthNow(slot);
+    const joules = blowJ(slot, objF32('mass')[o]);
     const edge = objF32('edge')[o];
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);
