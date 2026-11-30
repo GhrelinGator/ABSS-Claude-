@@ -11,7 +11,7 @@
 <body>
   <header>
     <h1>ABSS</h1>
-    <p class="tagline">A simulation where society has to grow on its own. Thirty people (white dots) now live here, with real bodies but minds that remember nothing yet, so they act at random and die of what they meet; memory comes next.</p>
+    <p class="tagline">A simulation where society has to grow on its own. Thirty people (white dots) live here, with real bodies and minds that start knowing nothing and learn from what happens to them. So far each one lives on its own, and most die young of hunger, thirst or animals. Tap one to follow it.</p>
   </header>
 
   <main>
@@ -35,6 +35,14 @@
             <option value="144" selected>1 day per second</option>
             <option value="1008">1 week per second</option>
             <option value="6912">1 year per second</option>
+          </select>
+        </label>
+        <label class="inline">Zoom
+          <select id="zoom">
+            <option value="1" selected>Whole map</option>
+            <option value="4">×4</option>
+            <option value="8">×8</option>
+            <option value="16">×16</option>
           </select>
         </label>
       </div>
@@ -62,6 +70,15 @@
       <div id="legend" class="legend"></div>
     </section>
 
+    <section class="people" aria-live="off">
+      <h2>People</h2>
+      <div id="person" class="person"></div>
+      <ul id="living" class="people-list"></ul>
+      <h3 id="deadHeading" class="dead-heading" hidden>Died</h3>
+      <ul id="dead" class="people-list"></ul>
+      <p class="note">Zoomed in, the map follows the person chosen, or the middle of the living. What a person feels is read from its body, each from 0 to 100 at the body's limit; "has learned" counts what its memory holds. Nothing here changes the run.</p>
+    </section>
+
     <section id="inspect" class="inspect">
       <p class="hint">Tap the map to see what is there.</p>
     </section>
@@ -80,8 +97,9 @@
         <input id="var" type="range" min="0" max="3" step="0.25" value="1">
         <span class="scale"><span>every year alike</span><span>big droughts and cold years</span></span>
       </label>
+      <label class="toggle"><input id="warm" type="checkbox" checked> Warm like the Hadza's land (Lake Eyasi temperatures)</label>
       <button id="build" class="primary" type="button">Build this world</button>
-      <p class="note">These are the settings two experiments will vary. "Hemmed in" (E3): at 0 there is land to spare in every direction; at 1 a river valley is walled in by dry uplands. "Year-to-year swings" (E1): how much one season's rain and warmth can differ from the next, without changing the average.</p>
+      <p class="note">These are the settings two experiments will vary. "Hemmed in" (E3): at 0 there is land to spare in every direction; at 1 a river valley is walled in by dry uplands. "Year-to-year swings" (E1): how much one season's rain and warmth can differ from the next, without changing the average. "Warm like the Hadza's land" takes the temperatures founders' experiments have used since 3.7e (a mean of 21 °C, with mild seasons); off, the world has its default temperate seasons, in which naked founders die of cold in winter. Rain and the plants are the same either way.</p>
       <div id="stats" class="stats"></div>
     </section>
   </main>
