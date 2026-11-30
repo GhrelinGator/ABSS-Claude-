@@ -134,6 +134,20 @@ const tsMs = best(() => {
 
 // ---- WebAssembly and native, from the same C
 
+// The WebAssembly global's types live in TypeScript's DOM library, which this project's type check
+// leaves out (lib es2023, D-013), so the little used here is declared here.
+interface WasmMemory {
+  readonly buffer: ArrayBuffer;
+  grow(pages: number): number;
+}
+interface WasmGlobal {
+  readonly value: unknown;
+}
+interface WasmApi {
+  instantiate(bytes: Uint8Array, imports: object): Promise<{ instance: { exports: Record<string, unknown> } }>;
+}
+const wasm = (globalThis as unknown as { WebAssembly: WasmApi }).WebAssembly;
+
 const dir = mkdtempSync(join(tmpdir(), 'abss-wasm-probe-'));
 try {
   const wasmPath = join(dir, 'table.wasm');
@@ -143,10 +157,10 @@ try {
     '-o', wasmPath, SOURCE,
   ]);
   const wasmBytes = readFileSync(wasmPath);
-  const { instance } = await WebAssembly.instantiate(wasmBytes, {});
-  const memory = instance.exports.memory as WebAssembly.Memory;
+  const { instance } = await wasm.instantiate(wasmBytes, {});
+  const memory = instance.exports.memory as WasmMemory;
   const lookupWasm = instance.exports.lookup as (key: number, now: number, stream: number, n: number, out: number) => number;
-  const heapBase = (instance.exports.__heap_base as WebAssembly.Global).value as number;
+  const heapBase = (instance.exports.__heap_base as WasmGlobal).value as number;
   const align = (x: number) => (x + 15) & ~15;
   const keyAt = align(heapBase);
   const nowAt = align(keyAt + keys.byteLength);
