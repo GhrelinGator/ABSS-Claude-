@@ -15,8 +15,8 @@ export const CHOICE = {
   /** Percepts considered, nearest first, and the most of them that may be persons [provisional]. */
   percepts: 24,
   persons: 4,
-  /** Most candidates (§4.9.5). */
-  most: 96,
+  /** Most candidates (§4.9.5; 128 since 4.3, so four persons' acts never push things out, §5.8.8). */
+  most: 128,
   /** The choosing dials of a mind with no genome, and of the blank predictor (§4.7.10's toy values; 3.4 puts them on the genome) [provisional]. */
   curiosity: 0.3,
   explorationTemperature: 0.01,
@@ -108,15 +108,18 @@ export class Candidates {
   readonly dist = new Float64Array(K.most);
   /** For a remembered thing, the place cue where it was (§4.10.4); 0 for what is seen. */
   readonly place = new Uint32Array(K.most);
+  /** For an act on a person (§5.8): give's index among the things held, take's hand of the person; else 0. */
+  readonly hand = new Uint8Array(K.most);
   readonly value = new Float64Array(K.most);
   /** √v of each candidate's prediction, the spread the bonus for uncertainty weighs (§4.15.1). */
   readonly spread = new Float64Array(K.most);
   /** Each candidate's predicted changes, CHANNELS a candidate (§4.15.1's unmet need reads them). */
   readonly predicted = new Float64Array(K.most * CHANNELS);
 
-  add(act: number, c: number, source: number, ref: number, x: number, y: number, dist: number, place = 0): void {
+  add(act: number, c: number, source: number, ref: number, x: number, y: number, dist: number, place = 0, hand = 0): void {
     if (this.n >= K.most) return;
     const i = this.n++;
+    this.hand[i] = hand;
     this.act[i] = act;
     this.cue[i] = c;
     this.source[i] = source;
@@ -130,7 +133,9 @@ export class Candidates {
 
 /**
  * Fill `out` with what physics allows (§4.9.5): the nearest percepts with their acts, the held objects'
- * acts, rest, sleep and explore. `heldIds` and `heldCues` are the objects in hand and how they look.
+ * acts, rest, sleep and explore. `heldIds` and `heldCues` are the objects in hand and how they look. Since
+ * 4.3 a person seen also offers touch, follow and attend, strike when something is held, give for each
+ * thing held, and take for each of its hands the look saw holding something (§5.8.8).
  */
 export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues: Uint32Array, heldN: number, order: Int32Array, out: Candidates): void {
   out.n = 0;
@@ -178,6 +183,17 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
       case ClassKind.ANIMAL:
         // A deer, aurochs, wolf or big cat can be struck with something held (§2.17).
         if (src === PerceptSource.ANIMAL && heldN > 0) out.add(Act.STRIKE, c, src, ref, x, y, d);
+        break;
+      case ClassKind.FIGURE:
+        // A person (§5.8): named or a shape, it can be touched, followed and watched, struck with something
+        // held, given each thing held, and have taken what the look saw in its hands.
+        if (src !== PerceptSource.AGENT) break;
+        out.add(Act.TOUCH, c, src, ref, x, y, d);
+        out.add(Act.FOLLOW, c, src, ref, x, y, d);
+        out.add(Act.ATTEND, c, src, ref, x, y, d);
+        if (heldN > 0) out.add(Act.STRIKE, c, src, ref, x, y, d);
+        for (let h = 0; h < heldN; h++) out.add(Act.GIVE, c, src, ref, x, y, d, 0, h);
+        for (let h = 0; h < ACTS.hands; h++) if (look.holding[2 * i + h] !== 0) out.add(Act.TAKE, c, src, ref, x, y, d, 0, h);
         break;
       default:
         break;

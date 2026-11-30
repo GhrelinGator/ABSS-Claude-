@@ -17,7 +17,7 @@ import type { ColumnSpec } from '../core/store.ts';
 import type { Sink, Source } from '../core/codec.ts';
 import { ticksPerYear } from '../core/clock.ts';
 import type { Sim, SimState, StatePart } from '../sim.ts';
-import { BITES_INJURY_FIELDS, bitesOf } from '../world/animals.ts';
+import { BITES_INJURY_FIELDS, ENCOUNTER, bitesOf } from '../world/animals.ts';
 import { CLIMATE_PARTS } from '../world/climate.ts';
 import { BODY_COLUMNS, DeathCause, METABOLISM, Sex, basalKcalPerDay, deathDoor, fatKgOf } from './metabolism.ts';
 import { HEAT, HEAT_COLUMNS, SURROUNDINGS, fullWaterKg, skinAreaM2 } from './heat.ts';
@@ -25,8 +25,16 @@ import { walkingAtAge } from './lifecourse.ts';
 
 /** Every number injury uses, in one place. Estimates unless a source is named (docs/RESEARCH.md, *Bodies*). */
 export const INJURY = {
-  /** A death by shock this many hours after an animal's wound counts as killed by an animal (§2.17). */
+  /** A death by shock this many hours after an animal's wound, or a person's blow, counts as killed by it (§2.17, §5.8.4). */
   mauledHours: 6,
+  /**
+   * A person's blow on a body (§5.8.4): an open wound of (blunt + edged × edge) cm² for each joule of the
+   * blow's effective energy (split skin, a cut), and the dirt it carries [estimates]. The effective energy
+   * and the energy a kg that kills by bleeding are §2.17's for animals (ENCOUNTER.edgeGain, lethalJPerKg).
+   */
+  blowOpenCm2PerJ: 0.05,
+  blowEdgeOpenCm2PerJ: 0.2,
+  blowDirt: 0.3,
   /** Blood volume, litres per kg of lean mass (about 5 L for a 70 kg man) [estimate]. */
   bloodLPerLeanKg: 0.085,
   /** Mass of a litre of blood, kg. */
@@ -126,8 +134,8 @@ const JOULES_PER_KCAL = 4184;
  * open wound, bleeding or a broken bone), burns, bodies struck by lightning, infections caught, and
  * strains dealt through `injure` with nothing else (overexertion, §3.11).
  */
-export const InjuryKind = { WOUND: 1, BURN: 2, LIGHTNING: 3, WOUND_INFECTION: 4, GUT_ILLNESS: 5, STRAIN: 6, ANIMAL: 7 } as const;
-const INJURY_SLOTS = 8;
+export const InjuryKind = { WOUND: 1, BURN: 2, LIGHTNING: 3, WOUND_INFECTION: 4, GUT_ILLNESS: 5, STRAIN: 6, ANIMAL: 7, BLOW: 8 } as const;
+const INJURY_SLOTS = 9;
 export const INJURY_PARTS = { injuries: 'body.injuries' } as const;
 
 export const INJURY_COLUMNS = {
@@ -168,6 +176,8 @@ export const INJURY_COLUMNS = {
   armUse: { name: 'armUse', dtype: 'f64', category: 'body' },
   /** The tick an animal last wounded the body, plus one (0: never), so a death by shock can be told apart (§2.17). */
   mauledAt: { name: 'mauledAt', dtype: 'f64', category: 'body' },
+  /** The tick a person's blow last landed on the body, plus one (0: never) (§5.8.4). */
+  struckAt: { name: 'struckAt', dtype: 'f64', category: 'body' },
 } as const satisfies Record<string, ColumnSpec>;
 const C = INJURY_COLUMNS;
 const B = BODY_COLUMNS;
@@ -279,6 +289,29 @@ export function injure(sim: Sim, slot: number, injury: Injury): void {
   strains[slot] = 1 - (1 - strains[slot]) * (1 - strain);
   if (open > 0 || bleed > 0 || leg > 0 || arm > 0) tallyOf(sim.state)[InjuryKind.WOUND] += 1;
   else if (strain > 0) tallyOf(sim.state)[InjuryKind.STRAIN] += 1;
+}
+
+// ALIBI: a blow from anything swung hard enough splits skin and bleeds, whoever or whatever swings it (§5.8.4).
+/**
+ * A person's blow landed on a body (§5.8.4): `joules` of a thing with edge `edge` (0–1). Its effective
+ * energy E = joules × (1 + edgeGain × edge) bleeds so that about lethalJPerKg × the body's mass of it kills
+ * by shock once bleeding has clotted, as wounds add up on an animal (§2.17), and opens a wound that hurts.
+ * Marks the body as struck, so a death by shock within `mauledHours` counts as killed by blows.
+ */
+export function strikeBody(sim: Sim, slot: number, joules: number, edge: number): void {
+  bodySlot(sim, slot, 'strikeBody');
+  if (!(joules >= 0 && Number.isFinite(joules))) throw new RangeError(`strikeBody: ${joules} J.`);
+  const e = joules * (1 + ENCOUNTER.edgeGain * share(edge, 'strikeBody', 'edge'));
+  const agents = sim.state.agents;
+  const col = (name: string) => agents.column<Float64Array>(name).data;
+  const lean = col(B.leanKg.name)[slot];
+  const fat = fatKgOf(col(B.energy.name)[slot], col(B.gut.name)[slot], lean);
+  const mass = lean + (fat > 0 ? fat : 0);
+  const fatalMl = K.fatalVolumeShare * bloodVolumeL(lean) * 1000;
+  const bleed = (e * fatalMl) / (ENCOUNTER.lethalJPerKg * mass * (K.clotSeconds / 60));
+  injure(sim, slot, { openCm2: e * (K.blowOpenCm2PerJ + K.blowEdgeOpenCm2PerJ * edge), bleedMlMin: bleed, dirt: K.blowDirt });
+  col(C.struckAt.name)[slot] = sim.state.tick + 1;
+  tallyOf(sim.state)[InjuryKind.BLOW] += 1;
 }
 
 /**
@@ -408,6 +441,7 @@ export const injury: SystemDef = defineSystem({
       const x = f64('x');
       const y = f64('y');
       const mauledAt = f64(C.mauledAt.name);
+      const struckAt = f64(C.struckAt.name);
 
       // 0. Wounds animals dealt this tick (§2.17), before anything else, so they bleed and take in dirt now.
       if (bites !== null && bites.n > 0) {
@@ -619,7 +653,10 @@ export const injury: SystemDef = defineSystem({
         // 9. Death.
         let cause = 0;
         if (lost[slot] >= K.fatalVolumeShare * bloodVolumeL(leanKg)) {
-          cause = mauledAt[slot] > 0 && tick + 1 - mauledAt[slot] <= mauledTicks ? DeathCause.ANIMAL : DeathCause.SHOCK;
+          // The latest of an animal's wound and a person's blow within the window, if either (§2.17, §5.8.4).
+          const mauled = mauledAt[slot] > 0 && tick + 1 - mauledAt[slot] <= mauledTicks;
+          const struck = struckAt[slot] > 0 && tick + 1 - struckAt[slot] <= mauledTicks;
+          cause = struck && (!mauled || struckAt[slot] >= mauledAt[slot]) ? DeathCause.BLOWS : mauled ? DeathCause.ANIMAL : DeathCause.SHOCK;
         }
         else if (wInf[slot] >= K.fatalSeverity) cause = DeathCause.INFECTION;
         if (cause !== 0) dies(slot, cause);

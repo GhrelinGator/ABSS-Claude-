@@ -165,6 +165,7 @@ export const bodies: Observer = {
       if (deaths.length > DeathCause.CONGENITAL) out['deaths.congenital'] = deaths[DeathCause.CONGENITAL];
       if (deaths.length > DeathCause.POISONING) out['deaths.poisoning'] = deaths[DeathCause.POISONING];
       if (deaths.length > DeathCause.ANIMAL) out['deaths.animal'] = deaths[DeathCause.ANIMAL];
+      if (deaths.length > DeathCause.BLOWS) out['deaths.blows'] = deaths[DeathCause.BLOWS];
     }
     // Ages at death, in whole years (§3.12): deaths before 15, and the modal age of those after.
     const byAge = view.readings(BODY_PARTS.deathAges);

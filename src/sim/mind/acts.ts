@@ -13,7 +13,7 @@ import type { Sim, SimState } from '../sim.ts';
 import { FITNESS_COLUMNS, capacity as capacityFrom, strength as strengthFrom, tiredness } from '../body/fitness.ts';
 import { GUT, GUT_COLUMNS, poison, swallow } from '../body/gut.ts';
 import { HEAT_COLUMNS, drink, fullWaterKg } from '../body/heat.ts';
-import { INJURY_COLUMNS, exposeGut, meatDose, waterDose } from '../body/injury.ts';
+import { INJURY_COLUMNS, exposeGut, meatDose, strikeBody, waterDose } from '../body/injury.ts';
 import { capacityAtAge, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
 import { BODY_COLUMNS, Effort, METABOLISM, ingest } from '../body/metabolism.ts';
 import { SLEEP, SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
@@ -29,7 +29,11 @@ import { ClassKind, classKind, classWhat, cuePayload, touchCue } from './cues.ts
 import { HELD_COLUMN, Motion, PerceptSource, SEEN_COLUMNS, touchClass } from './perception.ts';
 import type { Perception } from './perception.ts';
 
-/** Act kinds (§5.5). 0 is "whatever was done" in an association key (§4.7.5), never an act. */
+/**
+ * Act kinds (§5.5). 0 is "whatever was done" in an association key (§4.7.5), never an act. Since 4.3 the
+ * acts on persons (§5.8): GIVE to TAKE (strike a person is STRIKE). An association key holds an act in 4
+ * bits and a node's signature holds acts as a 16-bit mask, so 16 kinds is the most (§5.8.1).
+ */
 export const Act = {
   NONE: 0,
   CONSUME: 1,
@@ -42,8 +46,14 @@ export const Act = {
   DROP: 8,
   STRIKE: 9,
   MANIPULATE: 10,
+  GIVE: 11,
+  TAKE: 12,
+  TOUCH: 13,
+  FOLLOW: 14,
+  ATTEND: 15,
 } as const;
-export const ACT_KINDS = 11;
+export const ACT_KINDS = 16;
+if (ACT_KINDS > 16) throw new Error('acts: an association key holds an act kind in 4 bits (§5.8.1).');
 
 /** The name of the mind's tally part (`mind.acts`), which acts and memory both write. */
 export const ACT_TALLY_PART = 'mind.acts';
@@ -118,8 +128,19 @@ export const ACTS = {
   /** Eating ends after this much work, s; rest ends below this tiredness. */
   eatMostS: 7200,
   restedBelow: 0.1,
-  /** Each act's time limit from its start, hours. */
-  limitHours: [0, 3, 1, 1, 1, 1, 12, 1, 1, 1, 1] as readonly number[],
+  /**
+   * Acts on persons (§5.8) [estimates]: touch keeps the bodies this close, m (inside exposure's 0.5 m of
+   * contact, §3.9); follow keeps within this, m; follow and attend lose a person farther than this, m
+   * (a person's shape in full light, §4.8); the share of a blow a body standing or moving lets land; the
+   * exponent of the contest of grips when taking.
+   */
+  touchM: 0.4,
+  followM: 10,
+  lostM: 600,
+  blowLandsOnMoving: 0.5,
+  gripExponent: 2,
+  /** Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1). */
+  limitHours: [0, 3, 1, 1, 1, 1, 12, 1, 1, 1, 1, 1, 1, 1, 3, 1] as readonly number[],
 } as const;
 const K = ACTS;
 
@@ -141,6 +162,8 @@ export const ACT_COLUMNS = {
   actDrives: { name: 'actDrives', dtype: 'f32', category: 'body', width: 8 },
   /** Ids of the objects in the two hands; 0 for an empty hand. */
   held: { name: HELD_COLUMN, dtype: 'u32', category: 'body', width: 2 },
+  /** For an act on a person (§5.8): give's index among the things held (as `heldBy` lists them), take's hand of the person. */
+  actHand: { name: 'actHand', dtype: 'u8', category: 'body' },
   /** What the hands held as the act began, as touch cues (§4.16.2); 0 for none. */
   actTouch: { name: 'actTouch', dtype: 'u32', category: 'body', width: 2 },
   /** Metres walked in the agent's last tick: animals notice a body that moves (§2.17). */
@@ -151,34 +174,42 @@ const B = BODY_COLUMNS;
 
 /** Running tallies of what acts did, by index (`mind.acts`). */
 export const ActTally = {
-  /** Acts begun, by kind: 0..10. */
+  /** Acts begun, done and failed, by kind: 0..15, 16..31, 32..47. */
   BEGUN: 0,
-  DONE: 11,
-  FAILED: 22,
-  /** Kg of each plant species eaten: 33..40. */
-  PLANT_KG: 33,
-  MEAT_KG: 41,
-  WATER_KG: 42,
-  KCAL: 43,
-  DECISIONS: 44,
-  AWAKE_TICKS: 45,
-  INTERRUPTS: 46,
-  POISON_UNITS: 47,
-  PIECES: 48,
-  EMBERS: 49,
-  FIRES_LIT: 50,
+  DONE: 16,
+  FAILED: 32,
+  /** Kg of each plant species eaten: 48..55. */
+  PLANT_KG: 48,
+  MEAT_KG: 56,
+  WATER_KG: 57,
+  KCAL: 58,
+  DECISIONS: 59,
+  AWAKE_TICKS: 60,
+  INTERRUPTS: 61,
+  POISON_UNITS: 62,
+  PIECES: 63,
+  EMBERS: 64,
+  FIRES_LIT: 65,
   /** Blows landed on animals, and animals killed by them (§2.17). */
-  BLOWS_ON_ANIMALS: 51,
-  ANIMALS_KILLED: 52,
+  BLOWS_ON_ANIMALS: 66,
+  ANIMALS_KILLED: 67,
   /** Hidden-cause nodes posited and strengthened, and unexplained residuals that were salient (§4.11). */
-  NODES_POSITED: 53,
-  NODES_STRENGTHENED: 54,
-  RESIDUALS_SALIENT: 55,
+  NODES_POSITED: 68,
+  NODES_STRENGTHENED: 69,
+  RESIDUALS_SALIENT: 70,
   /** Kg of plant food dug with a held stick (§4.15.5), and sleeps a body could not refuse (§4.15.6). */
-  STICK_KG: 56,
-  SLEEPS_UNREFUSED: 57,
-  LENGTH: 58,
+  STICK_KG: 71,
+  SLEEPS_UNREFUSED: 72,
+  /** Acts on persons (§5.8): things given, contests of grip won and lost, blows landed on persons. */
+  GIVEN: 73,
+  TAKES_WON: 74,
+  TAKES_LOST: 75,
+  BLOWS_ON_PERSONS: 76,
+  LENGTH: 77,
 } as const;
+if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
+  throw new Error('acts: the tally holds begun, done and failed for each act kind.');
+}
 
 export function declareActs(state: SimState): void {
   for (const spec of Object.values(C)) state.agents.ensureColumn(spec);
@@ -187,8 +218,12 @@ export function declareActs(state: SimState): void {
 export interface Acts {
   /** Fetch columns and layers afresh: once a tick, before any act runs. */
   refresh(): void;
-  /** Begin an act for agent `slot` aimed at a percept (or none), with the drives as they are now. */
-  begin(slot: number, kind: number, cueId: number, source: number, ref: number, x: number, y: number, drives: Float64Array, offset: number): void;
+  /**
+   * Begin an act for agent `slot` aimed at a percept (or none), with the drives as they are now; `hand` is
+   * for an act on a person (§5.8): give's index among the things held as `heldBy` lists them, take's hand of
+   * the person; 0 otherwise.
+   */
+  begin(slot: number, kind: number, cueId: number, source: number, ref: number, x: number, y: number, drives: Float64Array, offset: number, hand?: number): void;
   /** Run agent `slot`'s act for one tick. */
   run(slot: number): void;
   /** Ticks an act of this kind may last. */
@@ -271,6 +306,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let got = f(C.actGot.name);
   let drivesAt = agents.column<Float32Array>(C.actDrives.name).data;
   let held = agents.column<Uint32Array>(C.held.name).data;
+  let handOf = agents.column<Uint8Array>(C.actHand.name).data;
   let touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
   let movedTick = f(C.movedTickM.name);
   let seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
@@ -863,6 +899,137 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     if (workS[slot] + workUsed >= K.manipulateS - 1e-9) finish(slot, ActEnd.DONE);
   }
 
+  // ---- acts on persons (§5.8)
+
+  /** Is agent `t` asleep in a sleep still going? (It reads the act columns as they stand when asked.) */
+  function asleep(t: number): boolean {
+    return kind[t] === Act.SLEEP && end[t] === ActEnd.GOING;
+  }
+
+  /** Grip: strength × arm use (§5.8.3). */
+  function gripOf(t: number): number {
+    return strengthNow(t) * (core[t] === 0 ? 1 : armUse[t]);
+  }
+
+  /** The id of what agent `t`'s hand `h` holds, if it is alive and still its own; 0 otherwise. */
+  function inHand(t: number, h: number): number {
+    const oid = held[t * K.hands + h];
+    if (oid === 0) return 0;
+    const o = objects.slotOf(oid);
+    return o >= 0 && objHolder()[o] === ids[t] ? oid : 0;
+  }
+
+  /**
+   * Give (§5.8.2): the giver's `actHand`-th thing held (in the order `heldBy` lists them, as choice offered
+   * it) into a free hand of the person, if it is awake and can hold it.
+   */
+  function give(slot: number, t: number, seconds: number): void {
+    workEffort = Effort.LIGHT;
+    workUsed = seconds < K.handleS ? seconds : K.handleS;
+    const n = heldBy(slot, heldScratch);
+    const h = handOf[slot];
+    const oid = h < n ? heldScratch[h] : 0;
+    if (oid === 0 || asleep(t) || !grasp(t, objects.slotOf(oid))) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    for (let g = 0; g < K.hands; g++) if (held[slot * K.hands + g] === oid) held[slot * K.hands + g] = 0;
+    got[slot] += 1;
+    tally[ActTally.GIVEN] += 1;
+    finish(slot, ActEnd.DONE);
+  }
+
+  /** Take (§5.8.3): what the person's hand `actHand` holds, against its grip unless it sleeps. */
+  function take(slot: number, t: number, seconds: number): void {
+    workEffort = Effort.LIGHT;
+    workUsed = seconds < K.handleS ? seconds : K.handleS;
+    const h = handOf[slot];
+    const oid = inHand(t, h);
+    if (oid === 0) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    const o = objects.slotOf(oid);
+    // A free hand and the strength to hold it, or there is nothing to pull for.
+    let free = false;
+    for (let g = 0; g < K.hands; g++) if (inHand(slot, g) === 0) free = true;
+    if (!free || heldMass(slot) + objF32('mass')[o] > K.holdKgPerStrength * strengthNow(slot)) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    if (!asleep(t)) {
+      const ft = gripOf(slot);
+      const fh = gripOf(t);
+      const a = ft * ft;
+      const b = fh * fh;
+      const wins = a + b > 0 ? nextFloat(rng, slot * STREAM_WORDS) * (a + b) < a : false;
+      if (!wins) {
+        tally[ActTally.TAKES_LOST] += 1;
+        finish(slot, ActEnd.FAILED);
+        return;
+      }
+    }
+    objHolder()[o] = 0;
+    held[t * K.hands + h] = 0;
+    if (!grasp(slot, o)) {
+      // Cannot happen after the checks above; kept so a thing is never left held by no one.
+      objHolder()[o] = ids[t];
+      held[t * K.hands + h] = oid;
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    got[slot] += 1;
+    tally[ActTally.TAKES_WON] += 1;
+    finish(slot, ActEnd.DONE);
+  }
+
+  /** Blows on a person with the first thing held (§5.8.4). */
+  function strikePerson(slot: number, t: number, seconds: number): void {
+    workEffort = Effort.MODERATE;
+    const n = heldBy(slot, heldScratch);
+    if (n === 0) {
+      workUsed = 0;
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    const o = objects.slotOf(heldScratch[0]);
+    const joules = 0.5 * objF32('mass')[o] * K.blowMs * K.blowMs * strengthNow(slot);
+    const edge = objF32('edge')[o];
+    const left = K.blows - got[slot];
+    let blows = Math.floor(seconds / K.blowS);
+    if (blows > left) blows = left;
+    const still = asleep(t) || (kind[t] === Act.REST && end[t] === ActEnd.GOING);
+    const lands = precisionOf(slot, SkillAct.STRIKE, SkillKind.AGENT) * (still ? 1 : K.blowLandsOnMoving);
+    const sOff = slot * STREAM_WORDS;
+    for (let b = 0; b < blows; b++) {
+      if (nextFloat(rng, sOff) < lands) {
+        strikeBody(sim, t, joules, edge > 1 ? 1 : edge < 0 ? 0 : edge);
+        tally[ActTally.BLOWS_ON_PERSONS] += 1;
+      }
+    }
+    got[slot] += blows;
+    workUsed = blows * K.blowS;
+    skills.add(slot, SkillAct.STRIKE, SkillKind.AGENT, workUsed);
+    if (got[slot] >= K.blows) finish(slot, ActEnd.DONE);
+  }
+
+  /** Distance from agent `slot` to `aim`. */
+  function distToAim(slot: number): number {
+    const dx = aim[0] - ax[slot];
+    const dy = aim[1] - ay[slot];
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  /** Walk toward `aim` until `keepM` from it (at most the tick's `seconds`); returns the seconds used. */
+  function walkWithin(slot: number, keepM: number, seconds: number): number {
+    const d = distToAim(slot);
+    if (d <= keepM) return 0;
+    const go = d - keepM * 0.5;
+    const tx = ax[slot] + ((aim[0] - ax[slot]) / d) * go;
+    const ty = ay[slot] + ((aim[1] - ay[slot]) / d) * go;
+    return walk(slot, clamp(tx, 0.01, widthM - 0.01), clamp(ty, 0.01, heightM - 0.01), seconds, 0);
+  }
+
   // ---- the tick of one act
 
   const limits = K.limitHours.map((h) => Math.max(1, Math.round(h * ticksPerHour)));
@@ -877,8 +1044,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     else m = Motion.STILL;
     seenMotion[slot] = m;
     let a = 0;
-    if (workUsed > 0 && (k0 === Act.CONSUME || k0 === Act.PICK_UP || k0 === Act.DROP || k0 === Act.STRIKE || k0 === Act.MANIPULATE)) a = k0;
-    else if (byTarget) a = Act.APPROACH;
+    if (workUsed > 0 && (k0 === Act.CONSUME || k0 === Act.PICK_UP || k0 === Act.DROP || k0 === Act.STRIKE || k0 === Act.MANIPULATE || k0 === Act.GIVE || k0 === Act.TAKE)) a = k0;
+    else if (byTarget) a = k0 === Act.APPROACH || k0 === Act.TOUCH || k0 === Act.FOLLOW || k0 === Act.ATTEND ? k0 : Act.APPROACH;
     seenAct[slot] = a;
     seenCue[slot] = a === 0 ? 0 : cueOf[slot];
     seenWho[slot] = a !== 0 && sourceOf[slot] === PerceptSource.AGENT ? refOf[slot] : 0;
@@ -973,6 +1140,30 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       load[slot] += heldMass(slot);
       return;
     }
+    if (k0 === Act.FOLLOW || k0 === Act.ATTEND) {
+      // Keep up with the person (follow) or keep eyes on it from here (attend), until it is lost (§5.8.6–7).
+      if (distToAim(slot) > K.lostM) {
+        finish(slot, ActEnd.FAILED);
+        load[slot] += heldMass(slot);
+        return;
+      }
+      if (k0 === Act.FOLLOW) {
+        const used = walkWithin(slot, K.followM, rest);
+        workS[slot] += used;
+        if (blocked && distToAim(slot) > K.followM) {
+          finish(slot, ActEnd.FAILED);
+          load[slot] += heldMass(slot);
+          return;
+        }
+        byTarget = distToAim(slot) <= K.followM;
+      } else {
+        byTarget = true;
+        effort[slot] = Effort.STILL;
+      }
+      if (last) finish(slot, ActEnd.DONE);
+      load[slot] += heldMass(slot);
+      return;
+    }
     if (!reached(slot)) {
       const used = walk(slot, aim[0], aim[1], rest, 0);
       rest -= used;
@@ -985,6 +1176,20 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     if (k0 === Act.APPROACH) {
       // Stay by it, following it if it moves, until the act's hour is out.
       byTarget = true;
+      if (last) finish(slot, ActEnd.DONE);
+      load[slot] += heldMass(slot);
+      return;
+    }
+    if (k0 === Act.TOUCH) {
+      // The body against the person's, a hand on it, until the act's hour is out (§5.8.5).
+      if (sourceOf[slot] !== PerceptSource.AGENT) {
+        finish(slot, ActEnd.FAILED);
+        load[slot] += heldMass(slot);
+        return;
+      }
+      rest -= walkWithin(slot, K.touchM, rest);
+      byTarget = distToAim(slot) <= K.touchM;
+      effort[slot] = Effort.STILL;
       if (last) finish(slot, ActEnd.DONE);
       load[slot] += heldMass(slot);
       return;
@@ -1003,8 +1208,17 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
           pickUp(slot, rest);
           break;
         case Act.STRIKE:
-          strike(slot, rest);
+          if (sourceOf[slot] === PerceptSource.AGENT) strikePerson(slot, agents.slotOf(refOf[slot]), rest);
+          else strike(slot, rest);
           break;
+        case Act.GIVE:
+        case Act.TAKE: {
+          const t = sourceOf[slot] === PerceptSource.AGENT ? agents.slotOf(refOf[slot]) : -1;
+          if (t < 0 || t === slot) finish(slot, ActEnd.FAILED);
+          else if (k0 === Act.GIVE) give(slot, t, rest);
+          else take(slot, t, rest);
+          break;
+        }
         default:
           finish(slot, ActEnd.FAILED);
       }
@@ -1014,8 +1228,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     load[slot] += heldMass(slot);
   }
 
-  function begin(slot: number, k: number, cueId: number, source: number, ref: number, x: number, y: number, drives: Float64Array, offset: number): void {
+  function begin(slot: number, k: number, cueId: number, source: number, ref: number, x: number, y: number, drives: Float64Array, offset: number, hand = 0): void {
     kind[slot] = k;
+    handOf[slot] = hand;
     end[slot] = ActEnd.GOING;
     cueOf[slot] = cueId;
     sourceOf[slot] = source;
@@ -1065,6 +1280,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       got = f(C.actGot.name);
       drivesAt = agents.column<Float32Array>(C.actDrives.name).data;
       held = agents.column<Uint32Array>(C.held.name).data;
+      handOf = agents.column<Uint8Array>(C.actHand.name).data;
       touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
       movedTick = f(C.movedTickM.name);
       seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;

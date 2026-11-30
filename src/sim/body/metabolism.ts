@@ -46,6 +46,8 @@ export const DeathCause = {
   POISONING: 10,
   /** Shock from wounds an animal dealt in the last 6 hours (§2.17): body.injury's. */
   ANIMAL: 11,
+  /** Shock from a person's blows in the last 6 hours (§5.8.4): body.injury's. */
+  BLOWS: 12,
 } as const;
 
 export const METABOLISM = {
@@ -241,7 +243,7 @@ export function leanShiftKg(netKcal: number, fatKg: number, forbesKg: number): n
 
 export const BODY_PARTS = { deaths: 'body.deaths', deathAges: 'body.deathAges' } as const;
 /** Readings of `body.deaths`: index = DeathCause, value = deaths so far. */
-const DEATH_SLOTS = 12;
+const DEATH_SLOTS = 13;
 
 function declareBody(state: SimState): void {
   for (const spec of Object.values(BODY_COLUMNS)) state.agents.ensureColumn(spec);

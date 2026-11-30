@@ -1806,6 +1806,47 @@ What a shape too far to tell who is doing; where a walking person is going, and 
 - **Behaviour unchanged.** 60 founders (seed 11, a 1.5 km disc, the Hadza's temperatures, D-068) give the same act tallies, deaths and positions before and after, to the last digit, at 12 days and at 30 (23 deaths). The state hash changes only because four columns were added.
 - **Cost** (cloud sandbox, 2 cores, noisy): warm looks with 16 persons named cost 2.59 µs before and 3.40 after, best of four runs each, alternated: about **50 ns a person named**, mostly reading another body's columns from memory. `bench/perception.ts` could not resolve it on this machine (4.9–9.9 µs a look in either version from run to run). At its 9.3 persons named a look and 0.167 looks per agent-tick, that is about 0.45 µs a look and **0.08 µs per agent-tick**, under 1% of the whole pipeline's (about 13 µs per agent-tick since 3.4, Q13). Working out each body's looks once a tick instead would cost about as much at this rate of looking, so it was not done.
 
+### 5.8 Acts on persons (Phase 4.3, without `mate`) [provisional]
+
+Written in 4.3 (2026-11-30, an [O] milestone, unattended, taken ahead of 4.2 while Q11 waits, D-074) before the code. Six of §5.5's primitives: **give, take, strike (a person), touch, follow, attend**. `approach` and `avoid` have worked on persons since 3.3; `pick up` is take from the ground; `mate` waits for Q11, since it is the act that makes infants. Code: `src/sim/mind/acts.ts` (the acts' physics), `src/sim/mind/choice.ts` (the candidates), `src/sim/body/injury.ts` (a blow on a body).
+
+#### 5.8.1 What they share
+1. **One physical act, by one body, on one person it sees**, offered by choice when physics allows it, valued by the same predictor and learned about when it ends with the same keys as an act on a thing: (the person's cue as the look gave it, the act). The cue is the person's individual cue within the range for telling who (§4.8), or the shape of a person farther off. Nothing reads a ledger, a bond, kinship or anything inside the other body: only what the look gave (§5.7).
+2. **The other person is not asked.** No act runs another's mind. What happens to its body or its hands happens, and it finds out as it finds out anything: by its next look (§5.7: who acted on it, and with what), by touch (what is now in its hands, §4.16), by pain (a wound interrupts its act, §4.7.2). Whether it strikes back, keeps away, holds on harder next time or comes closer is its own choice, learned or not.
+3. **First the act walks to the person**, following it as it moves, until within reach (2 m), as approach does (§4.9.3); a shore or a body that cannot walk fails it. Then it works.
+4. **What it is seen doing** is written as for any act (§5.7.2): the act kind and who, so a look sees who gives to, takes from, strikes, touches, follows or watches whom (a person acted on is named only if the look names it, or is the looker: "at me").
+5. **Room in the keys.** An association key holds an act in 4 bits and a node's signature holds acts as a 16-bit mask (§4.10, §4.11), so 16 act kinds (0–15) is the most they hold. The six new ones are 11–15 (strike a person is strike, 9). `mate` will be a 17th, and adding it needs both widened (a key of 33 bits does not fit the u32 columns): written here so 4.2/4.3's last part plans it.
+6. **Events for 4.2.** 4.2's ledger and attachment will read what these acts did: who did which act to whom, how it ended and what it got (the act columns, read when an act ends), and what each body was seen doing each tick (§5.7). Nothing is kept for them now.
+
+#### 5.8.2 give(a held thing, a person)
+The giver walks to the person and puts the thing from one of its hands into a free hand of the person. It works if the person is awake (a sleeping hand does not close on what is put in it [estimate]), has a free hand, and can hold the weight (§4.9.3's 25 kg × strength); otherwise the giver keeps it and the act fails. A minute's light work, like picking up. Offered for each thing held and each person. **Only stones, wood and hides can be held** (§2.15), so these are all a give can move: nothing edible is an object yet (5.8.9).
+
+#### 5.8.3 take(what a person holds)
+The taker walks to the person, grips what one of its hands holds and pulls. Pick up remains taking from the ground. A sleeping holder's hand gives it up. **An awake holder's hand holds on:** gripping harder against a pull is a reflex of any primate hand, not a choice. The pull is a contest of grip: the taker wins with chance F_t² ÷ (F_t² + F_h²), where F is strength (§3.11) × arm use (§3.10) [estimate: the exponent, which makes the stronger usually but not always win]. A taker that wins has it in its free hand; one that loses, or cannot hold the extra weight, does not, and the act fails. A minute's light work. Offered only for a hand the look reports holding something (§5.7.1), of a person the look names.
+
+#### 5.8.4 strike(a person)
+With the first thing held, as on an animal (§2.17, §4.9.3): up to 5 blows, 12 s each, each of 0.5 × the thing's mass × (8 m/s)² × strength joules. A blow lands with the striker's precision at striking persons (§4.12: strike × persons) × the share a body lets land: all for one asleep or lying, half for one standing or moving [estimate]. A landed blow wounds through injury's door `strikeBody` (§3.10):
+- its effective energy E is its joules × (1 + 3 × the thing's edge), the edge's gain on animals (§2.17);
+- bleeding: E × 0.4 × blood volume ÷ (8 J a kg × the body's mass × 5 minutes) mL a minute, so that, as on an animal, landed energy of about 8 J for each kg of the body kills (by shock, 40% of the blood lost, §3.10) once bleeding has clotted (5 minutes) [estimate: the 8 J a kg is §2.17's, not measured on persons];
+- an open wound of (0.05 + 0.2 × edge) cm² for each J of E [estimates: split skin from a blunt blow, a cut from an edge], which is what hurts (§4.9.1's pain reads open wounds), with dirt 0.3 [estimate].
+A death by shock within 6 hours of a blow counts as **killed by blows** (a new cause of death), as one after an animal's wound counts as killed by an animal (§2.17). Not in this version: broken bones from blows, blows with bare hands, bites, holds and wrestling (5.8.9). Offered for each person when something is held.
+
+#### 5.8.5 touch(a person)
+The toucher walks to the person and keeps its body against it (within 0.4 m, inside exposure's 0.5 m of contact, §3.9) with a hand on it, following it if it moves, for up to an hour, or until the person is gone. Still work. What the two bodies get from it is only what physics already gives: each counts the other as covering 12% of its skin (§3.9), so in the cold touching warms both, as huddling does. Nothing else: no parasites are removed, no wound is cleaned [not modelled]. 4.2's attachment will read contact (§5.3).
+
+#### 5.8.6 follow(a person)
+The follower keeps within 10 m of the person [estimate: near enough to keep up with a walker], walking toward it whenever it is farther, for up to 3 hours, or until the person is gone, farther than 600 m (where a person's shape is lost in full light, §4.8) or a shore stops the way [simplification: light and cover are not re-read while it runs]. Where the person is going is not known (§5.7.1): the follower only keeps up. It is seen following while within the 10 m at a tick's end.
+
+#### 5.8.7 attend(a person)
+The watcher stands where it is with its eyes on the person for up to an hour, or until the person is gone or farther than 600 m. Still. It is seen watching whom (§5.7.5 left "who is looking at whom" to 4.3, and §5.6's `attendedModelBias` needs it). Nothing is learned from watching yet beyond what any act brings (4.4 adds learning by watching).
+
+#### 5.8.8 Choice
+For each of the four nearest persons in a look (§4.9.5): approach and avoid (as before), touch, follow and attend; strike if anything is held; give, once for each thing held; take, once for each hand the look reports holding something. The most candidates a choice holds rises from 96 to 128 so that four persons' acts never push things out.
+
+#### 5.8.9 Alibi, and what is not in this version
+- **Alibi.** Each is a movement of one body toward, against or alongside another, or of a thing from one grip to another; each exists where no society ever forms: any animal can pull at what another holds (scrounging), strike it, press against it (huddling against cold), keep near it as it moves (a young animal, a herd), watch it (prey and predator), and let go of what it holds where another body can close on it. Nothing in them says what comes of them: whether gives are returned, whether takers are struck, whether touching follows who was reared with whom is for the analysis layer to find (§7.3–§7.5, 4.5).
+- **Not in this version:** food that can be held and so given or taken (all food is eaten where it lies, §4.9.3; carrying food is a mechanism in the world and in acts, for a later milestone, and §7.3's check of gives needs it); broken bones from blows, bare hands, bites, holds and wrestling; resisting by any act other than the grip; a person carried by another (needs infants: Q11); who takes part in what another is doing (signals, Phase 5).
+
 ---
 
 ## 6. Signals (Floor 1)

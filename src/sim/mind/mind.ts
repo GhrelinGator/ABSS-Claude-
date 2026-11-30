@@ -114,7 +114,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
         predictor.begin(slot, look);
         const rng = agents.column<Uint32Array>('rng').data;
         const i = choose(cands, predictor, drives, 0, prediction, rng, slot * STREAM_WORDS, predictor.dials ?? DEFAULT_CHOICE_DIALS);
-        acts.begin(slot, cands.act[i], cands.cue[i], cands.source[i], cands.ref[i], cands.x[i], cands.y[i], drives, 0);
+        acts.begin(slot, cands.act[i], cands.cue[i], cands.source[i], cands.ref[i], cands.x[i], cands.y[i], drives, 0, cands.hand[i]);
         tally[ActTally.DECISIONS] += 1;
       }
 
