@@ -36,6 +36,14 @@ export const INJURY = {
   blowEdgeOpenCm2PerJ: 0.2,
   blowDirt: 0.3,
   /**
+   * A blow's harm begins at this effective energy, J (T-029): below it a blunt blow bruises and hurts but
+   * splits no skin and starts no bleeding; above it the part over the threshold bleeds and splits skin. The
+   * clinically significant fracture of the temporo-parietal bone, the weakest region measured, on real
+   * skulls with intact scalp (Schneider et al., as cited by Siegenthaler et al. 2019, Int J Legal Med:
+   * frontal bone 47 J). An edge still cuts skin at any energy (blowEdgeOpenCm2PerJ on all of it).
+   */
+  blowHarmFromJ: 21,
+  /**
    * Bruising (§5.8.4, T-027): a blow's effective energy is taken into the tissue it lands on, which hurts
    * (interoception reads it) and fades with this half-life [estimate: a bruise's pain fades over days], with
    * no open skin, no microbes and no lean to rebuild. A blow that splits no skin still hurts.
@@ -299,25 +307,29 @@ export function injure(sim: Sim, slot: number, injury: Injury): void {
   else if (strain > 0) tallyOf(sim.state)[InjuryKind.STRAIN] += 1;
 }
 
-// ALIBI: a blow from anything swung hard enough splits skin and bleeds, whoever or whatever swings it (§5.8.4).
+// ALIBI: a blow swung hard enough to pass what tissue and bone can bear splits skin and bleeds; below that it
+// crushes and hurts without opening a vessel, whoever or whatever swings it (§5.8.4, T-029).
 /**
  * A person's blow landed on a body (§5.8.4): `joules` of a thing with edge `edge` (0–1). Its effective
- * energy E = joules × (1 + edgeGain × edge) bleeds so that about lethalJPerKg × the body's mass of it kills
- * by shock once bleeding has clotted, as wounds add up on an animal (§2.17), and opens a wound that hurts.
+ * energy E = joules × (1 + edgeGain × edge). The part of E over blowHarmFromJ bleeds so that about
+ * lethalJPerKg × the body's mass of it kills by shock once bleeding has clotted, as wounds add up on an
+ * animal (§2.17), and splits skin; an edge cuts skin with all of E. All of E bruises, which hurts (T-027).
  * Marks the body as struck, so a death by shock within `mauledHours` counts as killed by blows.
  */
 export function strikeBody(sim: Sim, slot: number, joules: number, edge: number): void {
   bodySlot(sim, slot, 'strikeBody');
   if (!(joules >= 0 && Number.isFinite(joules))) throw new RangeError(`strikeBody: ${joules} J.`);
   const e = joules * (1 + ENCOUNTER.edgeGain * share(edge, 'strikeBody', 'edge'));
+  const over = e > K.blowHarmFromJ ? e - K.blowHarmFromJ : 0;
   const agents = sim.state.agents;
   const col = (name: string) => agents.column<Float64Array>(name).data;
   const lean = col(B.leanKg.name)[slot];
   const fat = fatKgOf(col(B.energy.name)[slot], col(B.gut.name)[slot], lean);
   const mass = lean + (fat > 0 ? fat : 0);
   const fatalMl = K.fatalVolumeShare * bloodVolumeL(lean) * 1000;
-  const bleed = (e * fatalMl) / (ENCOUNTER.lethalJPerKg * mass * (K.clotSeconds / 60));
-  injure(sim, slot, { openCm2: e * (K.blowOpenCm2PerJ + K.blowEdgeOpenCm2PerJ * edge), bleedMlMin: bleed, dirt: K.blowDirt });
+  const bleed = (over * fatalMl) / (ENCOUNTER.lethalJPerKg * mass * (K.clotSeconds / 60));
+  const open = over * K.blowOpenCm2PerJ + e * K.blowEdgeOpenCm2PerJ * edge;
+  injure(sim, slot, { openCm2: open, bleedMlMin: bleed, dirt: K.blowDirt });
   col(C.struckAt.name)[slot] = sim.state.tick + 1;
   col(C.bruiseJ.name)[slot] += e;
   tallyOf(sim.state)[InjuryKind.BLOW] += 1;

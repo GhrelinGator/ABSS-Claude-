@@ -11,7 +11,9 @@
 // computes it (½ × kg × (8 m/s)², at most 300 J, × strength × strength at age; T-028), so blows landed
 // in a tick are E ÷ the striker's E a blow when one striker struck that body. Nothing is written: the run
 // is the same run as bench/founders.ts's with these settings. The bleeding a blow started is what
-// strikeBody's formula gives for that body, read from INJURY and ENCOUNTER, so it follows the code.
+// strikeBody's formula gives for that body, read from INJURY and ENCOUNTER, so it follows the code: since
+// T-029 only the part of each blow's E over INJURY.blowHarmFromJ bleeds (read as 0 where it is not defined,
+// as on `main` before T-029, which is how before-11.txt and before-12.txt were made).
 // Deaths are attributed by the tally body.metabolism keeps: a struck body gone in a tick in which the
 // count of deaths by blows rose died of blows.
 
@@ -42,6 +44,7 @@ if (warm) raw.climate.temperature = { ...LAKE_EYASI_TEMPERATURE };
 const config = validateConfig(raw);
 const perYear = ticksPerYear(config);
 const perDay = config.time.ticksPerDay;
+const harmFromJ = (INJURY as unknown as Record<string, number | undefined>).blowHarmFromJ ?? 0;
 
 /** One tick's blows on one body. */
 interface Hit {
@@ -112,6 +115,9 @@ const watchedMind = defineSystem({
           jBlow = (swing < ACTS.blowMostJ ? swing : ACTS.blowMostJ) * strength(lean[s], strain[s]) * strengthAtAge((tick - born[s]) / perYear);
         }
         const eBlow = jBlow * (1 + ENCOUNTER.edgeGain * (edge > 1 ? 1 : edge < 0 ? 0 : edge));
+        const n = strikers.length === 1 ? Math.round(e / eBlow) : 0;
+        // The energy that bleeds: each blow's part over the threshold (one blow if the count is unknown).
+        const bleedsJ = n > 0 ? n * Math.max(0, eBlow - harmFromJ) : Math.max(0, e - harmFromJ);
         const fat = fatKgOf(energy[v], gut[v], lean[v]);
         const bodyKg = lean[v] + (fat > 0 ? fat : 0);
         const fatalMl = INJURY.fatalVolumeShare * bloodVolumeL(lean[v]) * 1000;
@@ -119,7 +125,7 @@ const watchedMind = defineSystem({
         hits.push({
           tick, victim: ids[v], strikers: strikers.map((s) => ids[s]), e,
           blows: strikers.length === 1 ? e / eBlow : NaN, eBlow, jBlow, kg, edge, still, massKg: bodyKg,
-          bleedMl: (e * fatalMl) / (ENCOUNTER.lethalJPerKg * bodyKg), fatalMl,
+          bleedMl: (bleedsJ * fatalMl) / (ENCOUNTER.lethalJPerKg * bodyKg), fatalMl,
         });
       }
     };
@@ -193,6 +199,7 @@ for (const h of single) {
   }
 }
 console.log(`blows on persons: ${N} founders, ${DAYS} days, seed ${seed}, ${warm ? "the Hadza's temperatures" : 'default temperatures'} (${seconds.toFixed(0)} s)`);
+console.log(`alive at day ${DAYS}: ${N - [...deaths].reduce((a, b) => a + b, 0)} of ${N}`);
 console.log(`deaths by cause: ${Object.entries(DeathCause).filter(([, v]) => deaths[v] > 0).map(([k, v]) => `${k.toLowerCase()} ${deaths[v]}`).join(', ')}`);
 console.log(`bodies struck: ${victims.size}; ticks with blows landed on a body: ${hits.length} (${single.length} by one striker); of them asleep or lying: ${hits.filter((h) => h.still).length}`);
 console.log(`dead of blows: ${diedOfBlows.size}; struck within 6 h of another death: ${diedOther.size}`);
