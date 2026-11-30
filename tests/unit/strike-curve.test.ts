@@ -1,27 +1,14 @@
 // The strike curve (docs/DESIGN.md §5.8.4, §4.9.3; T-030): a full swing turns the arm about the shoulder,
 // so a thing held in the fist strikes as before (½ × kg × (8 m/s)²), wood gripped at one end strikes harder
-// by its lever, and a long heavy thing whose weight the grip cannot hold up strikes less, or not at all; a
-// swing. A blow on a thing held in the other hand (knapping) is left as 3.3 set it until it is fitted with
+// by its lever, and a long heavy thing whose weight the grip cannot hold up strikes less, or not at all. A
+// blow on a thing held in the other hand (knapping) is left as 3.3 set it until it is fitted with
 // §2.15's flaking (side item 14). The targets were written before the first run (T-030).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
-import { FITNESS_COLUMNS, strength as strengthFrom } from '../../src/sim/body/fitness.ts';
-import { INJURY_COLUMNS } from '../../src/sim/body/injury.ts';
-import { BODY_COLUMNS } from '../../src/sim/body/metabolism.ts';
-import { ACTS, ACT_COLUMNS, Act, ActTally, blowEnergyJ, createActs } from '../../src/sim/mind/acts.ts';
-import { CHANNELS } from '../../src/sim/mind/interoception.ts';
-import { CueKind, cue, materialClass } from '../../src/sim/mind/cues.ts';
-import { PerceptSource, createPerception } from '../../src/sim/mind/perception.ts';
-import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
-import { createSim, stepSim } from '../../src/sim/sim.ts';
-import type { Sim } from '../../src/sim/sim.ts';
-import { Material, OBJECT_STORE, spawnObject } from '../../src/sim/world/materials.ts';
-import { TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
-import { spawnWithBody } from '../fixtures/bodies.ts';
+import { ACTS, blowEnergyJ } from '../../src/sim/mind/acts.ts';
+import { Material } from '../../src/sim/world/materials.ts';
 
-const NO_DRIVES = new Float64Array(CHANNELS);
 const STONES = [Material.FLINT, Material.QUARTZITE, Material.GRANITE, Material.LIMESTONE, Material.SANDSTONE, Material.PYRITE];
 
 /** The swing a 1 m thing gives with its mass at 0.875 m beyond the grip (Sprenger et al. 2016's optimum shape), J. */
