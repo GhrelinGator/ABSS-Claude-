@@ -128,6 +128,83 @@ Accuracy, measured against an arbitrary-precision reference: `exp` and `log` are
 | a temperature response that doubles every N degrees | `exp` of a linear function of temperature | dmath |
 | diminishing returns from practice | `pow(n, −b)`, or an incremental update | dmath |
 | a saturating response | `x / (1 + x)`, or `1 / (1 + exp(−x))` | exact operations, or dmath |
+
+### 1.9 The WebAssembly port: a plan for Roadmap 7.0 [provisional]
+
+Written 2026-11-30 as side work while Q11 holds 4.2 (D-072), from two new measurements: `bench/mind-loops.ts` (the mind's hot loops in the real pipeline) and `bench/wasm-probe.ts` (one kernel in TypeScript, WebAssembly and native code). The port itself waits for 7.0, after the mind stops changing (Phases 4–6 add to it); nothing here changes the simulation. The owner chose the port in his answer to Q13 (D-057); whether its aim should widen is Q17.
+
+#### 1.9.1 Where the time goes (measured)
+`bench/mind-loops.ts`, 500 founders in a 5 km disc, seed 11, the Hadza's temperatures; day 5 run three times from a snapshot taken after 4 days, and once under V8's sampling profiler; every pass ended on the same state hash (cloud sandbox, Xeon 2.3 GHz, 2 cores, Node 22.23). At the snapshot 496 are alive and their tables hold 198 keys a mind (none yet at the 384 where forgetting starts); 0.326 decisions per awake agent-tick.
+- **Per agent-tick:** the mind 15.4–16.3 µs (66–70 µs a decision), the world 4.8–6.3 (animals 2.2, plants 2.1), the bodies 3.0–3.5 (exposure 2.0): **in all 23.8–25.7 µs against §1.7's 6.94.** At that rate a generation of 500 agents takes about 35 minutes (D-057 said about 18, at 3.4's 12–13 µs). Since 3.4 the mind has gained touch, need-curiosity, restlessness and a higher decision rate; the world and the bodies also cost more per agent than 3.4 measured (2.3–2.8 and 1.9–2.1), for reasons not looked into here (the Hadza's temperatures, persons among the animals and the indexes below are candidates).
+- **The mind by door** (the profiler's share, scaled to the fastest timed pass):
+
+| Door | Share | µs per agent-tick | µs a decision |
+|---|---|---|---|
+| look (`perceive`) | 29.6% | 4.6 | 19.6 |
+| value and choose (`begin`, `choose` → `predict`) | 29.7% | 4.6 | 19.6 |
+| learn (`learn` → `update`, `credit`, `close`, `infer`) | 18.4% | 2.8 | 12.1 |
+| acts' physics (`run`) | 11.2% | 1.7 | 7.4 |
+| the loop itself (`decide`, the tick's loop) | 7.0% | 1.1 | 4.6 |
+| recall ("go there") | 2.2% | 0.3 | 1.4 |
+| reading the drives | 1.0% | 0.2 | 0.7 |
+| gathering candidates | 0.9% | 0.1 | 0.6 |
+
+- **Inside the look, rebuilt indexes.** Perception rebuilds its three indexes of moving things (persons, animal groups, lying objects) once a tick, sorting each row by x with an insertion sort. The objects' index holds every piece struck and not yet rotted, which grows through a run (about 2,100 objects after one day, 4,900 in the third). Timed once in the third day: objects about 270 µs a build, animal groups 70, persons 22, so about 0.7 µs per agent-tick; with V8's inlining turned off the row sort alone is a tenth of the mind's samples. Exposure's shelter rebuilds a 10 m index of the same objects twice a tick (about 160 µs each). Neither is a matter of language.
+- **Inside valuing, the table.** With inlining off, the table's probe (`find`) and its sum (`addNow`) are 5.7% and 4.8% of the mind and `predict`'s own arithmetic 10.8%; with inlining on they all show as `predict` (18.5%) and `update` (9.7%).
+
+#### 1.9.2 What WebAssembly gains (measured on one kernel)
+`bench/wasm-probe.ts` takes the 496 real tables and runs 196,890 lookups (each key held, and the same cue with another act kind; 59% held) through the probe-and-sum of `find` and `addNow`, written once in TypeScript as `memory.ts` writes it and once in C (`bench/wasm-probe/table.c`), compiled by clang 18 at -O3 with contraction off, to WebAssembly and natively. clang uses LLVM, Rust's back end for wasm32; Rust's own wasm32 target is not installed in the cloud sandbox and cannot be fetched there.
+
+| | ns a lookup | against TypeScript |
+|---|---|---|
+| TypeScript on V8 | 17.0–17.9 | ×1 |
+| WebAssembly on V8 | 8.7–8.9 | ×1.95–2.01 |
+| native x86-64 | 6.0–7.3 | ×2.3–3.0 |
+
+All three give the same bits. One kernel is not the mind: this one is memory-bound probing, and arithmetic-heavier code (`valueOf`, `update`) may gain more or less. Planning takes ×2, and each stage below is measured on its own.
+
+#### 1.9.3 What the port can buy
+By Amdahl's rule, from §1.9.1 at ×2 on what is ported:
+- **The table, valuing and learning** (memory.ts and choice.ts: value and choose, learn, recall, gathering; 51% of the mind): the mind 15.4 → about 11.5 µs per agent-tick, everything about 24 → 20.
+- **Perception too** (30% more): the mind about 9, everything about 18, a generation about 26 minutes instead of 35: **about a third faster.**
+- **That is the ceiling of 7.0 as written.** Acts' physics and the loop (18% of the mind) stay, and **the world and bodies alone cost 7.8–9.8 µs per agent-tick at 500 agents, over §1.7's 6.94 with no mind at all.** 7.0's aim, "so 500 agents run near §1.7's speed again" (D-057), cannot be met by porting the mind alone: Q17.
+
+#### 1.9.4 Order of work
+0. **Speedups in TypeScript that keep every result bit-identical, first, as side work** (they need no port and no wait for the mind): the indexes rebuilt every tick (a stable O(n log n) sort gives exactly the insertion sort's order, since ties keep slot order; better, indexes kept between ticks and changed only where an object is made, taken up, dropped or destroyed, with the same contents and the same query order); exposure's shelter index the same way. Each is accepted only if founders' state hashes match `main` day by day (`bench/mind-loops.ts` prints one) and the cross-engine digests are unchanged. Their measured gain resets §1.9.3's numbers.
+1. **The table and valuing:** `find`, `add`, `forgetOne`, `touch`, `effective`, `begin`, `contextFor`, `predict` (memory.ts), and `valueOf`, `unmetNeed` and the softmax of `choose` (choice.ts). They read only the agent's own columns, the look (`Percepts`) and the candidates.
+2. **Learning:** `update`, `credit`, `close`, `push`, `infer` and the residual, `remember` and `forget`. They write only the agent's own learned columns and the act tally.
+3. **Perception**, only if stages 1–2 measure as planned and the look is still the largest door: it reads the world's layers (plants, terrain and lines of sight, light, concealment), the still view and the indexes, so those would have to live in WebAssembly's memory as well, a change to the storage of every world system.
+
+Not ported: acts' physics, which call into world and body doors on nearly every line; the world and bodies, unless Q17 widens 7.0.
+
+#### 1.9.5 How the data is shared
+- **WebAssembly reads only its own linear memory.** The ported code's columns live there: the entity store gets an allocator through which a column's typed array is a view on a `WebAssembly.Memory`, used by the mind's columns (the learned ones, act state, the dials, position, the streams); every other column stays in ordinary memory. Saving and hashing read columns through their views and do not change.
+- **A memory that grows detaches every view on it.** Stores already replace their arrays when they double, and systems already fetch `.data` afresh at the start of each run, but a view held across a grow would read nothing, silently. So: the memory grows only when the agent store doubles, the store then remakes every view on it, and ported functions never allocate. A test spawns agents past a doubling in mid-run and compares hashes with the TypeScript engine.
+- **Scratch** (the look, the candidates, the drives, the prediction vector) is a fixed region of the same memory, written before a call and read after it.
+- **Calls cross the boundary once a door a decision**, not once a lookup: a call into WebAssembly costs tens of nanoseconds, and a decision makes a few hundred lookups.
+
+#### 1.9.6 Determinism: bit-identical to the TypeScript
+- **f64 for all arithmetic, as JavaScript does; f32 only at loads and stores of f32 columns.** A `Float32Array` load widens exactly and a store rounds to nearest even; Rust's `as f32` rounds the same way.
+- **No fused multiply-add** (`mul_add` not used; WebAssembly has none without relaxed SIMD, which stays off), **no reassociation** (Rust does none unless asked), every sum in the TypeScript's order. SIMD, if used, only across independent lanes (the eight channels of one vector), never to reorder a sum.
+- **Integer idioms translated exactly:** `Math.imul` → `wrapping_mul` on u32; `>>>` → shifts on u32; `x | 0` on a float is ToInt32 (modulo 2³²), where Rust's `as i32` saturates, so it gets a helper used only where the TypeScript used `| 0`; `Math.round` rounds ties up, Rust's `round` away from zero, so it gets a helper too; `Math.min` and `max` on −0 (state never holds NaN).
+- **`dmath.ts` and the streams** (sfc32, `nextFloat`, `nextInt`, `nextNormal`, `nextExponential`) ported line by line and pinned to the digests `portable-math.test.ts` already holds.
+- No float is turned into text or hashed except through `codec.ts`, which stays in TypeScript.
+
+#### 1.9.7 Checks
+- **The TypeScript stays the reference and the default.** The engine is chosen outside `config` (an option to `createSim`), so a snapshot and its hash do not depend on it.
+- **Differential tests** for each ported function: random and recorded inputs into both engines, outputs and every column touched compared bit for bit.
+- **Whole runs:** founders on two seeds, state hashes compared every simulated day between engines; `bench/mind-loops.ts` with the same arguments prints the same hash before and after; the cross-engine digests (Node and Bun) cover the WebAssembly engine on GitHub.
+- **The guardrails reach the Rust:** banned terms, no randomness but the streams, nothing that reads analysis. The mechanisms and their alibis live in the TypeScript reference; the Rust carries the same alibi comments.
+
+#### 1.9.8 Build and repository
+- **Rust** (D-057), `#![no_std]`, no allocator, `panic = "abort"`, plain `extern "C"` exports with offsets into the memory (no wasm-bindgen, which needs generated glue and npm), as a crate under `src/sim/wasm/`, inside the simulation's boundary and its guardrail scans.
+- **The compiled `.wasm` is committed** (tens of kilobytes), so running still needs nothing installed, in Node and in the browser, which loads the same file. GitHub rebuilds it with a pinned toolchain (`rust-toolchain.toml` with the wasm32 target, one codegen unit, paths remapped) and fails if the result differs from the committed file.
+- **Who can build it:** the cloud sandbox has Rust without the wasm32 target and no network to add it (and clang 18 with `wasm-ld`, used for the probe). A session that cannot build can still run and test the committed binary; changing the Rust needs GitHub's runner or the owner's PC (Q7).
+
+#### 1.9.9 Not chosen
+- **Deciding in parallel within a tick** (§1.6 leaves room): deciding reads only tick-start state and writes only the agent's own columns, except shared caches (the still view, the indexes) and the tally, so worker threads over shared memory could use several cores within a run. The owner's four cores are already filled by seeds side by side (Q7), so it would help only single long runs.
+- **A smaller table, a different probing scheme, fewer candidates:** each changes what is forgotten or chosen, so behaviour; that is a mind change, not a port (D-057 ruled out a cheaper mind).
+- **AssemblyScript** (TypeScript-like, compiled to WebAssembly): one language, but it needs npm and its own toolchain, and the owner chose Rust.
 | softmax choice (Phase 3) | `exp`; its cost goes into the Phase 3.1 measurement | dmath |
 
 Measured accuracy and speed are in `DECISIONS.md` D-018.

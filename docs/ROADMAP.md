@@ -138,7 +138,7 @@ Detectors get built incrementally in Phases 3–5 as checks need them. This phas
 
 Each experiment: preregistration in `experiments/` → batch runs → write-up, including negative results. These are the questions from `ORIGIN.md`, tested instead of assumed.
 
-**7.0 [O], before the long evolutionary runs** (the owner's answer to Q13, D-057): port the mind's hot loops to Rust compiled to WebAssembly (D-007's plan), with state hashes and cross-engine digests identical to the TypeScript, so 500 agents run near §1.7's speed again. Measure before and after.
+**7.0 [O], before the long evolutionary runs** (the owner's answer to Q13, D-057): port the mind's hot loops to Rust compiled to WebAssembly (D-007's plan), with state hashes and cross-engine digests identical to the TypeScript, so 500 agents run near §1.7's speed again. Measure before and after. *Groundwork done 2026-11-30 (D-072): the plan is `DESIGN.md` §1.9, the before is `bench/mind-loops.ts`. Measured, the port alone makes runs about a third faster and cannot reach §1.7, because the world and bodies alone are over it; whether 7.0 widens is Q17. Bit-identical TypeScript speedups come first, as side work.*
 
 | ID | Question | Manipulation | Detectors |
 |---|---|---|---|
