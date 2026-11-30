@@ -1580,7 +1580,12 @@ Phase 3's four checks and the viability check again, as a new preregistration th
 A smoke run of `experiments/P3-minds-exit-4/run.ts` (development seed 7, 20 founders, 3 days): founders in the setting spent about 3,470 kcal a founder-day against 4,790 in the default temperatures, and shivered at 37% of their most on average against 63%: **naked bodies still shiver on the Hadza's nights** (13–16 °C), as the model has them do below about 29 °C (D-041).
 
 #### 4.17.5 What founders do in it
-*(Filled in after the preregistered runs.)*
+`experiments/P3-minds-exit-4/` (preregistered at `c61b0b2`, seeds 11–18, 100 founders), against the same minds in the default temperatures (`temperate`, which reproduced 3.7d's `learn` exactly); every prediction held:
+- **Founders still cannot live a compressed year:** 114 of 800 alive at day 48 (7–20 a seed), against 9 in the default temperatures; women fertile on 4.8–13.2% of their days. Viability fails on every seed; checks 3a and 4 pass, 1, 2 and 3b fail, as in 3.7c and 3.7d.
+- **The cold's deaths went** (252 to 0), and bodies spent 19% less a day (3,048 against 3,754 kcal a founder-day); they still shiver on the Hadza's nights, at about two thirds of the cold's rate.
+- **Starvation is still the first cause** (413), later; founders ate about 16% less a day (1,080 against 1,278 kcal).
+- **Thirst kills again:** 127 of 800 died of dehydration (12 in the cold), most on seeds 12 and 17. Warmer days and drier land mean more sweat, and §4.14.1's chain (no search for water by a learner that has not drunk while thirsty) shows again. Not diagnosed.
+- **By D-066, Phase 3 exits with its failed checks as known limits.** Founders' runs from here on take the Hadza's temperatures (T-021); the page and runs without the setting keep the default ones.
 
 #### 4.17.6 Not in this version
 - The default climate is not changed: the page and runs without the setting keep 12, 9 and 5. Whether Phase 4's runs and the page should take the Hadza setting as their default is left to the results here and §4.17.4.
