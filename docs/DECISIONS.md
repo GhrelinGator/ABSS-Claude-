@@ -921,3 +921,23 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Judgment calls for a Fable session:** the flake as u × 0.1 × the striking thing's mass; flint's 50 J/kg from a flake mass estimated, not read; quartzite's and iron sulfide's ratios kept; the 4 m/s for everyone; the spark rate's ×4 and its effect on full swings; leaving the striker to flake by the core's rule.
 - **Owner approval:** not needed (a materials and acts calibration, D-034); he is told.
 - **Null-model re-run:** not applicable; no social phenomenon is claimed.
+
+### D-082: Infancy runs on a less compressed clock (the owner's answer to Q11)
+- **Date:** 2026-11-30 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat ("On Q11 (b), I agree"); recorded by Opus 5.5.
+- **Decision:** Q11's option (b). From birth to weaning, an infant's growth, digestion and walking run on a clock compressed less than the year, so that a nursing infant's daily energy is near a real infant's at the same mass, not about 1.5 times it. The reason given to him: leaving it (a) would inflate what help to a mother is worth (§7.3, §7.4), so cooperation found later could be an artifact of the compressed year. The cost, for 4.2a to measure and report, not tune: infancy lasts longer against the rest of a compressed life, so a woman may bear fewer children in one. Milestone 4.2a, before 4.2.
+
+### D-083: Watching teaches by injuries seen and by choices seen (the owner's answer to Q19)
+- **Date:** 2026-11-30 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat ("a and b together are fine"); recorded by Opus 5.5.
+- **Decision:** Q19's (a) and (b) together, only while attending and weighed by the copying biases (D-080): an injury that appears on the person watched while it acts on a thing teaches that acting on that thing hurts; what persons are seen doing to a kind of thing adds a pull toward the same act, predicting no outcome (Galef et al. 1983). Not (c): a watcher's own past lent to what it watched would teach a poison seen eaten as food. Built in 4.4's rest.
+
+### D-084: A mind does not learn by the state it is in (the owner's answer to Q18)
+- **Date:** 2026-11-30 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat ("Q18 as is, I agree with you"); recorded by Opus 5.5.
+- **Decision:** Q18's (a): thirst in the warmth is a true result of the mind as built and joins Phase 3's known limits. If Phase 4's persistence check fails with thirst among its first causes, option (b) goes back to the owner as a question asked early (D-065); it is not pre-approved.
+
+### D-085: Roadmap 7.0 is widened to the heaviest world and body loops (the owner's answer to Q17)
+- **Date:** 2026-11-30 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat, after asking for a firm recommendation ("Go ahead"); recorded by Opus 5.5.
+- **Decision:** Q17's (b). At 7.0, not before (the mind is still changing), the port covers the mind's and the heaviest world and body loops, one stage at a time, each kept only if state hashes and cross-engine digests are unchanged and it measures faster; expected about twice as fast in all, not 6.94 µs at 500. A port of the mind alone caps near a third faster, because the world and bodies alone are over budget. Not (c) alone: running seeds side by side (`src/harness/batch.ts` already does) cannot shorten one long evolutionary run, though long batches also go to the owner's PC's four cores once Q7 is done. Not (d): fewer agents would change results.
