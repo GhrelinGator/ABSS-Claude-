@@ -16,6 +16,7 @@ import { TERRAIN_LAYERS, Water } from './terrain.ts';
 
 /** Every number the climate uses, in one place. Rates are per real day (docs/DESIGN.md §2.11). */
 export const CLIMATE_CONSTANTS = {
+  /** The default world's temperatures; `config.climate.temperature` replaces these three (§2.11, §4.17). */
   meanTemperatureC: 12,
   seasonalSwingC: 9,
   dailySwingC: 5,
@@ -76,6 +77,14 @@ export const CLIMATE_CONSTANTS = {
 const K = CLIMATE_CONSTANTS;
 
 /** Positions of the climate's stored numbers, in the array its readings() returns. */
+/**
+ * The Hadza's temperatures, for `config.climate.temperature` (docs/DESIGN.md §4.17, T-021): CRU TS 3.1
+ * (University of East Anglia, 1901–2009) for the half-degree cell of Lake Eyasi, northern Tanzania.
+ * Mean of the monthly means 21.2 °C; coldest month 18.9, warmest 22.3 (half the difference 1.7); the
+ * mean range between monthly mean maximum and minimum 11.8 °C (half of it 5.9).
+ */
+export const LAKE_EYASI_TEMPERATURE = Object.freeze({ meanC: 21.2, seasonalSwingC: 1.7, dailySwingC: 5.9 });
+
 export const CLIMATE_FIELDS = {
   /** Day-to-day temperature anomaly, °C. */
   dailyAnomalyC: 0,
@@ -177,9 +186,10 @@ function clamp01(x: number): number {
 
 /** Average temperature over a whole day at a given height, with the given anomalies, in °C. */
 export function dailyMeanTemperatureC(config: SimConfig, tick: number, values: ArrayLike<number>, elevationM: number): number {
+  const t = config.climate.temperature;
   return (
-    K.meanTemperatureC +
-    K.seasonalSwingC * sinTurn(seasonFraction(config, tick)) -
+    (t === undefined ? K.meanTemperatureC : t.meanC) +
+    (t === undefined ? K.seasonalSwingC : t.seasonalSwingC) * sinTurn(seasonFraction(config, tick)) -
     K.lapseRatePerM * (elevationM - K.referenceElevationM) +
     values[CLIMATE_FIELDS.dailyAnomalyC] +
     values[CLIMATE_FIELDS.slowAnomalyC]
@@ -188,7 +198,8 @@ export function dailyMeanTemperatureC(config: SimConfig, tick: number, values: A
 
 /** Air temperature at a given height at this moment, in °C (docs/DESIGN.md §2.11). */
 export function airTemperatureC(config: SimConfig, tick: number, values: ArrayLike<number>, elevationM: number): number {
-  const diurnal = K.dailySwingC * cosTurn(dayFraction(config, tick) - K.warmestHour / 24);
+  const t = config.climate.temperature;
+  const diurnal = (t === undefined ? K.dailySwingC : t.dailySwingC) * cosTurn(dayFraction(config, tick) - K.warmestHour / 24);
   return dailyMeanTemperatureC(config, tick, values, elevationM) + diurnal;
 }
 

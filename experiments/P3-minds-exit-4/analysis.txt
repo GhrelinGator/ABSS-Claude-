@@ -1,0 +1,107 @@
+# Phase 3 exit checks: results
+
+Seeds 11, 12, 13, 14, 15, 16, 17, 18; conditions found: bias0, bias1, blank, gut0, learn.
+
+## Check 1: foraging efficiency rises over a lifetime against the random-policy baseline (§7.1)
+
+Founders alive at day 20; kcal taken in per awake hour in day 1 (A) and days 16–20 (B); rise = B ÷ A; statistic = rise(learn) ÷ rise(blank).
+
+| seed | learn: n, A, B, rise | blank: n, A, B, rise | statistic | learn handling A → B (kcal/h eating) | learn share of awake hours eating A → B |
+|---|---|---|---|---|---|
+| 11 | 86, 26, 33, 1.27 | 97, 22, 29, 1.32 | 0.96 | 149 → 85 | 17.5% → 39.0% |
+| 12 | 58, 18, 21, 1.20 | 97, 23, 31, 1.39 | 0.86 | 138 → 54 | 12.7% → 39.1% |
+| 13 | 90, 17, 28, 1.67 | 98, 21, 27, 1.27 | 1.32 | 146 → 72 | 11.4% → 38.8% |
+| 14 | 97, 16, 45, 2.82 | 98, 25, 19, 0.77 | 3.68 | 128 → 91 | 12.5% → 49.4% |
+| 15 | 94, 23, 64, 2.82 | 94, 25, 28, 1.13 | 2.50 | 126 → 127 | 18.1% → 50.5% |
+| 16 | 90, 34, 85, 2.51 | 100, 24, 25, 1.04 | 2.42 | 126 → 159 | 26.9% → 53.4% |
+| 17 | 77, 21, 21, 0.97 | 91, 25, 25, 1.00 | 0.97 | 147 → 60 | 14.5% → 34.6% |
+| 18 | 96, 37, 81, 2.18 | 100, 21, 27, 1.26 | 1.74 | 114 → 190 | 32.5% → 42.7% |
+
+Statistic above 1.25 on 5 of 8 seeds (needs 7 of 8); geometric mean 1.59 (needs > 1.25). **FAIL**
+Secondary (the level): learners' rate in days 16–20 ÷ blank minds', geometric mean 1.57, above 1.5 on 4 of 8 seeds.
+
+## Check 2: agents learn to avoid delayed-toxic plants at a measurable rate
+
+Toxic share = kg of bitter root and nightshade ÷ kg of all plants eaten; ΔP = share in days 16–20 − share in days 1–5; statistic = ΔP(learn) − ΔP(gut0).
+
+| seed | learn: share 1–5 → 16–20 (ΔP) | gut0: ΔP | blank: ΔP | statistic | ΔP(learn) − ΔP(blank) |
+|---|---|---|---|---|---|
+| 11 | 35.1% → 21.4% (-13.7 pp) | -17.8 pp | -8.1 pp | 4.1 pp | -5.6 pp |
+| 12 | 23.9% → 12.6% (-11.2 pp) | -11.4 pp | -0.8 pp | 0.2 pp | -10.5 pp |
+| 13 | 28.7% → 20.9% (-7.8 pp) | -11.7 pp | 0.1 pp | 4.0 pp | -7.9 pp |
+| 14 | 21.4% → 22.0% (0.7 pp) | 7.5 pp | -14.6 pp | -6.9 pp | 15.3 pp |
+| 15 | 32.2% → 35.1% (2.9 pp) | 5.5 pp | 25.4 pp | -2.6 pp | -22.6 pp |
+| 16 | 29.8% → 29.9% (0.0 pp) | 6.7 pp | 20.4 pp | -6.6 pp | -20.3 pp |
+| 17 | 34.9% → 11.9% (-23.0 pp) | -21.4 pp | -9.2 pp | -1.6 pp | -13.8 pp |
+| 18 | 22.7% → 46.0% (23.2 pp) | 21.6 pp | 56.7 pp | 1.6 pp | -33.5 pp |
+
+Statistic negative on 4 of 8 seeds (needs 7 of 8); mean -1.0 pp (needs ≤ −5). **FAIL**
+The rate: learners' toxic share changed by -3.6 pp (sd 13.9) from days 1–5 to days 16–20, about -0.24 pp a day.
+
+## Check 3: hidden-cause nodes form, and where real hidden causes exist they reduce harm against hiddenCauseBias = 0
+
+(a) Nodes posited in every bias1 and learn run: yes; none in any bias0 run (the ablation works): yes. **PASS**
+
+| seed | bias1: killed by animals / founder-days | bias0 | learn | harm events per founder-day: bias1, bias0, learn | mean pain: bias1, bias0 | nodes posited: bias1, learn |
+|---|---|---|---|---|---|---|
+| 11 | 18 / 3058 | 15 / 3203 | 19 / 3130 | 0.45, 0.51, 0.51 | 0.065, 0.079 | 392, 141 |
+| 12 | 14 / 2358 | 13 / 2274 | 12 / 2449 | 0.25, 0.20, 0.24 | 0.034, 0.028 | 222, 83 |
+| 13 | 22 / 3012 | 7 / 3293 | 18 / 3108 | 0.37, 0.32, 0.39 | 0.046, 0.033 | 343, 115 |
+| 14 | 23 / 2943 | 11 / 3054 | 4 / 3142 | 0.38, 0.30, 0.38 | 0.053, 0.042 | 375, 115 |
+| 15 | 9 / 3045 | 10 / 3019 | 6 / 3102 | 0.52, 0.55, 0.60 | 0.079, 0.065 | 418, 136 |
+| 16 | 5 / 3025 | 12 / 3006 | 16 / 3018 | 0.85, 0.95, 0.86 | 0.087, 0.097 | 535, 230 |
+| 17 | 7 / 2989 | 24 / 2967 | 23 / 2864 | 0.26, 0.29, 0.28 | 0.030, 0.036 | 277, 106 |
+| 18 | 3 / 3166 | 4 / 3327 | 4 / 3132 | 1.08, 1.01, 0.89 | 0.113, 0.106 | 581, 140 |
+
+(b) Killed by animals per 1,000 founder-days, pooled: bias1 4.28 (101), bias0 3.98 (96); rate ratio 1.08 (needs ≤ 0.8); one-sided exact p = 0.722 (needs < 0.05). **FAIL**
+Secondary: harm events per founder-day, bias1 ÷ bias0, below 1 on 4 of 8 seeds; geometric mean 1.03.
+Within the learn runs: harm events per founder-day 0.51 for founders expressing a bias above 0, 0.55 for those at 0.
+
+## Check 4: spurious hidden-cause associations have a measurable base rate
+
+Nodes held by living founders (snapshots at days 10, 20, 30, 40); classified when active at least 24 founder-hours and predicting a change of at least 0.005; spurious when the predicted channel moves the predicted way (≥ 0.05 in an hour) no more often where the node is active than over all founder-hours (ratio ≤ 1).
+
+bias1 (primary): 1113 of 2313 classified nodes spurious, base rate 48.1% (95% interval 46.1%–50.2%); per seed mean 47.5%, sd 6.4%; with a cut of 1.25, 54.8%. **PASS**
+  by the channel predicted: cold rising 323/857, cold falling 229/583, fatigue rising 364/486, fatigue falling 79/162, heat falling 49/97, hunger rising 37/62, hunger falling 11/24, pain rising 4/14, pain falling 8/13, heat rising 7/11, thirst falling 2/3, thirst rising 0/1
+learn: 376 of 772 classified nodes spurious, base rate 48.7% (95% interval 45.2%–52.2%); per seed mean 46.8%, sd 7.3%; with a cut of 1.25, 53.8%.
+  by the channel predicted: cold rising 107/288, cold falling 92/212, fatigue rising 117/152, fatigue falling 31/58, heat falling 10/20, hunger rising 8/17, hunger falling 4/10, pain rising 3/8, heat rising 4/4, pain falling 0/2, thirst falling 0/1
+
+## Survival and the births reading (descriptions, not checks)
+
+| seed | alive at day 5, 10, …, 35 (3.7b's copy said 40; the run's counts end at 35): learn | blank | deaths, learn |
+|---|---|---|---|
+| 11 | 98 96 93 86 82 60 45 | 99 99 98 97 97 83 55 | starvation 39, dehydration 10, poisoning 3, animal 19 |
+| 12 | 97 92 64 58 54 37 31 | 99 99 98 97 97 79 50 | starvation 27, dehydration 38, poisoning 4, animal 12 |
+| 13 | 99 99 97 89 81 57 37 | 100 99 98 98 98 90 49 | starvation 47, dehydration 8, animal 18 |
+| 14 | 99 98 98 97 90 58 31 | 99 99 98 98 96 50 33 | starvation 64, dehydration 6, poisoning 5, animal 4 |
+| 15 | 100 99 97 94 84 53 32 | 99 99 96 94 90 41 8 | starvation 56, dehydration 7, infection 1, poisoning 6, animal 6 |
+| 16 | 99 98 94 90 73 50 35 | 100 100 100 100 76 52 2 | starvation 44, dehydration 9, poisoning 6, animal 16 |
+| 17 | 99 98 86 77 72 56 28 | 100 100 100 91 74 64 31 | starvation 31, dehydration 33, poisoning 1, animal 23 |
+| 18 | 100 100 99 96 75 53 37 | 100 100 100 100 85 40 3 | starvation 63, dehydration 3, poisoning 5, animal 4 |
+
+Learners, all seeds: 12560 woman-days; mean fertility factor 0.0437; above 0.5 on 560, zero on 11940. Conceptions expected if every woman mated every second day with a man at peak fecundity: 21.96.
+## Viability: at least half of founders alive after one compressed year, and women fertile on at least half of their woman-days
+
+| Seed | Days | Alive at the end, of 100 | Woman-days | Fertile (factor > 0) | Both halves |
+|---|---|---|---|---|---|
+| 11 | 48 | 20 (20.0%) | 1992 | 11.2% | no |
+| 12 | 48 | 8 (8.0%) | 1574 | 5.8% | no |
+| 13 | 48 | 16 (16.0%) | 1699 | 11.3% | no |
+| 14 | 48 | 16 (16.0%) | 1784 | 9.1% | no |
+| 15 | 48 | 12 (12.0%) | 1619 | 4.8% | no |
+| 16 | 48 | 20 (20.0%) | 1796 | 13.2% | no |
+| 17 | 48 | 7 (7.0%) | 1407 | 5.2% | no |
+| 18 | 48 | 15 (15.0%) | 1655 | 6.9% | no |
+
+Seeds with both: 0 of 8 (threshold: most, at least 5). **FAIL**
+
+Deaths by day 48, all seeds: starvation 413, dehydration 127, animal 113, poisoning 32, infection 1.
+
+## Descriptions (not checks): 3.7e's setting against the default temperatures (temperate), 48 days
+
+| Condition | Alive at day 20 / 30 / 48 (sum of seeds) | Starved | Cold | Heat | Animals | Poisoning | Other | kcal eaten / spent a founder-day | Mean shivering, share of the most | Decisions per awake agent-tick |
+|---|---|---|---|---|---|---|---|---|---|---|
+| learn (8 seeds) | 687 / 424 / 114 | 413 | 0 | 0 | 113 | 32 | 128 | 1080 / 3048 | 27.7% | 0.290 |
+| temperate (8 seeds) | 712 / 158 / 9 | 410 | 252 | 0 | 72 | 37 | 20 | 1278 / 3754 | 43.1% | 0.289 |
+
+Per seed, alive at day 48: 11: 20 against 6; 12: 8 against 0; 13: 16 against 1; 14: 16 against 0; 15: 12 against 0; 16: 20 against 0; 17: 7 against 2; 18: 15 against 0.

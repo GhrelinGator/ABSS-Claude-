@@ -256,6 +256,8 @@ One system, `world.climate`, keeps the weather. It draws only from the `CLIMATE`
 - **Wetness anomaly** (droughts and wet spells): an AR(1) process *w* stepped once a season, persistence 0.75, spread σ = 0.45 × variability. It scales each wet day's rain by exp(*w* − σ²/2). The −σ²/2 makes the long-run average factor exactly 1, so the knob changes how unequal seasons are without changing how wet the climate is on average. A run of low values is a multi-season drought. (A first version also scaled the chance of rain and had no correction: raising the knob from 0 to 2 nearly doubled average rainfall, which would have confounded E1. See D-023.)
 - Rain falls on the whole map at once, more where the land is wetter. Moving rain bands are a known simplification.
 
+**The temperature setting: `climate.temperature`** (optional; added in 3.7e, §4.17, T-021). `{ meanC, seasonalSwingC, dailySwingC }` replaces the three numbers above (12, 9 and 5); everything else here is unchanged. Without it the world is the default one, and a config without it encodes exactly as before, so recorded digests stand. Founders' runs from 3.7e on use the Hadza's temperatures (21.2, 1.7, 5.9: CRU TS 3.1 for the Lake Eyasi cell), a viability tune decided ahead by the owner (D-066).
+
 **The experiment knob: `climate.variability`** (default 1, at least 0). It scales the year-scale temperature and wetness anomalies only. At 0 every year has the same average climate and only day-to-day weather varies; at 2 droughts and cold years are twice as large. This is E1's independent variable: does a *variable* environment, rather than a harsh one, favour learning from others (the essay's harshness claim in `ORIGIN.md`; Potts 1998)? Daily weather is the same at every setting.
 
 **Storms and lightning:**
@@ -1550,6 +1552,44 @@ At a choice, what is held now is what the act will begin with. Touch joins the c
 - **Feeling what is held did not make founders keep or use sticks more:** a digging-length stick in hand about a third of waking time in both, falling slightly with experience; the share of digging done with a stick 55.8% against 54.3% by day 20.
 - **Founders ate about 11% less (1,278 kcal a founder-day against 1,442), and 50 more of 800 starved.** Touch keys fill the association table (§4.7.5's 512 slots, 384 kept): on seed 11 at day 20 a founder held 346 keys against 245, about a third of them touch keys and compounds, and 47 founders were at the limit, forgetting, against 3 (`memory-fill.ts`). The table's size was not changed: it is a capacity set for cost (§4.7.12), and changing it because founders starve would be tuning toward a survival number (T4). A Fable look should weigh whether 3.7d's keys should be fewer (the touch context keys, or compounds only while something is held long enough to matter) or the table larger.
 - **By D-062 a true result; by D-066 the next milestone is 3.7e,** easing the cold, measured again with the same checks.
+
+### 4.17 The cold eased (Phase 3.7e) [provisional]
+
+Written in 3.7e (2026-11-30, an [F] milestone run on Opus, unattended) before the code. It carries out the owner's decision made ahead (D-066, Q16 (c)): if founders still could not live a compressed year after 3.7d, ease the cold, by a milder climate setting or founders starting further from winter, whichever is the smaller change to the world, chosen from what naked foragers' climates were and logged first as a viability tune (T-021). Code: `src/sim/config.ts` and `src/sim/world/climate.ts` only. Nothing in a body or a mind changes.
+
+#### 4.17.1 Which of the two
+- **A later or earlier start cannot ease the cold.** The viability check runs 48 days, a whole compressed year, so whatever the start, founders meet a whole winter. Starting at the spring equinox (§4.9.6) already gives the most days before midwinter (36) of any start outside the cold half of the year; any earlier start begins in that cold half.
+- **So a climate setting**, and of it only temperature: the yearly mean, the seasonal swing and the daily swing (§2.11). Rain, storms' rules, wind, the plants' calendar and day length are not changed: they were not what killed founders, and each would move the world further.
+
+#### 4.17.2 The setting
+`config.climate.temperature = { meanC, seasonalSwingC, dailySwingC }`, optional, read by the two temperature functions of §2.11 and nowhere else (every system that feels temperature reads it through them). Without it, 12, 9 and 5 as before, and a config without it encodes exactly as before, so the default world, Phase 1's checked ecology, every recorded digest and the page are unchanged.
+
+**The Hadza's temperatures** (T-021; CRU TS 3.1, 1901–2009, the half-degree cell of Lake Eyasi, Köppen Aw): **mean 21.2 °C, seasons ±1.7 °C, days ±5.9 °C**. The model's coldest-month mean minimum is then 13.6 °C (source 13.3) and its warmest-month mean maximum 28.8 °C (source 28.9). Why theirs: founders' bodies are Hadza-like (§3.8), their foraging rates Hadza returns (§4.15.4), and 2.1's scripted Hadza day was set at 20–32 °C; every recorded naked forager of a colder-night climate slept between fires (Scholander et al. 1958; Wyndham & Morrison 1958), and founders have none. Applied at the reference height (400 m) with the usual lapse above it; the cell lies higher (Lake Eyasi about 1,000 m, from memory), so the setting is cooler than the Hadza's climate brought down to 400 m. The temperature anomalies of §2.11 are unchanged.
+
+**What else it moves, through physics already in the world** (not tuned, described in §4.17.4): plants grow through the whole year where they are wet enough (their least growing temperatures are 4–7 °C, §2.12); evaporation rises from about 3 to about 4.8 mm a day (§2.11), so soils are drier; thunderstorms come on more wet days (their chance rises with warmth to its full at 23 °C), so more lightning; fuel dries faster; pathogens and rotting follow warmth. The world becomes warmer and drier; whether its plants and animals hold up in it is described before founders are measured in it.
+
+#### 4.17.3 Measurement
+Phase 3's four checks and the viability check again, as a new preregistration that names the change (`experiments/P3-minds-exit-4/`), on seeds 11–18 in the Hadza setting, with **the same minds in the default climate** (3.7d's world) as the null model for 3.7e. If founders still cannot live a year, Phase 3 exits with its failed checks as known limits (D-066), as Phase 1 exited with fire (D-037).
+
+#### 4.17.4 The world without founders in the setting
+`experiments/P3-cold-eased-world/` (a description, not a check; development seeds 7 and 8, the default map, 10 compressed years, sampled each quarter year; `description.txt`), the Hadza's temperatures against the default ones:
+- **The world holds.** Food standing (edible kcal per km²) is within a few percent of the default in every span (about 46–57 million kcal per km²); deer, aurochs, wolves and big cats stay within about 10% of the default's numbers; hares fall further (16–20 per km² in years 6–10 against 21–22).
+- **It is drier and burns more.** Mean soil moisture falls from 0.70–0.84 to 0.39–0.52 after the first two years (0.60–0.72 in them, as the soil settles from its start); grass, tubers and bitter root gain cover and greens lose it (greens 10–13% against 17–18% at year 10); lightning strikes come about twice as often (550–830 a year against 60–480); land burned a year rises from nearly none to 5–12% in years 6–10, with one year at 24% and one at 52%, the open plains' big fire of Phase 1 coming more often (D-037).
+- **Founders live in its first year**, when the soil is still settling and fires are few.
+
+A smoke run of `experiments/P3-minds-exit-4/run.ts` (development seed 7, 20 founders, 3 days): founders in the setting spent about 3,470 kcal a founder-day against 4,790 in the default temperatures, and shivered at 37% of their most on average against 63%: **naked bodies still shiver on the Hadza's nights** (13–16 °C), as the model has them do below about 29 °C (D-041).
+
+#### 4.17.5 What founders do in it
+`experiments/P3-minds-exit-4/` (preregistered at `c61b0b2`, seeds 11–18, 100 founders), against the same minds in the default temperatures (`temperate`, which reproduced 3.7d's `learn` exactly); every prediction held:
+- **Founders still cannot live a compressed year:** 114 of 800 alive at day 48 (7–20 a seed), against 9 in the default temperatures; women fertile on 4.8–13.2% of their days. Viability fails on every seed; checks 3a and 4 pass, 1, 2 and 3b fail, as in 3.7c and 3.7d.
+- **The cold's deaths went** (252 to 0), and bodies spent 19% less a day (3,048 against 3,754 kcal a founder-day); they still shiver on the Hadza's nights, at about two thirds of the cold's rate.
+- **Starvation is still the first cause** (413), later; founders ate about 16% less a day (1,080 against 1,278 kcal).
+- **Thirst kills again:** 127 of 800 died of dehydration (12 in the cold), most on seeds 12 and 17. Warmer days and drier land mean more sweat, and §4.14.1's chain (no search for water by a learner that has not drunk while thirsty) shows again. Not diagnosed.
+- **By D-066, Phase 3 exits with its failed checks as known limits.** Founders' runs from here on take the Hadza's temperatures (T-021); the page and runs without the setting keep the default ones.
+
+#### 4.17.6 Not in this version
+- The default climate is not changed: the page and runs without the setting keep 12, 9 and 5. Whether Phase 4's runs and the page should take the Hadza setting as their default is left to the results here and §4.17.4.
+- Rain is the default's (about 2.5 mm a day at mean rainfall 1, wettest in late spring), not the Hadza's single wet season; day length and the plants' calendar are a temperate latitude's.
 
 ## 5. Interaction primitives
 
