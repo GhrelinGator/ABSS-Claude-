@@ -31,6 +31,17 @@ export interface SimConfig {
      * default. Experiment E1's independent variable; see docs/DESIGN.md §2.11.
      */
     readonly variability: number;
+    /**
+     * The three temperature numbers of docs/DESIGN.md §2.11 (yearly mean, seasonal and daily swing,
+     * °C), replacing 12, 9 and 5. Optional, and kept only when given, so a config without it is the
+     * default world and encodes exactly as before. Added in 3.7e (§4.17, T-021): founders' runs take
+     * the Hadza's temperatures.
+     */
+    readonly temperature?: {
+      readonly meanC: number;
+      readonly seasonalSwingC: number;
+      readonly dailySwingC: number;
+    };
   };
   readonly genetics: {
     /**
@@ -120,7 +131,20 @@ export function validateConfig(input: unknown): SimConfig {
   const root = section('config', input, ['seed', 'time', 'world', 'climate'], ['genetics', 'founders']);
   const time = section('config.time', root.time, ['ticksPerDay', 'daysPerYear']);
   const world = section('config.world', root.world, ['widthCells', 'heightCells', 'cellSizeM', 'circumscription']);
-  const climate = section('config.climate', root.climate, ['variability']);
+  const climate = section('config.climate', root.climate, ['variability'], ['temperature']);
+  // "climate.temperature" came in Phase 3.7e; it is kept only when given, so configs without it are unchanged.
+  const temperature =
+    climate.temperature === undefined
+      ? undefined
+      : (() => {
+          const t = section('config.climate.temperature', climate.temperature, ['meanC', 'seasonalSwingC', 'dailySwingC']);
+          return Object.freeze({
+            meanC: between('config.climate.temperature.meanC', t.meanC, -30, 40),
+            seasonalSwingC: between('config.climate.temperature.seasonalSwingC', t.seasonalSwingC, 0, 30),
+            dailySwingC: between('config.climate.temperature.dailySwingC', t.dailySwingC, 0, 20),
+          });
+        })();
+  const variability = between('config.climate.variability', climate.variability, 0, 5);
   const genetics = section('config.genetics', root.genetics ?? { recessiveLoad: true }, ['recessiveLoad']);
   // "founders" came in Phase 3.3; it is kept only when given, so configs without it are unchanged.
   const founders =
@@ -145,9 +169,7 @@ export function validateConfig(input: unknown): SimConfig {
       cellSizeM: positive('config.world.cellSizeM', world.cellSizeM),
       circumscription: fraction('config.world.circumscription', world.circumscription),
     }),
-    climate: Object.freeze({
-      variability: between('config.climate.variability', climate.variability, 0, 5),
-    }),
+    climate: Object.freeze(temperature === undefined ? { variability } : { variability, temperature }),
     genetics: Object.freeze({
       recessiveLoad: flag('config.genetics.recessiveLoad', genetics.recessiveLoad),
     }),

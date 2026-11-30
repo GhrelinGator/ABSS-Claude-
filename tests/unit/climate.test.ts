@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
+import { canonicalJson, defaultConfig, validateConfig } from '../../src/sim/config.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
 import { viewOf } from '../../src/sim/readonly.ts';
 import { createSim, hashSim, loadSim, saveSim, stepSim } from '../../src/sim/sim.ts';
@@ -13,6 +13,7 @@ import {
   CLIMATE_CONSTANTS,
   CLIMATE_FIELDS as F,
   CLIMATE_PARTS,
+  LAKE_EYASI_TEMPERATURE,
   MOISTURE_LAYER,
   airTemperatureC,
   dailyMeanTemperatureC,
@@ -231,4 +232,48 @@ test('climate variability is validated', () => {
   assert.equal(validateConfig(raw).climate.variability, 0);
   delete raw.climate;
   assert.throws(() => validateConfig(raw), /missing key "config.climate"/);
+});
+
+test('the temperature setting (§4.17): absent, the default world; given, its three numbers', () => {
+  // Absent, a config encodes exactly as before 3.7e, so every recorded digest stands.
+  assert.ok(!canonicalJson(defaultConfig(1)).includes('temperature'));
+  const raw = JSON.parse(JSON.stringify(defaultConfig(1)));
+  raw.world.widthCells = 48;
+  raw.world.heightCells = 48;
+  const plain = validateConfig(raw);
+  raw.climate.temperature = { ...LAKE_EYASI_TEMPERATURE };
+  const eyasi = validateConfig(raw);
+  assert.deepEqual(eyasi.climate.temperature, LAKE_EYASI_TEMPERATURE);
+  assert.equal(plain.climate.temperature, undefined);
+
+  // With every anomaly at 0: the yearly mean, the season's swing at midsummer and midwinter, the day's.
+  const still = new Float64Array(64);
+  const tpd = plain.time.ticksPerDay;
+  const midsummer = 12 * tpd;
+  const midwinter = 36 * tpd;
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
+  assert.ok(near(dailyMeanTemperatureC(plain, midsummer, still, 400), 12 + 9));
+  assert.ok(near(dailyMeanTemperatureC(plain, midwinter, still, 400), 12 - 9));
+  assert.ok(near(dailyMeanTemperatureC(eyasi, midsummer, still, 400), 21.2 + 1.7));
+  assert.ok(near(dailyMeanTemperatureC(eyasi, midwinter, still, 400), 21.2 - 1.7));
+  assert.ok(near(dailyMeanTemperatureC(eyasi, 0, still, 1400), 21.2 - 6.5));
+  const swing = (c: typeof plain, hour: number): number => airTemperatureC(c, midwinter + hour * 6, still, 400) - dailyMeanTemperatureC(c, midwinter + hour * 6, still, 400);
+  assert.ok(near(swing(eyasi, 15), 5.9) && near(swing(eyasi, 3), -5.9));
+  assert.ok(near(swing(plain, 15), 5) && near(swing(plain, 3), -5));
+  // The coldest-month mean minimum and warmest-month mean maximum match the source (13.3 and 28.9 °C).
+  assert.ok(Math.abs(21.2 - 1.7 - 5.9 - 13.3) < 0.5 && Math.abs(21.2 + 1.7 + 5.9 - 28.9) < 0.5);
+
+  // Strict like the rest of the config.
+  assert.throws(() => validateConfig({ ...raw, climate: { variability: 1, temperature: { meanC: 20, seasonalSwingC: 2 } } }), /missing key "config.climate.temperature.dailySwingC"/);
+  assert.throws(() => validateConfig({ ...raw, climate: { variability: 1, temperature: { ...LAKE_EYASI_TEMPERATURE, wet: 1 } } }), /unknown key/);
+  assert.throws(() => validateConfig({ ...raw, climate: { variability: 1, temperature: { ...LAKE_EYASI_TEMPERATURE, dailySwingC: -1 } } }), /dailySwingC/);
+
+  // A run in the setting is deterministic and differs from the default world's.
+  const run = (c: typeof plain): string => {
+    const sim = createSim(c, SIM_PIPELINE);
+    stepSim(sim, 2 * tpd);
+    return hashSim(sim);
+  };
+  assert.equal(run(eyasi), run(eyasi));
+  assert.notEqual(run(eyasi), run(plain));
 });
