@@ -2,12 +2,14 @@
 // seen them (familiarity), how long it has seen them eating (observed foraging success), what has passed
 // between their hands by gives (net gives, recency-weighted), and how much their blows hurt it (harm
 // received). Four of §5.4's seven entries; bond strength, the co-reared flag and signal reliability wait
-// for their own milestones (§5.10.1).
+// for their own milestones (§5.10.1). Since side work 13 also how long others were seen watching each person
+// (watcher-hours, §5.11.3), which the copying weight reads with seen eating (§5.11.4).
 //
 // Everything here is learned content in store columns of category `learned`, so a new agent knows no one
 // (T5) and the blank-slate guardrail covers it. It is written only from what the agent perceives: its own
 // looks (the persons a look names, §4.8, and what they were seen doing, §5.7) and what lands on its body or
-// leaves its hands within reach (a give, a blow, §5.8). Nothing in the simulation reads it yet (§5.10.8).
+// leaves its hands within reach (a give, a blow, §5.8). Copying reads seen eating and watcher-hours (§5.11);
+// nothing else in the simulation reads it (§5.10.8).
 
 import { exp } from '../core/dmath.ts';
 import type { ColumnSpec } from '../core/store.ts';
@@ -45,6 +47,8 @@ export const LEDGER_COLUMNS = {
   ledNetAt: { name: 'ledNetAt', dtype: 'u32', category: 'learned', width: L },
   /** Harm received: the bruise pain of each blow landed, summed (§5.10.6). */
   ledHarm: { name: 'ledHarm', dtype: 'f32', category: 'learned', width: L },
+  /** Watcher-hours: each look's hours × the other persons it named seen attending this one (§5.11.3). */
+  ledWatchH: { name: 'ledWatchH', dtype: 'f32', category: 'learned', width: L },
 } as const satisfies Record<string, ColumnSpec>;
 const C = LEDGER_COLUMNS;
 
@@ -72,6 +76,12 @@ export interface Ledger {
   struck(striker: number, target: number, joules: number, asleep: boolean): void;
   /** The entry agent `slot` holds for the person with id `id`, or −1 (tests and readers). */
   find(slot: number, id: number): number;
+  /**
+   * What the copying weight reads of agent `slot`'s entry `entry` (as `find` gives it, §5.11.3), into `out`:
+   * its hours seen eating ÷ hours seen, the same over everyone known, its watcher-hours ÷ hours seen, and the
+   * same over everyone known (0 where nothing was seen).
+   */
+  rates(slot: number, entry: number, out: Float64Array): void;
 }
 
 // ALIBI: telling one animal of one's own kind from another, and remembering which struck, which put food
@@ -96,6 +106,7 @@ export function createLedger(sim: Sim): Ledger {
   let net = agents.column<Float32Array>(C.ledNet.name).data;
   let netAt = agents.column<Uint32Array>(C.ledNetAt.name).data;
   let harm = agents.column<Float32Array>(C.ledHarm.name).data;
+  let watchH = agents.column<Float32Array>(C.ledWatchH.name).data;
 
   function find(slot: number, id: number): number {
     const base = slot * L;
@@ -124,6 +135,7 @@ export function createLedger(sim: Sim): Ledger {
     net[e] = 0;
     netAt[e] = 0;
     harm[e] = 0;
+    watchH[e] = 0;
     return e;
   }
 
@@ -146,6 +158,7 @@ export function createLedger(sim: Sim): Ledger {
       net = agents.column<Float32Array>(C.ledNet.name).data;
       netAt = agents.column<Uint32Array>(C.ledNetAt.name).data;
       harm = agents.column<Float32Array>(C.ledHarm.name).data;
+      watchH = agents.column<Float32Array>(C.ledWatchH.name).data;
     },
 
     look(slot, look) {
@@ -169,6 +182,15 @@ export function createLedger(sim: Sim): Ledger {
           const on = look.doingOn[n];
           if (on === 0 || (on >>> 24 === CueKind.CLASS && classKind(on & 0xffffff) !== ClassKind.WATER)) eatH[e] += hours;
         }
+        // Others this look names seen watching it (§5.11.3): attend on it, which the look names, so its
+        // individual cue. The looker's own watching is not seen as another's.
+        const it = look.cue[n];
+        let watchers = 0;
+        for (let m = 0; m < look.n; m++) {
+          if (m === n || look.source[m] !== PerceptSource.AGENT || look.doing[m] !== Act.ATTEND) continue;
+          if (look.cue[m] >>> 24 === CueKind.INDIVIDUAL && look.doingOn[m] === it) watchers++;
+        }
+        if (watchers > 0) watchH[e] += hours * watchers;
       }
     },
 
@@ -201,6 +223,25 @@ export function createLedger(sim: Sim): Ledger {
     find(slot, id) {
       const e = find(slot, id);
       return e < 0 ? -1 : e - slot * L;
+    },
+
+    rates(slot, entry, out) {
+      const base = slot * L;
+      let seen = 0;
+      let eat = 0;
+      let watch = 0;
+      for (let e = base; e < base + L; e++) {
+        if (ledId[e] === 0) continue;
+        seen += seenH[e];
+        eat += eatH[e];
+        watch += watchH[e];
+      }
+      const e = base + entry;
+      const mine = seenH[e];
+      out[0] = mine > 0 ? eatH[e] / mine : 0;
+      out[1] = seen > 0 ? eat / seen : 0;
+      out[2] = mine > 0 ? watchH[e] / mine : 0;
+      out[3] = seen > 0 ? watch / seen : 0;
     },
   };
 }

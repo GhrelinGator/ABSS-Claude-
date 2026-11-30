@@ -19,6 +19,8 @@ import { CHANNELS, Channel, createInteroception } from './interoception.ts';
 import { Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
 import { createMemory, declareMemory } from './memory.ts';
 import { createLedger, declareLedger } from './ledger.ts';
+import { createCopying } from './copying.ts';
+import type { CopyingOptions } from './copying.ts';
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -41,9 +43,10 @@ function actTally(): StatePart {
 
 /**
  * Build the mind system with a given predictor factory: memory in the real pipeline (`mind` below), the
- * blank predictor for the random-policy baseline (`blankMind`), or a stand-in in tests.
+ * blank predictor for the random-policy baseline (`blankMind`), or a stand-in in tests. `options.copying`
+ * false leaves out practice by watching (§5.11.6), the null model for copying.
  */
-export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
+export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: CopyingOptions = {}): SystemDef {
   // ALIBI: an animal that feels its body, sees around it and does one thing at a time, chosen among what
   // it can do to what it sees, needs no other animal to do so (§4.7, §4.9).
   return defineSystem({
@@ -67,6 +70,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
       // Who it has perceived and what passed between them (§5.10): written by looks, gives and blows; read by nothing yet.
       const ledger = createLedger(sim);
       const acts = createActs(sim, perception, tally, ledger);
+      // What it watched while attending a person adds to its own skill (§5.11).
+      const copying = createCopying(sim, ledger, tally, options);
       const predictor = makePredictor(sim);
       const ticksPerHour = Math.max(1, Math.round(config.time.ticksPerDay / 24));
       const look = new Percepts();
@@ -103,6 +108,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
       function decide(slot: number): void {
         perception.perceive(slot, look);
         ledger.look(slot, look);
+        copying.watched(slot, look);
         // What the hands hold is felt with every look (§4.16.1).
         look.touchN = acts.touchOf(slot, look.touch);
         // The act that just ended is learned from before the next is chosen (§4.10.2).
@@ -128,6 +134,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
         intero.refresh();
         acts.refresh();
         ledger.refresh();
+        copying.refresh();
         if (predictor.refresh) predictor.refresh();
         const alive = agents.alive.data;
         const sex = agents.column<Uint8Array>(BODY_COLUMNS.sex.name).data;

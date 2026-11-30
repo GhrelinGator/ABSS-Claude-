@@ -1058,7 +1058,7 @@ Per agent, up to **64 places** [provisional]: a place cell, when it was last see
 - **Choice:** softmax over candidates with `explorationTemperature` (a heritable dial; 0.01 in the toy), using `dmath.exp`.
 
 #### 4.7.11 What Phases 4–5 will plug in (not built now)
-- **Watching others** (§5.6): an observed act and its visible outcome (eating, being struck, falling ill) updates the observer's (target, act) association as if experienced, with gain scaled by the copying biases and the model's ledger entry. Same table, no new store.
+- **Watching others** (§5.6): an observed act and its visible outcome (eating, being struck, falling ill) updates the observer's (target, act) association as if experienced, with gain scaled by the copying biases and the model's ledger entry. Same table, no new store. *(Side work 13: what "as if experienced" means when another's drives cannot be seen is the owner's, Q19, §5.11.7; the skill boost and the biases are built, §5.11.)*
 - **Individuals** are cues, so "what happens when I approach X" is an ordinary association (§4.3's entity models). The ledger (§5.4) stays its own structure.
 - **Signals** (§6.5) decode into the same updates; coined tokens bind to cues and nodes (§6.2).
 None of this is built or needed in Phase 3; each waits for its own milestone and, where it is a mechanism between agents, for the owner.
@@ -1772,6 +1772,7 @@ No `trade`, `marry`, `pray`, `teach`, `lead`, `punish`, `propose`, or `worship`.
   - `attendedModelBias`: copy those whom others are watching (a cheap proxy when success is hard to see)
   - `conformityBias`: weight behaviors many others do
 - Alibi: learning edibility by trial and error can kill you. Cheap heuristics for picking whom to copy pay off even in a world without society. All three dials start centered on neutral.
+*The skill boost and the three biases built in side work 13: §5.11. The vicarious associations wait for the owner (Q19, §5.11.7).*
 
 ### 5.7 Perceiving others as built (Phase 4.1) [provisional]
 
@@ -1940,7 +1941,7 @@ The sum, over every blow the person lands on the agent (§5.8.4), of **that blow
 - The random-policy baseline (`blankMind`) keeps a ledger too: it is a record beside the predictor, not part of what choice reads, and nothing reads it.
 
 #### 5.10.8 What reads it
-Nothing in the simulation yet. Its readers are, each in its own milestone and written here first: attachment and the separation drive (4.2's rest, after Q11), the gain of observational learning by `successBias` (§5.6, 4.4), the credibility of signals (§6.5, Phase 5). The analysis layer reads it through `readonly.ts` (the `ledgers` observer, and §7.3's shuffled-ledger null), and the page's card of a person shows it (§10.1).
+Nothing in the simulation yet. Its readers are, each in its own milestone and written here first: attachment and the separation drive (4.2's rest, after Q11), the gain of observational learning by `successBias` (§5.6, 4.4), the credibility of signals (§6.5, Phase 5). *(Since side work 13 the copying weight reads hours seen eating and the new watcher-hours, §5.11.3–§5.11.4.)* The analysis layer reads it through `readonly.ts` (the `ledgers` observer, and §7.3's shuffled-ledger null), and the page's card of a person shows it (§10.1).
 
 #### 5.10.9 Alibi, and what is not in this version
 - **Alibi.** Telling individuals apart and remembering what each did needs no society: territorial animals answer a known neighbour less than a stranger (the dear-enemy effect, Fisher 1954; Temeles 1994) [from memory], and an animal among others of its kind, whatever comes of it, is better off remembering which of them struck it, which put food in reach and which it has seen at food. Nothing in the ledger says what to do about anyone: whether gives follow gives, whether the harmful are avoided or struck back, is for minds to learn and the analysis layer to find (§7.3, §7.11).
@@ -1951,6 +1952,57 @@ Nothing in the simulation yet. Its readers are, each in its own milestone and wr
 - **Behaviour unchanged** (`experiments/P4-ledger/`; 100 founders, seeds 11–18, 20 days, the Hadza's temperatures): who is alive, deaths by cause, every act tally and every living founder's position are the same as `main`'s to the last digit on all eight seeds.
 - **Described:** at day 20 a founder knows 3–9 persons and has seen each for 5–12 hours in all; persons are seen eating a tenth to a fifth of the time they are seen; 46–194 entries among the living record a give and 38–166 a blow (`experiments/P4-ledger/results.md`). Founders spread over a 3 km disc spend little time near one another, so ledgers stay thin: on average 3–9 of their 64 places hold someone.
 - **Cost** (`bench/ledger-look.ts`): a look's credit for 16 persons named among 64 held (the worst case) about 0.8 µs; at the 0.25–0.32 persons founders' looks name at noon, under the noise of a look; whole runs could not resolve it.
+
+### 5.11 Copying others, the part plainly designed (side work 13: 4.4 ahead of 4.2) [provisional]
+
+Written in side work 13 (2026-11-30, [O], unattended, while Q11 holds 4.2, D-065) before the code. It builds the part of §5.6 and §4.7.11 that is plainly designed: **the three copying biases on the genome, what each reads, and the partial skill boost from watching**. The other part, **vicarious action–outcome associations** (§4.7.11: an observed act and its visible outcome updating the observer's table "as if experienced"), is not plainly designed and waits for the owner (Q19, §5.11.7). Code: `src/sim/mind/copying.ts` (watching and the weight), `src/sim/mind/dials.ts` and `src/sim/body/genetics.ts` (the dials), `src/sim/mind/ledger.ts` (watcher-hours), `src/sim/mind/mind.ts` (the call). None of these depends on infancy's clock (Q11); §7.2's check (offspring of skilled foragers outperform orphans) needs births and waits for it.
+
+#### 5.11.1 Watching is attending
+§5.5: attend is "needed for copying". A mind copies only what it saw while it attended a person (§5.8.7). **At the look that ends an attend act** (done, failed, interrupted or out of time), if that look names the person attended, what it sees that person's hands working at, and on what (§5.7.1), is what was watched, for **the time since the attend began, at least a tick and at most an hour** (attend's own limit) [simplification: scan sampling at the look that ends it, as the ledger's familiarity, §5.10.3]. Nothing is copied from a person merely seen at a look, from a shape too far to tell who, or from a thing worked on too far to make out (§5.7.1's ranges, read by the look itself). So whether to watch is the mind's own choice, learned about like any act, and **a mind that never attends never copies**: copying is never forced (`GUARDRAILS.md` rule 2), though the faculty is given (§0.2's floor: "the ability to watch and copy others"), as perception is.
+
+#### 5.11.2 The partial skill boost (§5.6)
+Watching a person work at an act on a kind of thing adds practice to the watcher's own skill at that act and kind (§3.11, §4.12): **0.25 s of practice for each second watched** [estimate: watching alone improves a motor skill less than doing it and more than nothing (Mattar & Gribble 2005: watching another learn a force field helped; reviews of observational practice, e.g. Ste-Marie et al. 2012), as remembered] × the copying weight (§5.11.4). The pair is the one the model's own act practises (§4.12, §5.9.2):
+- consume, or gathering (pick up), on a plant → consume × that species; on a carcass → consume × carcass;
+- strike on a person (named or a shape) → strike × persons; on an animal → strike × its kind (a hare: hare); on a lying stone, wood or hide → strike × its material;
+- manipulate → manipulate × the material of the thing in the second hand (the one worked, §4.12), only when the look makes out both things held.
+
+Eating a portion (chewing, no skill), drinking, and anything done to or with food struck or knapped give nothing, as they give the model nothing (§5.9.1). **How skilled the model is does not enter**: skill is not on the surface (§5.7.1), and how often a person is seen eating is what successBias reads. Practice's own rule holds: nothing is added in the tick a body was spawned.
+
+#### 5.11.3 What the biases read (§5.6)
+Each reads only what the watcher has perceived:
+- **successBias**: the model's observed foraging success, its hours seen eating ÷ hours seen (§5.10.4), against the same share over everyone the watcher knows (Σ eating ÷ Σ seen).
+- **attendedModelBias**: how much others are seen watching the model. A new ledger entry, **watcher-hours** (`ledWatchH`): at every look, each person the look names is credited, beside its hours seen, with the same hours × the number of other persons the look names seen attending it (watching whom is on the surface, §5.7.1, §5.8.7). The looker's own watching does not count: it is others' attention that is the sign. Read as watcher-hours ÷ hours seen, against the same over everyone known.
+- **conformityBias**: how many others are seen doing what the model is seen doing: the other persons the same look names whose hands are seen at work on the same pair of §5.11.2 (eating or gathering the same species counts as the same work).
+
+#### 5.11.4 The copying weight
+> w = r_s ^ successBias × r_a ^ attendedModelBias × (1 + n) ^ conformityBias, at most 4,
+
+with r_s = (s_model + 0.05) ÷ (s_known + 0.05), r_a the same for watcher-hours, and n the count of §5.11.3 [estimates: the 0.05 keeps a model never seen eating from weighing nothing and a watcher who knows one person at a ratio of 1; the bound keeps one look's hour from counting as more than 4]. **At every dial's neutral 0 the weight is 1** for every model and every behaviour: watching counts, unbiased in whom. Each dial can evolve either way (−2 to 2): a negative successBias copies those seen eating least, a negative conformityBias the rarer behaviour. Powers use `dmath.pow`.
+
+#### 5.11.5 The dials
+Three join the genome after `restlessness` (D-047's machinery; `DialIndex` 11–13), each a heuristic for whom to copy, which `GUARDRAILS.md` T3 allows with an alibi. They could feed hoped-for outcomes (§7.2: techniques spreading), so **founders' alleles are drawn centred on the neutral 0, from −1 to 1** (§0.2, D-005), noise sd 0.05, mutation sd 0.1. A pipeline without genetics gives 0. Appending them changes the draws of every founder after the first (one stream, as 3.7c's two did), so runs differ from `main` from tick 0: the null model is the same branch with copying off (§5.11.6).
+- `successBias` ALIBI: an animal foraging within sight of others of its kind learns what is worth eating sooner, and at less risk, from those it has seen at food more often; it pays among foragers who never meet again.
+- `attendedModelBias` ALIBI: where what makes another worth watching is hard to see, that others of its kind keep their eyes on it is a cheap sign that something worth seeing is there (animals follow others' gaze toward food and danger); it needs no lasting ties.
+- `conformityBias` ALIBI: what many of one's kind are seen doing has been tried by many, so it is more often worth doing than what one alone does (sticklebacks choose the patch most others feed at; Pike & Laland 2010, as remembered); any loose aggregation offers it.
+
+#### 5.11.6 The ablation
+`mindSystem(makePredictor, { copying: false })` leaves out the skill boost: watching adds no practice. The ledger still keeps watcher-hours, which nothing else reads, so nothing else changes. A mind built so is the null model for this section's measurement.
+
+#### 5.11.7 Not plainly designed: vicarious associations (Q19)
+§4.7.11 says an observed act "and its visible outcome (eating, being struck, falling ill)" updates the watcher's (target, act) association "as if experienced". But a mind sees only the surface of another body (§4.1): that someone digs a root and eats it, not how hungry it was or how much the root helped, nor a poison's pain hours later (vomiting is not seen, §5.7.5). An update "as if experienced" needs an outcome in the watcher's eight channels, and nothing seen gives one. Three readings, each a different mechanism between agents, so the choice is the owner's (`CLAUDE.md`, `GUARDRAILS.md` §4):
+- (a) **only what shows on the body**: a wound, burns, a limp or an arm that hangs that appears on the watched person during the act watched teaches the watcher that act on that thing as a pain, about what its own body would feel from such an injury [the size of that pain would be an estimate], at the copying weight; eating teaches nothing about food.
+- (b) **also what others are seen choosing**: what persons are seen doing to a class of thing adds a pull toward doing the same at the watcher's next choices, weighted by the copying weight, and predicts no outcome (rats come to prefer foods they smell on companions' breath, even on companions made ill: Galef et al. 1983, as remembered). A term in choice beside curiosity's bonus, not the table.
+- (c) **the watcher's own past lent to what it watched**: the act watched is credited with what that kind of act has brought the watcher, shrinking its uncertainty as experience does. A poison seen eaten would be learned as food.
+
+Recommendation: (a) and (b), only while attending, at the copying weight; not (c). None is built.
+
+#### 5.11.8 Not in this version
+The vicarious associations (Q19); copying by following, or by watching without attending; a model's skill (how much it gets) as something seen; copying animals (their acts are not seen as acts, §2.17); sounds; watcher-hours fading (like familiarity, §5.10.3).
+
+#### 5.11.9 Checked
+- **Tests** (`tests/unit/copying.test.ts`): the three dials on the genome, neutral at 0, founders' means within 0.1 of 0 and spread past ±0.5; an hour watching a person dig tubers adds exactly a quarter of an hour of practice at digging tubers, two ticks two ticks' worth, five hours one hour's; nothing after a follow, from a person the look does not name or sees only as a shape, from work on a thing not made out, from drinking or a portion, with copying off, or in a spawn tick; the pairs for gathering, striking a named person, a shape and a deer, and knapping by the second thing held (none when it is not made out); the weight 1 at neutral dials, the success and watcher-hour ratios at 1, 3 for two others at the same pair (eating and gathering tubers; a striker not), and bounded at 4; a look crediting two watchers × the hours to the person watched and nothing to the watchers; and 20 founders for two days with copying on and off. `memory.test.ts`'s bound on the least founder `traceHalfLife` moved from 0.2 to 0.1 h (the founders' floor less 3 sd of noise; the new draws put one founder at 0.194).
+- **Described** (`experiments/P4-copying/results.md`; seeds 11–18, 100 founders, 20 days, the Hadza's temperatures, against copying off): 248 watches gave practice, about 63 hours in all, **about 5 minutes a founder**; alive at day 20, 657 against 655, deaths of thirst 79 against 79, the living's best eating skill the same to the second decimal; seeds 11 and 13 identical. Founders seldom attend and seldom see the person attended at practised work. Nothing was tuned.
+- **Cost:** a weight and a skill write at each look that ends an attend (about 250 a seed in 20 days) and, at every look, a count of watchers among the persons named (a few at most): not measurable in whole runs (6 s for 20 days on and off).
 
 ---
 

@@ -293,7 +293,10 @@ export const ActTally = {
   PORTIONS: 77,
   PORTION_KG: 78,
   PORTION_EATEN_KG: 79,
-  LENGTH: 80,
+  /** Copying (§5.11): looks ending an attend that added practice, and the seconds of practice they added. */
+  WATCHES: 80,
+  WATCH_PRACTICE_S: 81,
+  LENGTH: 82,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');

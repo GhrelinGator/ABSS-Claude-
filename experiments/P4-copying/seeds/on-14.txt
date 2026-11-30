@@ -1,0 +1,5 @@
+seed 14, 100 founders, 20 days, the Hadza's temperatures, copying on (8.6 s)
+alive by 5 days: 98 / 95 / 90 / 88; deaths dehydration 1, infection 1, animal 9, blows 1
+attends begun 370, done 346, failed 16; watches that gave practice 54, practice from watching 14.44 h in all
+decisions 58213; eaten 1052 thousand kcal; plants 1648 kg, meat 7 kg
+the living's skill at eating (consume × each plant and meat): best pair 0.485, mean over pairs 0.167 (88 alive)
