@@ -1,25 +1,31 @@
 // The per-individual ledger (docs/DESIGN.md §5.4, §5.10): for each person an agent knows, how long it has
 // seen them (familiarity), how long it has seen them eating (observed foraging success), what has passed
 // between their hands by gives (net gives, recency-weighted), and how much their blows hurt it (harm
-// received). Four of §5.4's seven entries; bond strength, the co-reared flag and signal reliability wait
-// for their own milestones (§5.10.1). Since side work 13 also how long others were seen watching each person
-// (watcher-hours, §5.11.3), which the copying weight reads with seen eating (§5.11.4).
+// received). Since side work 13 also how long others were seen watching each person (watcher-hours,
+// §5.11.3), which the copying weight reads with seen eating (§5.11.4). Since 4.2's rest also hours in contact,
+// hours in the younger one's early childhood (the co-reared mark, §5.12.2) and bond strength (§5.12.3), from
+// which each look works out the separation drive (§5.12.4). Signal reliability waits for Phase 5.
 //
 // Everything here is learned content in store columns of category `learned`, so a new agent knows no one
 // (T5) and the blank-slate guardrail covers it. It is written only from what the agent perceives: its own
 // looks (the persons a look names, §4.8, and what they were seen doing, §5.7) and what lands on its body or
-// leaves its hands within reach (a give, a blow, §5.8). Copying reads seen eating and watcher-hours (§5.11);
-// nothing else in the simulation reads it (§5.10.8).
+// leaves its hands within reach (a give, a blow, §5.8), and its own body's age. Copying reads seen eating and
+// watcher-hours (§5.11); the separation drive reads bonds (§5.12.4); nothing else in the simulation reads it.
 
+import { ticksPerYear } from '../core/clock.ts';
 import { exp } from '../core/dmath.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState } from '../sim.ts';
+import { GENETICS_COLUMNS } from '../body/genetics.ts';
 import { INJURY_COLUMNS } from '../body/injury.ts';
+import { bodyYears, clockFactorOf } from '../body/lifecourse.ts';
+import { BODY_COLUMNS } from '../body/metabolism.ts';
 import { ACT_COLUMNS, Act } from './acts.ts';
 import { INTERRUPT } from './choice.ts';
-import { ClassKind, CueKind, classKind } from './cues.ts';
-import { INTEROCEPTION } from './interoception.ts';
-import { PerceptSource } from './perception.ts';
+import { ClassKind, CueKind, classKind, cue } from './cues.ts';
+import { MIND_DIAL_DEFAULTS } from './dials.ts';
+import { INTEROCEPTION, SEPARATION_COLUMN } from './interoception.ts';
+import { Looks, PerceptSource, SEEN_COLUMNS } from './perception.ts';
 import type { Percepts } from './perception.ts';
 
 /** Every number of the ledger (§5.10) [estimates]. */
@@ -30,6 +36,24 @@ export const LEDGER = {
   creditMostHours: 1,
   /** Net gives halve over this many days (§5.10.5). */
   netHalfLifeDays: 7,
+  /** Bond-hours at which a bond grows from 0 to 1 − 1/e at attachmentStrength 1 (§5.12.3). */
+  bondHours: 100,
+  /** Bond-hours an hour in contact counts, in place of an hour seen; and a thing put into the hand (§5.12.3). */
+  contactBondHours: 4,
+  giveBondHours: 2,
+  /** Rearing hours count this many times in a bond (§5.12.3). */
+  rearingBondFactor: 2,
+  /** A bond halves over this many days of absence (§5.12.3). */
+  bondHalfLifeDays: 14,
+  /** A looker in its own early childhood: body age under this many years (§5.12.1). */
+  earlyChildhoodYears: 6,
+  /** Rearing hours at which a person is marked co-reared (§5.12.2). */
+  coRearedHours: 240,
+  /** Absence is felt in full after this many hours unperceived (§5.12.4). */
+  absentHours: 1,
+  /** Distress seen: an open wound or burns, and a limp or an arm that hangs (§5.12.4). */
+  distressWound: 1,
+  distressLame: 0.5,
 } as const;
 const L = LEDGER.entries;
 const LN2 = 0.6931471805599453;
@@ -49,11 +73,28 @@ export const LEDGER_COLUMNS = {
   ledHarm: { name: 'ledHarm', dtype: 'f32', category: 'learned', width: L },
   /** Watcher-hours: each look's hours × the other persons it named seen attending this one (§5.11.3). */
   ledWatchH: { name: 'ledWatchH', dtype: 'f32', category: 'learned', width: L },
+  /** Hours seen in contact (§5.12.1), and hours seen in the younger one's early childhood (§5.12.1, §5.12.2). */
+  ledTouchH: { name: 'ledTouchH', dtype: 'f32', category: 'learned', width: L },
+  ledRearH: { name: 'ledRearH', dtype: 'f32', category: 'learned', width: L },
+  /** Bond strength, as it stood when the person was last perceived (`ledSeenAt`) (§5.12.3). */
+  ledBond: { name: 'ledBond', dtype: 'f32', category: 'learned', width: L },
 } as const satisfies Record<string, ColumnSpec>;
 const C = LEDGER_COLUMNS;
 
 export function declareLedger(state: SimState): void {
   for (const spec of Object.values(C)) state.agents.ensureColumn(spec);
+  state.agents.ensureColumn(SEPARATION_COLUMN);
+}
+
+/** Bond `bond`, as it stood at the tick its person was last perceived, after `absentTicks` of absence (§5.12.3). */
+export function bondAfter(bond: number, absentTicks: number, ticksPerDay: number): number {
+  if (!(bond > 0) || !(absentTicks > 0)) return bond;
+  return bond * exp((-LN2 * absentTicks) / (LEDGER.bondHalfLifeDays * ticksPerDay));
+}
+
+/** How the ledger is built: `separation` false keeps every entry and feels nothing (§5.12.6). */
+export interface LedgerOptions {
+  readonly separation?: boolean;
 }
 
 /**
@@ -76,6 +117,15 @@ export interface Ledger {
   struck(striker: number, target: number, joules: number, asleep: boolean): void;
   /** The entry agent `slot` holds for the person with id `id`, or −1 (tests and readers). */
   find(slot: number, id: number): number;
+  /** Agent `slot`'s bond to the person in entry `entry` (as `find` gives it) as it stands now (§5.12.3). */
+  bond(slot: number, entry: number): number;
+  /** Is the person in agent `slot`'s entry `entry` marked co-reared (§5.12.2)? */
+  coReared(slot: number, entry: number): boolean;
+  /**
+   * The separation agent `slot` feels at its look `look`, after `look` has credited it (§5.12.4): written as
+   * the channel interoception reads, and returned. 0 for a body spawned this tick, and with separation off.
+   */
+  felt(slot: number, look: Percepts): number;
   /**
    * What the copying weight reads of agent `slot`'s entry `entry` (as `find` gives it, §5.11.3), into `out`:
    * its hours seen eating ÷ hours seen, the same over everyone known, its watcher-hours ÷ hours seen, and the
@@ -87,13 +137,21 @@ export interface Ledger {
 // ALIBI: telling one animal of one's own kind from another, and remembering which struck, which put food
 // in reach and which has been seen at food, is worth having among any others of that kind, whatever comes
 // of it (neighbours known by sight are answered differently from strangers in animals that live alone).
-// It records what was perceived and nothing else; nothing reads it yet (§5.10.9).
-export function createLedger(sim: Sim): Ledger {
+// It records what was perceived and nothing else (§5.10.9); bonds grow from it by `attachmentStrength`, and
+// the separation drive reads them by `separationSensitivity` (§5.12.5, each with its own alibi).
+export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   const { state, config } = sim;
   const agents = state.agents;
   const ticksPerDay = config.time.ticksPerDay;
   const ticksPerHour = ticksPerDay / 24;
   const creditMost = LEDGER.creditMostHours * ticksPerHour;
+  const absentTicks = LEDGER.absentHours * ticksPerHour;
+  const perYear = ticksPerYear(config);
+  const infantClock = clockFactorOf(config);
+  const feels = options.separation !== false;
+  const genomes = agents.hasColumn(GENETICS_COLUMNS.genomeFormed.name);
+  const bodies = agents.hasColumn(BODY_COLUMNS.born.name);
+  const distress = new Float32Array(L);
 
   let ids = agents.id.data;
   let spawned = agents.column<Float64Array>('spawnTick').data;
@@ -107,6 +165,38 @@ export function createLedger(sim: Sim): Ledger {
   let netAt = agents.column<Uint32Array>(C.ledNetAt.name).data;
   let harm = agents.column<Float32Array>(C.ledHarm.name).data;
   let watchH = agents.column<Float32Array>(C.ledWatchH.name).data;
+  let touchH = agents.column<Float32Array>(C.ledTouchH.name).data;
+  let rearH = agents.column<Float32Array>(C.ledRearH.name).data;
+  let bond = agents.column<Float32Array>(C.ledBond.name).data;
+  let sepFelt = agents.column<Float32Array>(SEPARATION_COLUMN.name).data;
+  let seenAct: Uint8Array | null = null;
+  let seenWho: Uint32Array | null = null;
+  let born: Float64Array | null = null;
+  let formed: Uint8Array | null = null;
+  let attachment: Float64Array | null = null;
+  let sensitivity: Float64Array | null = null;
+
+  /** A dial of agent `slot` read as a liability: max(0, value), the neutral 0 without a genome (§5.12.5). */
+  function liability(col: Float64Array | null, slot: number, neutral: number): number {
+    const v = formed !== null && formed[slot] === 1 && col !== null ? col[slot] : neutral;
+    return v > 0 ? v : 0;
+  }
+
+  /** Entry `e`'s person is perceived now: its bond is decayed over the absence since it last was, less `notAbsent` ticks. */
+  function perceivedNow(e: number, tick: number, notAbsent: number): void {
+    const b = bond[e];
+    if (b > 0) {
+      const away = tick - seenAt[e] - notAbsent;
+      if (away > 0) bond[e] = bondAfter(b, away, ticksPerDay);
+    }
+    seenAt[e] = tick;
+  }
+
+  /** Grow entry `e`'s bond by `x` bond-hours at gain `a` (§5.12.3). */
+  function grow(e: number, a: number, x: number): void {
+    if (!(a > 0) || !(x > 0)) return;
+    bond[e] = 1 - (1 - bond[e]) * exp((-a * x) / LEDGER.bondHours);
+  }
 
   function find(slot: number, id: number): number {
     const base = slot * L;
@@ -136,6 +226,9 @@ export function createLedger(sim: Sim): Ledger {
     netAt[e] = 0;
     harm[e] = 0;
     watchH[e] = 0;
+    touchH[e] = 0;
+    rearH[e] = 0;
+    bond[e] = 0;
     return e;
   }
 
@@ -159,6 +252,19 @@ export function createLedger(sim: Sim): Ledger {
       netAt = agents.column<Uint32Array>(C.ledNetAt.name).data;
       harm = agents.column<Float32Array>(C.ledHarm.name).data;
       watchH = agents.column<Float32Array>(C.ledWatchH.name).data;
+      touchH = agents.column<Float32Array>(C.ledTouchH.name).data;
+      rearH = agents.column<Float32Array>(C.ledRearH.name).data;
+      bond = agents.column<Float32Array>(C.ledBond.name).data;
+      sepFelt = agents.column<Float32Array>(SEPARATION_COLUMN.name).data;
+      seenAct = agents.hasColumn(SEEN_COLUMNS.seenAct.name) ? agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data : null;
+      seenWho = agents.hasColumn(SEEN_COLUMNS.seenWho.name) ? agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data : null;
+      born = bodies ? agents.column<Float64Array>(BODY_COLUMNS.born.name).data : null;
+      if (genomes) {
+        const G = GENETICS_COLUMNS;
+        formed = agents.column<Uint8Array>(G.genomeFormed.name).data;
+        attachment = agents.column<Float64Array>(G.attachmentStrength.name).data;
+        sensitivity = agents.column<Float64Array>(G.separationSensitivity.name).data;
+      }
     },
 
     look(slot, look) {
@@ -170,13 +276,24 @@ export function createLedger(sim: Sim): Ledger {
       if (!(since >= 1)) since = 1;
       if (since > creditMost) since = creditMost;
       const hours = since / ticksPerHour;
+      // Its own early childhood, from its own body (§5.12.1); its own touch in its last tick (§5.7.2).
+      const young = born !== null && bodyYears((tick - born[slot]) / perYear, infantClock) < LEDGER.earlyChildhoodYears;
+      const meCue = cue(CueKind.INDIVIDUAL, me);
+      const touching = seenAct !== null && seenWho !== null && seenAct[slot] === Act.TOUCH ? seenWho[slot] : 0;
+      const a = liability(attachment, slot, MIND_DIAL_DEFAULTS.attachmentStrength);
       for (let n = 0; n < look.n; n++) {
         if (look.source[n] !== PerceptSource.AGENT || look.cue[n] >>> 24 !== CueKind.INDIVIDUAL) continue;
         const id = look.ref[n] >>> 0;
         if (id === me) continue;
         const e = entryFor(slot, id);
-        seenAt[e] = tick;
+        perceivedNow(e, tick, since);
         seenH[e] += hours;
+        // Contact, and the younger one's early childhood, as the looker can know them (§5.12.1).
+        const contact = touching === id || (look.doing[n] === Act.TOUCH && look.doingOn[n] === meCue);
+        const rearing = young || (look.looks[n] & Looks.SIZE_SMALL) !== 0;
+        if (contact) touchH[e] += hours;
+        if (rearing) rearH[e] += hours;
+        grow(e, a, hours * (contact ? LEDGER.contactBondHours : 1) * (rearing ? LEDGER.rearingBondFactor : 1));
         if (look.doing[n] === Act.CONSUME) {
           // Hands at consume on anything but water (§5.10.4): water is seen wherever a person is named.
           const on = look.doingOn[n];
@@ -198,13 +315,15 @@ export function createLedger(sim: Sim): Ledger {
       const tick = state.tick;
       if (spawned[giver] !== tick) {
         const e = entryFor(giver, ids[receiver]);
-        seenAt[e] = tick;
+        perceivedNow(e, tick, 0);
         addNet(e, -1, tick);
       }
       if (spawned[receiver] !== tick) {
         const e = entryFor(receiver, ids[giver]);
-        seenAt[e] = tick;
+        perceivedNow(e, tick, 0);
         addNet(e, 1, tick);
+        // A thing put into the hand grows the receiver's bond (§5.12.3).
+        grow(e, liability(attachment, receiver, MIND_DIAL_DEFAULTS.attachmentStrength), LEDGER.giveBondHours);
       }
     },
 
@@ -216,8 +335,51 @@ export function createLedger(sim: Sim): Ledger {
       if (asleep && (bruise === null || bruise[target] / most < INTERRUPT.painRise)) return;
       const share = joules / most;
       const e = entryFor(target, ids[striker]);
-      seenAt[e] = tick;
+      perceivedNow(e, tick, 0);
       harm[e] += share < 1 ? share : 1;
+    },
+
+    bond(slot, entry) {
+      const e = slot * L + entry;
+      return bondAfter(bond[e], state.tick - seenAt[e], ticksPerDay);
+    },
+
+    coReared(slot, entry) {
+      return rearH[slot * L + entry] >= LEDGER.coRearedHours;
+    },
+
+    felt(slot, look) {
+      const tick = state.tick;
+      if (!feels || spawned[slot] === tick) return 0;
+      const sens = liability(sensitivity, slot, MIND_DIAL_DEFAULTS.separationSensitivity);
+      if (!(sens > 0)) {
+        sepFelt[slot] = 0;
+        return 0;
+      }
+      const base = slot * L;
+      // Distress seen on the persons this look names (§5.12.4): only what shows on the surface.
+      distress.fill(0);
+      for (let n = 0; n < look.n; n++) {
+        if (look.source[n] !== PerceptSource.AGENT || look.cue[n] >>> 24 !== CueKind.INDIVIDUAL) continue;
+        const bits = look.looks[n];
+        const d = (bits & (Looks.WOUND | Looks.BURN)) !== 0 ? LEDGER.distressWound : (bits & (Looks.LAME | Looks.ARM)) !== 0 ? LEDGER.distressLame : 0;
+        if (d === 0) continue;
+        const e = find(slot, look.ref[n] >>> 0);
+        if (e >= 0) distress[e - base] = d;
+      }
+      let free = 1;
+      for (let e = base; e < base + L; e++) {
+        if (ledId[e] === 0 || !(bond[e] > 0)) continue;
+        const away = tick - seenAt[e];
+        const b = bondAfter(bond[e], away, ticksPerDay);
+        const absent = away >= absentTicks ? 1 : away / absentTicks;
+        const d = distress[e - base];
+        const u = sens * b * (absent > d ? absent : d);
+        free *= 1 - (u < 1 ? u : 1);
+      }
+      const v = 1 - free;
+      sepFelt[slot] = v;
+      return v;
     },
 
     find(slot, id) {
