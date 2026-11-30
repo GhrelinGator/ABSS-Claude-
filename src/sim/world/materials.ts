@@ -75,8 +75,13 @@ export interface MaterialSpec {
   /** Bulk hardness, roughly on Mohs' scale (talc 1, quartz 7). Decides which of two struck things takes the damage. */
   readonly hardness: number;
   readonly fracture: number;
-  /** Conchoidal: least energy that must reach the piece for a blow to detach a flake, J. */
-  readonly flakeEnergyJ: number;
+  /**
+   * Conchoidal: energy that must reach the piece to detach a flake, J per kg of the flake (T-031, §2.15). A
+   * flake's size is set by where the blow lands; its energy only has to be enough for that size (Dibble &
+   * Pelcin 1995). Flint fitted to drop tests on glass and to knappers' blows (Li & McPherron 2025; Bril, Parry &
+   * Dietrich 2015); quartzite and iron sulfide keep their old ratios to flint [estimates].
+   */
+  readonly flakeJPerKg: number;
   /** Energy per kg of the piece that breaks it apart (shatters, splits, or snaps), J/kg. */
   readonly breakEnergyJPerKg: number;
   /** Granular: kilograms knocked off as crumbs per joule absorbed by a blow too weak to split the piece. */
@@ -111,7 +116,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 2600,
     hardness: 7,
     fracture: Fracture.CONCHOIDAL,
-    flakeEnergyJ: 3,
+    flakeJPerKg: 50,
     breakEnergyJPerKg: 300,
     crumbleKgPerJ: 0,
     freshEdge: 0.95,
@@ -131,7 +136,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 2650,
     hardness: 7,
     fracture: Fracture.CONCHOIDAL,
-    flakeEnergyJ: 10,
+    flakeJPerKg: 167,
     breakEnergyJPerKg: 500,
     crumbleKgPerJ: 0,
     freshEdge: 0.65,
@@ -151,7 +156,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 2700,
     hardness: 6,
     fracture: Fracture.GRANULAR,
-    flakeEnergyJ: 0,
+    flakeJPerKg: 0,
     breakEnergyJPerKg: 400,
     crumbleKgPerJ: 0.00005,
     freshEdge: 0.2,
@@ -171,7 +176,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 2500,
     hardness: 3,
     fracture: Fracture.GRANULAR,
-    flakeEnergyJ: 0,
+    flakeJPerKg: 0,
     breakEnergyJPerKg: 120,
     crumbleKgPerJ: 0.0008,
     freshEdge: 0.15,
@@ -191,7 +196,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 2300,
     hardness: 4.5,
     fracture: Fracture.GRANULAR,
-    flakeEnergyJ: 0,
+    flakeJPerKg: 0,
     breakEnergyJPerKg: 100,
     crumbleKgPerJ: 0.0015,
     freshEdge: 0.1,
@@ -211,7 +216,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 5000,
     hardness: 6.25,
     fracture: Fracture.CONCHOIDAL,
-    flakeEnergyJ: 4,
+    flakeJPerKg: 67,
     breakEnergyJPerKg: 150,
     crumbleKgPerJ: 0,
     freshEdge: 0.4,
@@ -231,7 +236,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 500,
     hardness: 2.5,
     fracture: Fracture.FIBROUS,
-    flakeEnergyJ: 0,
+    flakeJPerKg: 0,
     breakEnergyJPerKg: 15,
     crumbleKgPerJ: 0,
     freshEdge: 0.3,
@@ -252,7 +257,7 @@ export const MATERIALS: readonly MaterialSpec[] = Object.freeze([
     densityKgM3: 1100,
     hardness: 1.5,
     fracture: Fracture.PLIABLE,
-    flakeEnergyJ: 0,
+    flakeJPerKg: 0,
     breakEnergyJPerKg: 0,
     crumbleKgPerJ: 0,
     freshEdge: 0,
@@ -279,7 +284,7 @@ function foodSpec(name: string, id: number): MaterialSpec {
     densityKgM3: 1000,
     hardness: 1,
     fracture: Fracture.PLIABLE,
-    flakeEnergyJ: 0,
+    flakeJPerKg: 0,
     breakEnergyJPerKg: 0,
     crumbleKgPerJ: 0,
     freshEdge: 0,
@@ -353,6 +358,19 @@ export const MATERIAL_CONSTANTS = {
    * pieces reached zero mass).
    */
   leastPieceKg: 0.001,
+  /**
+   * The largest flake a blow can take off a piece, as a share of the mass of the thing that struck it (T-031,
+   * §2.15): a larger hammer makes a larger contact and takes off larger flakes (Li & McPherron 2025) [estimate:
+   * a 600 g hammerstone's flakes up to 60 g].
+   */
+  flakeShareOfStriker: 0.1,
+  /**
+   * Joules of a blow for each spark at full heat, harder stone on iron sulfide (T-031): a stone's blow at
+   * knappers' 4 m/s throws as many sparks as 3.3's blow at 8 m/s did, about two from 0.6 kg, since flint
+   * forcefully struck or rubbed on pyrite gives sparks nearly every time (Stapert & Johansen 1999) [no count
+   * was measured].
+   */
+  sparkJ: 2,
   /** Loose hand-sized stone lying on the surface, kg per hectare, by soil (rock, thin, loam, alluvium, sand). */
   looseStonePerHa: [30000, 8000, 300, 1500, 100],
   /** River beds and gravel bars, and spring heads, kg per hectare. Lakes: none within reach. */
@@ -624,7 +642,7 @@ export function strikeObjects(
   // Sparks: the harder material shaves particles off the other; only iron sulfide's burn.
   const heat = Math.max(sparkHeatOf(a.hardness, b), sparkHeatOf(b.hardness, a));
   let sparks = 0;
-  if (heat > 0) sparks = Math.floor((heat * energyJ) / 8 + nextFloat(s, o));
+  if (heat > 0) sparks = Math.floor((heat * energyJ) / MATERIAL_CONSTANTS.sparkJ + nextFloat(s, o));
 
   // The softer piece takes more of the blow.
   const total = a.hardness + b.hardness;
@@ -633,6 +651,9 @@ export function strikeObjects(
   const specs = [b, a];
   const others = [a, b];
   const absorbed = [share[1], share[0]];
+  // What struck each piece, as the blow began: the other one (T-031).
+  const massNow = store.column<Float32Array>('mass').data;
+  const strikerKg = [massNow[striker], massNow[struck]];
 
   for (let n = 0; n < 2; n++) {
     const slot = slots[n];
@@ -652,10 +673,13 @@ export function strikeObjects(
     if (spec.fracture === Fracture.CONCHOIDAL) {
       if (e >= breakJ) {
         splitInto(sim, slot, [0.5, 0.3, 0.2], spec.freshEdge * 0.7, s, o, pieces);
-      } else if (e >= spec.flakeEnergyJ && nextFloat(s, o) < precision) {
-        let flakeKg = 0.002 * e;
+      } else if (nextFloat(s, o) < precision) {
+        // The blow landed where a flake can come off. Where it landed sets the flake's size, within the
+        // contact the striking thing makes; the blow must carry enough for that size, and more makes it no
+        // larger (Dibble & Pelcin 1995; T-031).
+        let flakeKg = nextFloat(s, o) * MATERIAL_CONSTANTS.flakeShareOfStriker * strikerKg[n];
         if (flakeKg > 0.4 * mass) flakeKg = 0.4 * mass;
-        if (flakeKg >= 0.002) {
+        if (flakeKg >= MATERIAL_CONSTANTS.leastPieceKg && e >= spec.flakeJPerKg * flakeKg) {
           const x = store.column<Float64Array>('x').data[slot];
           const y = store.column<Float64Array>('y').data[slot];
           store.column<Float32Array>('mass').data[slot] = mass - flakeKg;
