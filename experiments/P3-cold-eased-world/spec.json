@@ -1,0 +1,13 @@
+{
+  "name": "P3-cold-eased-world",
+  "description": "A description for 3.7e (DESIGN.md §4.17.4), not a check: the world without founders for 10 compressed years in the default temperatures and in the Hadza's (Lake Eyasi, CRU TS 3.1), on development seeds 7 and 8, sampled every quarter of a compressed year.",
+  "ticks": 69120,
+  "metricsEveryTicks": 1728,
+  "seeds": { "from": 7, "count": 2 },
+  "base": {},
+  "conditions": {
+    "temperate": {},
+    "eyasi": { "climate": { "temperature": { "meanC": 21.2, "seasonalSwingC": 1.7, "dailySwingC": 5.9 } } }
+  },
+  "observers": ["weather", "vegetation", "fauna", "fire"]
+}

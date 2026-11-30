@@ -1572,7 +1572,12 @@ Written in 3.7e (2026-11-30, an [F] milestone run on Opus, unattended) before th
 Phase 3's four checks and the viability check again, as a new preregistration that names the change (`experiments/P3-minds-exit-4/`), on seeds 11–18 in the Hadza setting, with **the same minds in the default climate** (3.7d's world) as the null model for 3.7e. If founders still cannot live a year, Phase 3 exits with its failed checks as known limits (D-066), as Phase 1 exited with fire (D-037).
 
 #### 4.17.4 The world without founders in the setting
-*(Filled in after the description runs, before the preregistration.)*
+`experiments/P3-cold-eased-world/` (a description, not a check; development seeds 7 and 8, the default map, 10 compressed years, sampled each quarter year; `description.txt`), the Hadza's temperatures against the default ones:
+- **The world holds.** Food standing (edible kcal per km²) is within a few percent of the default in every span (about 46–57 million kcal per km²); deer, aurochs, wolves and big cats stay within about 10% of the default's numbers; hares fall further (16–20 per km² in years 6–10 against 21–22).
+- **It is drier and burns more.** Mean soil moisture falls from 0.70–0.84 to 0.39–0.52 after the first two years (0.60–0.72 in them, as the soil settles from its start); grass, tubers and bitter root gain cover and greens lose it (greens 10–13% against 17–18% at year 10); lightning strikes come about twice as often (550–830 a year against 60–480); land burned a year rises from nearly none to 5–12% in years 6–10, with one year at 24% and one at 52%, the open plains' big fire of Phase 1 coming more often (D-037).
+- **Founders live in its first year**, when the soil is still settling and fires are few.
+
+A smoke run of `experiments/P3-minds-exit-4/run.ts` (development seed 7, 20 founders, 3 days): founders in the setting spent about 3,470 kcal a founder-day against 4,790 in the default temperatures, and shivered at 37% of their most on average against 63%: **naked bodies still shiver on the Hadza's nights** (13–16 °C), as the model has them do below about 29 °C (D-041).
 
 #### 4.17.5 What founders do in it
 *(Filled in after the preregistered runs.)*
