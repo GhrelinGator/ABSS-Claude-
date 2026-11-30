@@ -26,7 +26,7 @@ import { WATER_PATHOGEN_LAYER } from '../world/pathogens.ts';
 import { PLANT_SPECIES, foodLayer } from '../world/plants.ts';
 import { TERRAIN_LAYERS, Water } from '../world/terrain.ts';
 import { ClassKind, classKind, classWhat, cuePayload, touchCue } from './cues.ts';
-import { PerceptSource, touchClass } from './perception.ts';
+import { HELD_COLUMN, Motion, PerceptSource, SEEN_COLUMNS, touchClass } from './perception.ts';
 import type { Perception } from './perception.ts';
 
 /** Act kinds (§5.5). 0 is "whatever was done" in an association key (§4.7.5), never an act. */
@@ -140,7 +140,7 @@ export const ACT_COLUMNS = {
   /** The drive channels as the act began (§4.7.2's interrupts; 3.4's learning). */
   actDrives: { name: 'actDrives', dtype: 'f32', category: 'body', width: 8 },
   /** Ids of the objects in the two hands; 0 for an empty hand. */
-  held: { name: 'held', dtype: 'u32', category: 'body', width: 2 },
+  held: { name: HELD_COLUMN, dtype: 'u32', category: 'body', width: 2 },
   /** What the hands held as the act began, as touch cues (§4.16.2); 0 for none. */
   actTouch: { name: 'actTouch', dtype: 'u32', category: 'body', width: 2 },
   /** Metres walked in the agent's last tick: animals notice a body that moves (§2.17). */
@@ -273,6 +273,10 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let held = agents.column<Uint32Array>(C.held.name).data;
   let touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
   let movedTick = f(C.movedTickM.name);
+  let seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
+  let seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
+  let seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
+  let seenWho = agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data;
   let effort = agents.column<Uint8Array>(B.effort.name).data;
   let moved = f(B.movedM.name);
   let moving = f(B.movingS.name);
@@ -399,6 +403,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   // ---- walking
 
   let blocked = false;
+  // Seconds walked and run in the current tick, for what the body is seen doing (§5.7.2).
+  let walkedS = 0;
+  let ranS = 0;
   /**
    * Walk agent `slot` toward (tx, ty) for at most `seconds`, running for the first `runS` of them.
    * Returns the seconds used; sets `blocked` when a lake's shore stopped it.
@@ -441,6 +448,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const rise = elev[cellOf(x1, y1)] - elev[cellOf(x0, y0)];
     ax[slot] = x1;
     ay[slot] = y1;
+    walkedS += used;
+    if (run > 0) ranS += used < run ? used : run;
     moved[slot] += go;
     movedTick[slot] += go;
     moving[slot] += used;
@@ -520,6 +529,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
 
   let workEffort: number = Effort.STILL;
   let workUsed = 0;
+  /** An approach ended the tick by what it approached (§5.7.1). */
+  let byTarget = false;
 
   function finish(slot: number, how: number): void {
     end[slot] = how;
@@ -856,7 +867,34 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
 
   const limits = K.limitHours.map((h) => Math.max(1, Math.round(h * ticksPerHour)));
 
+  /** What the body was seen doing this tick (§5.7.2), from its act `k0` and what the tick's run did. */
+  function markSeen(slot: number, k0: number): void {
+    let m: number;
+    if (ranS > 0) m = Motion.RUNNING;
+    else if (walkedS * 2 >= dt) m = Motion.WALKING;
+    else if (k0 === Act.SLEEP && end[slot] === ActEnd.GOING) m = Motion.ASLEEP;
+    else if (k0 === Act.REST) m = Motion.LYING;
+    else m = Motion.STILL;
+    seenMotion[slot] = m;
+    let a = 0;
+    if (workUsed > 0 && (k0 === Act.CONSUME || k0 === Act.PICK_UP || k0 === Act.DROP || k0 === Act.STRIKE || k0 === Act.MANIPULATE)) a = k0;
+    else if (byTarget) a = Act.APPROACH;
+    seenAct[slot] = a;
+    seenCue[slot] = a === 0 ? 0 : cueOf[slot];
+    seenWho[slot] = a !== 0 && sourceOf[slot] === PerceptSource.AGENT ? refOf[slot] : 0;
+  }
+
   function run(slot: number): void {
+    walkedS = 0;
+    ranS = 0;
+    byTarget = false;
+    workUsed = 0;
+    const k0 = kind[slot];
+    runAct(slot);
+    markSeen(slot, k0);
+  }
+
+  function runAct(slot: number): void {
     const k0 = kind[slot];
     let rest = dt;
     movedTick[slot] = 0;
@@ -946,6 +984,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     }
     if (k0 === Act.APPROACH) {
       // Stay by it, following it if it moves, until the act's hour is out.
+      byTarget = true;
       if (last) finish(slot, ActEnd.DONE);
       load[slot] += heldMass(slot);
       return;
@@ -1028,6 +1067,10 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       held = agents.column<Uint32Array>(C.held.name).data;
       touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
       movedTick = f(C.movedTickM.name);
+      seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
+      seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
+      seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
+      seenWho = agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data;
       effort = agents.column<Uint8Array>(B.effort.name).data;
       moved = f(B.movedM.name);
       moving = f(B.movingS.name);

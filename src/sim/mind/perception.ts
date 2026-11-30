@@ -10,8 +10,12 @@
 import type { Sink, Source } from '../core/codec.ts';
 import { exp } from '../core/dmath.ts';
 import { NeighbourGrid } from '../core/spatial.ts';
+import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState, StatePart } from '../sim.ts';
 import { worldWidthM } from '../config.ts';
+import { HEAT_COLUMNS } from '../body/heat.ts';
+import { INJURY_COLUMNS } from '../body/injury.ts';
+import { BODY_COLUMNS, Sex, fatKgOf } from '../body/metabolism.ts';
 import { ANIMAL_STORE, AnimalMode, CARCASS_LAYER, HARE_LAYER, tallCoverOf } from '../world/animals.ts';
 import { CLIMATE_CONSTANTS, CLIMATE_PARTS, airTemperatureC, dailyMeanTemperatureC } from '../world/climate.ts';
 import { FIRE_LAYERS, FIRE_STORE, FireStage, createFireProbe } from '../world/fire.ts';
@@ -88,6 +92,53 @@ export const PERCEPTION = {
 } as const;
 const P = PERCEPTION;
 
+/** What a body is seen doing with its legs and posture (§5.7.1). 0: nothing seen yet. */
+export const Motion = { NONE: 0, STILL: 1, LYING: 2, ASLEEP: 3, WALKING: 4, RUNNING: 5 } as const;
+
+/** What can be seen of a person's body, as bits (§5.7.1). Neither size bit: larger than 35 kg. */
+export const Looks = {
+  FEMALE: 1,
+  /** Under 10 kg. */
+  SIZE_SMALL: 2,
+  /** 10 to 35 kg. */
+  SIZE_MID: 4,
+  WOUND: 8,
+  BURN: 16,
+  LAME: 32,
+  ARM: 64,
+} as const;
+
+/** Every number of seeing others (§5.7.1) [estimates]. */
+export const OTHERS = {
+  /** Size bands by mass, kg. */
+  smallBelowKg: 10,
+  midBelowKg: 35,
+  /** An open wound this large, cm², or bleeding this fast, mL a minute, shows; and burns over this share of the skin. */
+  woundCm2: 5,
+  bleedMlMin: 1,
+  burnShare: 0.02,
+  /** Mobility, and arm use, below which a limp, or an arm that hangs, shows. */
+  lameBelow: 0.75,
+  armBelow: 0.75,
+} as const;
+
+/** The column of the objects in an agent's two hands (acts.ts keeps it, §4.9.3). */
+export const HELD_COLUMN = 'held';
+
+/**
+ * What a body was seen doing in its last tick (§5.7.2), written as its act runs and read by others'
+ * looks in the next tick's decide phase: body state, not anything learned.
+ */
+export const SEEN_COLUMNS = {
+  seenMotion: { name: 'seenMotion', dtype: 'u8', category: 'body' },
+  /** The act kind its hands worked at, or the approach act's kind when it stood by what it approached; 0 for neither. */
+  seenAct: { name: 'seenAct', dtype: 'u8', category: 'body' },
+  /** The cue of what that act was on, as the act classed it when it began; 0 for none. */
+  seenCue: { name: 'seenCue', dtype: 'u32', category: 'body' },
+  /** The id of the person it was on, if a person; 0 otherwise. */
+  seenWho: { name: 'seenWho', dtype: 'u32', category: 'body' },
+} as const satisfies Record<string, ColumnSpec>;
+
 // ALIBI: every animal that grips something feels what it grips, and what happens when it acts depends on
 // it, whether or not anyone else exists (§4.16).
 /**
@@ -130,6 +181,16 @@ export class Percepts {
   /** What the hands hold, as touch cues (§4.16.1): `touchN` of them. A look clears it; the mind fills it. */
   touchN = 0;
   readonly touch = new Uint32Array(2);
+  /**
+   * What is seen of each named person (§5.7.3), by percept index; zeros for every other percept: its
+   * Motion, the act kind its hands worked at (or approach, when by what it approached) and the cue of
+   * what it was on, the class cues of what its two hands hold, and its Looks bits.
+   */
+  readonly motion = new Uint8Array(Percepts.CAPACITY);
+  readonly doing = new Uint8Array(Percepts.CAPACITY);
+  readonly doingOn = new Uint32Array(Percepts.CAPACITY);
+  readonly holding = new Uint32Array(Percepts.CAPACITY * 2);
+  readonly looks = new Uint8Array(Percepts.CAPACITY);
 
   push(c: number, dist: number, x: number, y: number, ref: number, source: number): void {
     const n = this.n;
@@ -140,6 +201,12 @@ export class Percepts {
     this.y[n] = y;
     this.ref[n] = ref;
     this.source[n] = source;
+    this.motion[n] = 0;
+    this.doing[n] = 0;
+    this.doingOn[n] = 0;
+    this.holding[2 * n] = 0;
+    this.holding[2 * n + 1] = 0;
+    this.looks[n] = 0;
     this.n = n + 1;
   }
 }
@@ -197,6 +264,7 @@ class StillView implements StatePart {
 /** Declare what perception keeps: call from the declaring step of the system that owns minds. */
 export function declarePerception(state: SimState): void {
   state.addPart(new StillView(state.world.widthCells * state.world.heightCells));
+  for (const spec of Object.values(SEEN_COLUMNS)) state.agents.ensureColumn(spec);
 }
 
 export interface Perception {
@@ -518,6 +586,7 @@ export function createPerception(sim: Sim): Perception {
     agentsCount = agents.count;
     const alive = agents.alive.data;
     agentGrid.build(agents.column<Float64Array>('x').data, agents.column<Float64Array>('y').data, agents.highWater, (s) => alive[s] === 1);
+    fetchOthers();
   }
 
   function refreshAnimals(): void {
@@ -638,9 +707,120 @@ export function createPerception(sim: Sim): Perception {
     touchedN = 0;
   }
 
-  // Persons named in a look, nearest first.
+  // Persons named in a look, nearest first, with the range factor each is seen at (light, plants, cover).
   const whoSlot = new Int32Array(P.mostIndividuals + 1);
   const whoD = new Float64Array(P.mostIndividuals + 1);
+  const whoHide = new Float64Array(P.mostIndividuals + 1);
+
+  // ---- what is seen of a person (§5.7)
+  const groupOf = Int8Array.from(PERCEIVED_CLASSES.map((c) => c.group));
+  const figureCue = cue(CueKind.CLASS, CLASS.figure);
+  const col = <T extends Float64Array | Float32Array | Uint8Array | Uint32Array>(name: string): T | null =>
+    agents.hasColumn(name) ? agents.column<T>(name).data : null;
+  // The columns a look reads of others, fetched with the agents' index (they move only when agents are spawned).
+  const none64: Float64Array = new Float64Array(0);
+  let seenMotion: Uint8Array = new Uint8Array(0);
+  let seenAct: Uint8Array = new Uint8Array(0);
+  let seenCue: Uint32Array = new Uint32Array(0);
+  let seenWho: Uint32Array = new Uint32Array(0);
+  let heldCol: Uint32Array | null = null;
+  let sexCol: Uint8Array | null = null;
+  let leanCol = none64;
+  let energyCol = none64;
+  let gutCol = none64;
+  let coreCol: Float64Array | null = null;
+  let woundCol: Float64Array | null = null;
+  let bleedCol = none64;
+  let burnCol = none64;
+  let mobilityCol = none64;
+  let armCol = none64;
+  function fetchOthers(): void {
+    seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
+    seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
+    seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
+    seenWho = agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data;
+    heldCol = col<Uint32Array>(HELD_COLUMN);
+    sexCol = col<Uint8Array>(BODY_COLUMNS.sex.name);
+    if (sexCol !== null) {
+      leanCol = agents.column<Float64Array>(BODY_COLUMNS.leanKg.name).data;
+      energyCol = agents.column<Float64Array>(BODY_COLUMNS.energy.name).data;
+      gutCol = agents.column<Float64Array>(BODY_COLUMNS.gut.name).data;
+    }
+    coreCol = col<Float64Array>(HEAT_COLUMNS.coreC.name);
+    woundCol = col<Float64Array>(INJURY_COLUMNS.woundCm2.name);
+    if (woundCol !== null) {
+      bleedCol = agents.column<Float64Array>(INJURY_COLUMNS.bleedMlMin.name).data;
+      burnCol = agents.column<Float64Array>(INJURY_COLUMNS.burnShare.name).data;
+      mobilityCol = agents.column<Float64Array>(INJURY_COLUMNS.mobility.name).data;
+      armCol = agents.column<Float64Array>(INJURY_COLUMNS.armUse.name).data;
+    }
+  }
+
+  // ALIBI: what another animal is doing, what is in its grip and what shape its body is in are on its surface
+  // for any eye near enough, whether or not anything ever comes of seeing them (§5.7.4).
+  /**
+   * Fill percept `n` (person in slot `s`, `d` metres off, seen at range factor `hide`) with what can be
+   * seen of it (§5.7.1). `me` is the looker's id; the first `who` entries of whoSlot are the persons named.
+   */
+  function seeOther(out: Percepts, n: number, s: number, d: number, hide: number, me: number, who: number): void {
+    const ids = agents.id.data;
+    out.motion[n] = seenMotion[s];
+    const a = seenAct[s];
+    if (a !== 0) {
+      out.doing[n] = a;
+      const target = seenWho[s];
+      if (target !== 0) {
+        // A person acted on: who it is if this look names it, or it is the looker; else a person's shape.
+        let named = target === me;
+        for (let q = 0; q < who && !named; q++) named = ids[whoSlot[q]] === target;
+        out.doingOn[n] = named ? cue(CueKind.INDIVIDUAL, target) : figureCue;
+      } else {
+        const c = seenCue[s];
+        if (c >>> 24 === CueKind.CLASS) {
+          const k = c & 0xffffff;
+          if (k < groupOf.length && d <= R[groupOf[k]] * hide) out.doingOn[n] = c;
+        }
+      }
+    }
+    // What its hands hold, each within its own class's range.
+    const held = heldCol;
+    if (held !== null && (held[2 * s] | held[2 * s + 1]) !== 0 && objects.count > 0) {
+      const holder = objects.column<Uint32Array>('holder').data;
+      const material = objects.column<Uint8Array>('material').data;
+      const edge = objects.column<Float32Array>('edge').data;
+      const length = objects.column<Float32Array>('length').data;
+      for (let h = 0; h < 2; h++) {
+        const oid = held[2 * s + h];
+        if (oid === 0) continue;
+        const o = objects.slotOf(oid);
+        if (o < 0 || holder[o] !== ids[s]) continue;
+        const c = touchClass(material[o], edge[o], length[o]);
+        if (c >= 0 && d <= R[groupOf[c]] * hide) out.holding[2 * n + h] = cue(CueKind.CLASS, c);
+      }
+    }
+    // Its body.
+    let bits = 0;
+    const sex = sexCol;
+    if (sex !== null && sex[s] !== Sex.NONE) {
+      if (sex[s] === Sex.FEMALE) bits |= Looks.FEMALE;
+      const lean = leanCol[s];
+      const fat = fatKgOf(energyCol[s], gutCol[s], lean);
+      const kg = lean + (fat > 0 ? fat : 0);
+      if (kg < OTHERS.smallBelowKg) bits |= Looks.SIZE_SMALL;
+      else if (kg < OTHERS.midBelowKg) bits |= Looks.SIZE_MID;
+    }
+    const core = coreCol;
+    const wound = woundCol;
+    if (wound !== null && core !== null && core[s] !== 0) {
+      if (d <= R[SightGroup.GROUND] * hide) {
+        if (wound[s] >= OTHERS.woundCm2 || bleedCol[s] >= OTHERS.bleedMlMin) bits |= Looks.WOUND;
+        if (burnCol[s] >= OTHERS.burnShare) bits |= Looks.BURN;
+      }
+      if (mobilityCol[s] < OTHERS.lameBelow) bits |= Looks.LAME;
+      if (armCol[s] < OTHERS.armBelow) bits |= Looks.ARM;
+    }
+    out.looks[n] = bits;
+  }
 
   /** Concealment of a target in cell k: tall plants hide what is in them (§4.8). */
   const concealment = (k: number) => {
@@ -834,10 +1014,12 @@ export function createPerception(sim: Sim): Perception {
           while (at > 0 && (whoD[at - 1] > d || (whoD[at - 1] === d && agents.id.data[whoSlot[at - 1]] > id))) {
             whoD[at] = whoD[at - 1];
             whoSlot[at] = whoSlot[at - 1];
+            whoHide[at] = whoHide[at - 1];
             at--;
           }
           whoD[at] = d;
           whoSlot[at] = s;
+          whoHide[at] = hide;
           if (who < P.mostIndividuals) who++;
         } else if (d < figureD || (d === figureD && agents.id.data[s] < agents.id.data[figureSlot])) {
           figureD = d;
@@ -847,10 +1029,12 @@ export function createPerception(sim: Sim): Perception {
     }
     if (figureSlot >= 0) offer(CLASS.figure, figureD, agentGrid.x[figureSlot], agentGrid.y[figureSlot], agents.id.data[figureSlot], PerceptSource.AGENT);
     flush(out);
+    const me = agents.id.data[slot];
     for (let n = 0; n < who; n++) {
       const s = whoSlot[n];
       const id = agents.id.data[s];
       out.push(cue(CueKind.INDIVIDUAL, id), whoD[n], agentGrid.x[s], agentGrid.y[s], id, PerceptSource.AGENT);
+      seeOther(out, out.n - 1, s, whoD[n], whoHide[n], me, who);
     }
     return out.n;
   }

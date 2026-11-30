@@ -1047,7 +1047,7 @@ Distances to a cell are to its nearest point, so the agent's own cell is always 
 
 **Cost, measured** (`bench/perception.ts`, 2026-11-20, cloud sandbox, Xeon 2.3 GHz; 500 bodies in groups of 25 on the full map, awake 16 hours, a look at 0.25 per awake agent-tick, so 0.167 per agent-tick): a look costs about 1.6 µs with every cache warm (0.9 for an agent alone), and on average **3.6 µs standing still, 4.7 µs walking at 0.55 km/h** (about 9 km a day, between Hadza women's and men's daily distances) **and 5.5 µs at 2 km/h**: **0.59, 0.78 and 0.91 µs per agent per tick**, against the 0.5 §4.7.12 set aside. The rest goes to rebuilding the still view every hour, lines of sight from new cells, the once-a-tick indexes (1,500 animal groups take about 30 µs) and memory traffic. It fits because the same work made exposure cheaper: body systems went from about 1.05 to 0.70 µs per agent-tick (`bench/budget.ts`, same machine, 4 days, before and after), so about 4.5 µs per agent-tick is left for perception and minds after the kernel, and about 3.7 after perception, against the 1–1.2 the prototype mind needs at 0.25 decisions per awake agent-tick. A look returns about 22 percepts, 9 of them persons by id in a group of 25. Memory: about 20 MB on the full map (lines of sight 17, still view 3).
 
-**Not in this version:** what others are doing and carrying (§4.1, §5.1: Phase 4); sound and smell (a predator heard in the dark would be a new faculty, for the owner); vultures (they are a count, not at places); haze, rain and fog; the eye's height on a hill beyond the line-of-sight test; stillness of persons (3.3's acts know who is resting).
+**Not in this version:** what others are doing and carrying (§4.1, §5.1: Phase 4) *(built in 4.1: §5.7)*; sound and smell (a predator heard in the dark would be a new faculty, for the owner); vultures (they are a count, not at places); haze, rain and fog; the eye's height on a hill beyond the line-of-sight test; stillness of persons (3.3's acts know who is resting).
 
 ### 4.9 Drives, acts and choice (Phase 3.3) [provisional]
 
@@ -1594,7 +1594,7 @@ A smoke run of `experiments/P3-minds-exit-4/run.ts` (development seed 7, 20 foun
 ## 5. Interaction primitives
 
 ### 5.1 Perceiving others
-Agents perceive others' positions, actions, targets, visible condition (injured, carrying something, an infant), and what they're eating.
+Agents perceive others' positions, actions, targets, visible condition (injured, carrying something, an infant), and what they're eating. *Built in 4.1: §5.7.*
 
 ### 5.2 Familiarity and co-rearing
 Agents present together during the younger one's early childhood get a **co-reared** mark in each other's ledgers. That's the *only* kin cue agents have. They can't read the genealogy.
@@ -1635,6 +1635,41 @@ No `trade`, `marry`, `pray`, `teach`, `lead`, `punish`, `propose`, or `worship`.
   - `attendedModelBias`: copy those whom others are watching (a cheap proxy when success is hard to see)
   - `conformityBias`: weight behaviors many others do
 - Alibi: learning edibility by trial and error can kill you. Cheap heuristics for picking whom to copy pay off even in a world without society. All three dials start centered on neutral.
+
+### 5.7 Perceiving others as built (Phase 4.1) [provisional]
+
+Written in 4.1 (2026-11-30, an [O] milestone, unattended) before the code. It makes §4.1's "agents perceive what others are doing (action and target) when in range" and §5.1 concrete. Code: `src/sim/mind/perception.ts` (what a look reports about each person it names) and `src/sim/mind/acts.ts` (what a body was seen doing in its last tick). **No mind reads any of it yet:** choice and learning take the same cues as in 3.7e, so a run's behaviour is unchanged (§5.7.6). What minds do with it is for 4.2–4.4, each written here first; anything between agents that §5 does not already list goes to the owner.
+
+#### 5.7.1 What can be seen of a person
+Only what is on the surface of a body and in its hands, and only of a person the look names: within the range for telling who (§4.8: 150 m in full light on open ground, shortened by light, the plants around the eye, tall cover around the person and the lie of the land). Nothing is reported of a shape too far to tell who. No drive, intention, memory, genealogy or anything inside a body (§4.1). The closed list:
+1. **Motion** (`Motion`): standing (or sitting), lying, asleep, walking, running. *Running* if the body ran at all in its last tick (a run is conspicuous); *walking* if it walked for at least half the tick; otherwise its posture: *asleep* while a sleep goes on, *lying* while resting, *standing* otherwise.
+2. **What its hands worked at** (`doing`, `doingOn`): the act kind (consume, pick up, drop, strike, manipulate) when its hands worked at something in its last tick, with what they worked at; or *by* (the approach act's kind) when at the tick's end it stood by, or kept up with, the thing it had approached. Where a walking body is going, and what an avoiding one keeps away from, are not seen: intentions are not on the surface, arrivals are.
+   - The thing is seen only where the looker could see **that class at that distance**: its §4.8 range × the range factor of the person's own look-up (light and plants at the eye, tall cover where the person stands). A herb is a ground thing (60 m in full light), so someone digging tubers 100 m off is seen consuming something, not what; a carcass (150 m) or a deer (600 m) is seen whenever the person is.
+   - A person acted on is seen as who it is only if the look names that person, or is that person (an agent's own individual cue is how it is told "at me"); otherwise as the class "a person too far away to tell who".
+   - The thing is reported as the act classed it when it began [simplification: a bush eaten bare since keeps the look it had then].
+3. **What it holds** (`holding`, two hands): each held thing's class as sight would class it lying (§4.16.1), each only within its own class's range at that distance (a stone or a small stick 60 m, long wood 150 m) [the same rule as 2].
+4. **Its body** (`looks`, bits) [estimates]:
+   - *female* or male (a naked body's sex is on its surface);
+   - *size* by mass (lean and fat): under 10 kg, 10 to 35 kg, or larger. Under 10 kg is about the first year and a half of §3.12's frame curve, an infant that is carried and cannot walk far; 35 kg is about 14 years;
+   - an **open wound** (at least 5 cm² open, or bleeding at least 1 mL a minute) and **burns** (at least 2% of the skin; a palm is about 1%), seen within the ground range (60 m in full light), as details like a stone on the ground;
+   - **lame** (mobility below 0.75: a limp from a broken leg, a strain, fever or shock) and **an arm that hangs** (arm use below 0.75), seen whenever the person is named. A body the body systems have not yet seen (spawned this tick) is neither.
+
+#### 5.7.2 When
+A look in the decide phase reads the tick-start state (§1.6). What a body is seen doing is what it did in its **last tick**, written as its act runs in the act phase into four body columns (`seenMotion`, `seenAct`, `seenCue`, `seenWho`; category `body`, so saved and hashed, never learned). So no agent sees another's new choice of this tick, whatever order agents decide in, and an agent that chose to eat but is still walking to the food is seen walking. Wounds, size and lameness are read from the body as it stands at the look, which in the decide phase is the tick's start (body systems run after the mind). A newborn, or a body whose mind has not yet acted, is seen standing and doing nothing.
+
+#### 5.7.3 What a look returns
+For each named person, beside its individual cue, distance and position (§4.8): `motion`, `doing` (an act kind or 0), `doingOn` (a cue or 0), `holding` (two cues, 0 for an empty hand or one too far to make out) and `looks` (bits). Other percepts carry zeros.
+
+#### 5.7.4 Alibi
+Seeing what another animal does and what shape its body is in needs no society: a predator's crouch, a limp, a head down at food or a body asleep are there for any eye, of whatever kind, and an animal alone in the world sees them in the animals around it. Everything reported is a fact of the surface at a distance the eye allows (the ranges are §4.8's, set in 3.2 before anyone could be seen doing anything).
+
+#### 5.7.5 Not in this version
+What a shape too far to tell who is doing; where a walking person is going, and what an avoiding one keeps away from; a pregnancy that shows, thinness, shivering, sweating, vomiting and the marks of age; sounds; a person carried by another (carrying persons is 4.3's); and who is looking at whom (attending is 4.3's, and §5.6's `attendedModelBias` needs it). Each is added by the milestone that needs it, written here first.
+
+#### 5.7.6 Checked
+- **Tests** (`tests/unit/perceiving-others.test.ts`): each act writes what it is seen doing (digging where it stands, walking on a heading or toward food 800 m off, running from a person, lying, asleep, by a person it approached), and beginning a new act changes none of it; a look names a herb worked at 40 m off but not 100 m off, a deer struck 120 m off, a person approached only when the look names it (or it is the looker), a shape otherwise; a stone and a pole held 40 m off, only the pole at 100 m; a woman's sex, a 0.5-year-old's and a 10-year-old's size, wounds and burns at 40 m but not 100 m, a limp and a hanging arm at 100 m; and over two days of 20 founders choosing and acting, every body's seen columns agree with the act that ran that tick.
+- **Behaviour unchanged.** 60 founders (seed 11, a 1.5 km disc, the Hadza's temperatures, D-068) give the same act tallies, deaths and positions before and after, to the last digit, at 12 days and at 30 (23 deaths). The state hash changes only because four columns were added.
+- **Cost** (cloud sandbox, 2 cores, noisy): warm looks with 16 persons named cost 2.59 µs before and 3.40 after, best of four runs each, alternated: about **50 ns a person named**, mostly reading another body's columns from memory. `bench/perception.ts` could not resolve it on this machine (4.9–9.9 µs a look in either version from run to run). At its 9.3 persons named a look and 0.167 looks per agent-tick, that is about 0.45 µs a look and **0.08 µs per agent-tick**, under 1% of the whole pipeline's (about 13 µs per agent-tick since 3.4, Q13). Working out each body's looks once a tick instead would cost about as much at this rate of looking, so it was not done.
 
 ---
 

@@ -91,7 +91,7 @@ Nothing interesting happens in this phase. It builds the rails that keep everyth
 
 ## Phase 4: Interaction (~2–3k lines, 3–6 sessions)
 
-- **4.1 [O]** Perceiving others' actions, targets, and condition.
+- **4.1 [O]** Perceiving others' actions, targets, and condition. *Done 2026-11-30: `DESIGN.md` §5.7, D-069. A look reports what each person it names was seen doing in its last tick (motion, what its hands worked at and on what, or what it stood by), what it holds, its sex and size, and visible wounds, burns, a limp or a hanging arm, each within §4.8's ranges. No mind reads it yet; behaviour is unchanged.*
 - **4.2 [O]** Co-rearing marks, attachment, separation drive, per-individual ledger.
 - **4.3 [O]** Primitives: give, take (with resistance contest), strike agents, approach/avoid, touch, follow, attend, mate.
 - **4.4 [O]** Observational learning and the three copying biases.
