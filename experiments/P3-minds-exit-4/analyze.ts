@@ -40,7 +40,7 @@ type Run = {
   sticks?: { heldShare1: number; heldShare2: number; dugKgAt5_20_end: number[]; stickKgAt5_20_end: number[] };
 };
 
-const dir = process.argv[2] ?? 'experiments/P3-minds-exit-3/results';
+const dir = process.argv[2] ?? 'experiments/P3-minds-exit-4/results';
 const runs: Run[] = readdirSync(dir)
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as Run);
