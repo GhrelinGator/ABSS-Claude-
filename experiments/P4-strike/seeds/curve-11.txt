@@ -1,0 +1,51 @@
+$ node experiments/P4-strike/swung.ts 100 20 11
+things swung: 100 founders, 20 days, seed 11, the Hadza's temperatures (10 s)
+alive at day 20: 92 of 100
+deaths by cause: dehydration 4, animal 4
+per blow (10th / 25th / median / 75th / 90th percentile):
+  at person: 515 blows
+    kg:        0.00 / 0.08 / 0.40 / 0.88 / 1.90 (max 7.80, n 515)
+    J a blow:  0.1 / 2.3 / 9.5 / 29.1 / 50.5 (max 153.1, n 515)
+    material:  wood 145, quartzite 130, #14 65, granite 55, sandstone 50, #15 30, #10 20, #11 5, limestone 5, #16 5, #17 5
+    of 2 kg or more: 45 blows (quartzite 5, wood 25, granite 5, sandstone 10); length m 0.16 / 0.16 / 1.58 / 1.72 / 1.72 (max 1.72, n 45); J 57.7 / 63.3 / 64.8 / 64.8 / 72.2 (max 72.2, n 45)
+  at animal: 31 blows
+    kg:        0.01 / 0.16 / 0.71 / 1.09 / 1.35 (max 5.29, n 31)
+    J a blow:  0.3 / 3.8 / 18.5 / 29.3 / 43.0 (max 120.3, n 31)
+    material:  quartzite 12, wood 6, sandstone 3, #14 3, granite 2, #11 2, flint 1, #17 1, #12 1
+    of 2 kg or more: 3 blows (quartzite 1, wood 2); length m 0.15 / 0.15 / 2.25 / 2.39 / 2.39 (max 2.39, n 3); J 49.7 / 49.7 / 51.5 / 120.3 / 120.3 (max 120.3, n 3)
+  at thing: 4455 blows
+    kg:        0.00 / 0.01 / 0.38 / 0.93 / 0.99 (max 8.40, n 4455)
+    J a blow:  0.0 / 0.4 / 10.2 / 19.9 / 25.3 (max 69.2, n 4455)
+    material:  quartzite 1630, wood 1395, sandstone 350, #11 320, granite 195, #10 195, #14 105, limestone 85, flint 65, #15 60, #12 50, #16 5
+    of 2 kg or more: 110 blows (quartzite 10, wood 80, limestone 5, sandstone 10, flint 5); length m 0.16 / 0.16 / 1.80 / 1.80 / 2.24 (max 2.39, n 110); J 51.5 / 60.6 / 67.0 / 67.0 / 67.0 (max 69.2, n 110)
+  at in hand: 36614 blows
+    kg:        0.00 / 0.02 / 0.23 / 0.50 / 1.26 (max 15.12, n 36614)
+    J a blow:  0.0 / 0.4 / 6.1 / 12.1 / 32.2 (max 271.0, n 36614)
+    material:  wood 9600, quartzite 7550, sandstone 4096, #14 3500, #11 3500, limestone 2368, #10 1700, granite 1450, #15 1150, flint 550, #12 500, #16 400, #17 250
+    of 2 kg or more: 1950 blows (wood 1700, granite 100, quartzite 150); length m 0.16 / 1.80 / 1.80 / 3.05 / 3.51 (max 3.84, n 1950); J 61.0 / 144.2 / 144.4 / 228.9 / 266.8 (max 271.0, n 1950)
+
+$ node experiments/P4-blows/blows.ts 100 20 11
+blows on persons: 100 founders, 20 days, seed 11, the Hadza's temperatures (9 s)
+alive at day 20: 92 of 100
+deaths by cause: dehydration 4, animal 4
+bodies struck: 43; ticks with blows landed on a body: 94 (83 by one striker); of them asleep or lying: 20
+dead of blows: 0; struck within 6 h of another death: 0
+
+a blow landed (ticks with one striker; 10th / 25th / median / 75th / 90th percentile):
+  thing swung, kg:            0.00 / 0.06 / 0.39 / 0.88 / 1.90 (max 7.08, n 162)
+  its edge (0–1):             0.00 / 0.00 / 0.02 / 0.05 / 0.25 (max 0.32, n 162)
+  swing energy J (no edge):   0.0 / 2.1 / 9.5 / 30.2 / 50.5 (max 153.1, n 162)
+  effective energy E, J:      0.1 / 2.1 / 9.5 / 34.7 / 58.1 (max 176.0, n 162)
+  blood put out, mL:          0 / 0 / 0 / 47 / 131 (max 534, n 162)
+  share edged (edge ≥ 0.5):   0.0%; E from edged things: 0.0%
+
+each body dead of blows: E landed in all (J), blood the blows put out (mL) against the fatal loss, ticks struck, blows (one striker), strikers, share of E landed asleep or lying, share from edged things, hours from first blow to death
+
+struck and not dead of blows (43): E landed in all, J 4 / 13 / 36 / 127 / 189 (max 490, n 43)
+  most circulating volume missing ÷ fatal: 0.02 / 0.04 / 0.18 / 0.33 / 0.86 (max 0.98, n 20)
+  ticks struck: 1 / 1 / 2 / 3 / 4 (max 6, n 43)
+dead of blows (0): E landed in all, J – / – / – / – / – (max –, n 0); ticks struck – / – / – / – / – (max –, n 0)
+
+things swung at the bodies dead of blows, per tick struck (kg swung, E a blow, blows, E landed, still):
+E landed with things of 2 kg or more: 27.7% of all E; blows with them 13 of 162
+dead of blows, their heaviest tick struck: with wood 0, with other things 0, striker not named 0

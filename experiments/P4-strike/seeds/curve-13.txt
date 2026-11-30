@@ -1,0 +1,53 @@
+$ node experiments/P4-strike/swung.ts 100 20 13
+things swung: 100 founders, 20 days, seed 13, the Hadza's temperatures (9 s)
+alive at day 20: 87 of 100
+deaths by cause: dehydration 6, animal 6, blows 1
+per blow (10th / 25th / median / 75th / 90th percentile):
+  at person: 650 blows
+    kg:        0.07 / 0.22 / 0.23 / 0.40 / 1.30 (max 6.00, n 650)
+    J a blow:  1.8 / 5.2 / 5.7 / 10.8 / 45.2 (max 121.4, n 650)
+    material:  quartzite 220, wood 100, sandstone 75, flint 65, limestone 40, #14 40, #11 40, granite 30, #15 20, #10 20
+    of 2 kg or more: 35 blows (quartzite 10, wood 20, sandstone 5); length m 0.15 / 0.15 / 2.40 / 2.42 / 2.78 (max 2.78, n 35); J 0.5 / 47.9 / 66.4 / 98.9 / 110.2 (max 110.2, n 35)
+  at animal: 50 blows
+    kg:        0.02 / 0.19 / 0.33 / 1.58 / 2.23 (max 2.23, n 50)
+    J a blow:  0.4 / 4.6 / 8.8 / 35.9 / 63.4 (max 184.1, n 50)
+    material:  quartzite 18, flint 9, #14 6, #10 5, wood 3, granite 2, #15 2, #17 2, limestone 1, #11 1, sandstone 1
+    of 2 kg or more: 6 blows (flint 6); length m 0.15 / 0.15 / 0.15 / 0.15 / 0.15 (max 0.15, n 6); J 63.4 / 63.4 / 63.4 / 63.4 / 63.4 (max 63.4, n 6)
+  at thing: 5340 blows
+    kg:        0.00 / 0.07 / 0.31 / 0.70 / 6.24 (max 9.63, n 5340)
+    J a blow:  0.0 / 1.5 / 7.5 / 16.0 / 90.2 (max 102.0, n 5340)
+    material:  wood 1925, flint 1020, quartzite 985, #14 510, sandstone 475, #15 145, limestone 90, #12 60, #10 45, #17 40, #11 40, granite 5
+    of 2 kg or more: 885 blows (quartzite 15, flint 10, limestone 20, wood 830, sandstone 10); length m 1.70 / 1.70 / 1.70 / 1.70 / 1.71 (max 3.71, n 885); J 52.5 / 89.9 / 90.3 / 90.8 / 90.9 (max 102.0, n 885)
+  at in hand: 28900 blows
+    kg:        0.01 / 0.06 / 0.17 / 0.35 / 0.97 (max 14.54, n 28900)
+    J a blow:  0.3 / 1.4 / 4.6 / 9.1 / 23.9 (max 266.2, n 28900)
+    material:  #14 6850, quartzite 3750, limestone 3250, sandstone 3200, wood 3050, #10 2550, #11 1900, flint 1850, #15 850, #12 850, granite 350, #17 300, #16 150
+    of 2 kg or more: 1350 blows (wood 1250, quartzite 50, limestone 50); length m 1.51 / 1.68 / 2.34 / 2.42 / 3.34 (max 3.53, n 1350); J 54.4 / 110.9 / 216.7 / 228.7 / 252.3 (max 266.2, n 1350)
+
+$ node experiments/P4-blows/blows.ts 100 20 13
+blows on persons: 100 founders, 20 days, seed 13, the Hadza's temperatures (10 s)
+alive at day 20: 87 of 100
+deaths by cause: dehydration 6, animal 6, blows 1
+bodies struck: 52; ticks with blows landed on a body: 110 (102 by one striker); of them asleep or lying: 22
+dead of blows: 1; struck within 6 h of another death: 0
+
+a blow landed (ticks with one striker; 10th / 25th / median / 75th / 90th percentile):
+  thing swung, kg:            0.06 / 0.17 / 0.23 / 0.40 / 1.29 (max 6.00, n 189)
+  its edge (0–1):             0.00 / 0.00 / 0.00 / 0.05 / 0.10 (max 0.47, n 189)
+  swing energy J (no edge):   1.8 / 4.2 / 5.7 / 10.5 / 45.2 (max 98.9, n 189)
+  effective energy E, J:      1.8 / 5.1 / 6.2 / 11.4 / 52.7 (max 98.9, n 189)
+  blood put out, mL:          0 / 0 / 0 / 0 / 109 (max 300, n 189)
+  share edged (edge ≥ 0.5):   0.0%; E from edged things: 0.0%
+
+each body dead of blows: E landed in all (J), blood the blows put out (mL) against the fatal loss, ticks struck, blows (one striker), strikers, share of E landed asleep or lying, share from edged things, hours from first blow to death
+  #60: 619 J, 2151 of 1476 mL, 2 ticks, 4 blows, 2 strikers, still 100%, edged 0%, 194.8 h
+
+struck and not dead of blows (51): E landed in all, J 1 / 9 / 28 / 70 / 155 (max 369, n 51)
+  most circulating volume missing ÷ fatal: 0.03 / 0.11 / 0.24 / 0.38 / 0.40 (max 0.46, n 16)
+  ticks struck: 1 / 1 / 1 / 2 / 3 (max 25, n 51)
+dead of blows (1): E landed in all, J 619 / 619 / 619 / 619 / 619 (max 619, n 1); ticks struck 2 / 2 / 2 / 2 / 2 (max 2, n 1)
+
+things swung at the bodies dead of blows, per tick struck (kg swung, E a blow, blows, E landed, still):
+  #60: 0.3 kg 7 J ×4.0 = 30 s; – kg – J ×? = 589 s
+E landed with things of 2 kg or more: 19.9% of all E; blows with them 10 of 189
+dead of blows, their heaviest tick struck: with wood 0, with other things 0, striker not named 1

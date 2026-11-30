@@ -1093,6 +1093,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     }
     const o = objects.slotOf(heldScratch[0]);
     const joules = blowJ(slot, o, false);
+    if (!(joules > 0)) {
+      // Too heavy to swing by its end (T-030): nothing is swung, nothing lands.
+      workUsed = 0;
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);
     if (blows > left) blows = left;
@@ -1125,6 +1131,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const striker = objects.slotOf(heldScratch[0]);
+    if (!(blowJ(slot, striker, false) > 0)) {
+      // Too heavy to swing by its end (T-030): nothing is swung, nothing lands.
+      workUsed = 0;
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);
     if (blows > left) blows = left;
@@ -1278,6 +1290,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     }
     const o = objects.slotOf(heldScratch[0]);
     const joules = blowJ(slot, o, false);
+    if (!(joules > 0)) {
+      // Too heavy to swing by its end (T-030): nothing is swung, nothing lands.
+      workUsed = 0;
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
     const edge = objF32('edge')[o];
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);

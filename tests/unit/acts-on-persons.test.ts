@@ -420,3 +420,42 @@ test('in a running world, every object held is in exactly one hand of a living h
   const begun = (k: number) => tally[ActTally.BEGUN + k];
   assert.ok(begun(Act.TOUCH) + begun(Act.FOLLOW) + begun(Act.ATTEND) > 0, 'acts on persons chosen');
 });
+
+test('the strike curve in the act (T-030): a stick lands each blow harder than a stone of its mass; a pole too heavy to hold up by its end is not swung', () => {
+  const { sim, x, y } = patch(35);
+  const b = spawnWithBody(sim, x, y);
+  const c = spawnWithBody(sim, x + 1, y);
+  stepSim(sim, 1);
+  const { acts, tally } = handOn(sim);
+  sleepNow(sim, c, true);
+  const held = u32(sim, ACT_COLUMNS.held.name);
+  const bruise = () => f64(sim, INJURY_COLUMNS.bruiseJ.name)[c];
+  /** Bruise a landed blow leaves (all of E goes into the bruise, §5.8.4), from up to 20 acts. */
+  const perBlow = (): number => {
+    for (let i = 0; i < 20; i++) {
+      const b0 = bruise();
+      const n0 = tally[ActTally.BLOWS_ON_PERSONS];
+      act(sim, acts, b, Act.STRIKE, c);
+      sleepNow(sim, c, true);
+      const n = tally[ActTally.BLOWS_ON_PERSONS] - n0;
+      if (n > 0) return (bruise() - b0) / n;
+    }
+    return NaN;
+  };
+  const objects = sim.state.store(OBJECT_STORE);
+  held[b * 2] = held[b * 2 + 1] = 0;
+  const stone = spawnObject(sim, Material.GRANITE, x, y, 0.35, 0.08, 0);
+  objects.column<Uint32Array>('holder').data[stone] = idOf(sim, b);
+  held[b * 2] = objects.id.data[stone];
+  const byStone = perBlow();
+  held[b * 2] = 0;
+  objects.column<Uint32Array>('holder').data[stone] = 0;
+  holdIn(sim, b, 0, 0.35, 1, 0);
+  const byStick = perBlow();
+  assert.ok(byStone > 0 && byStick >= 3 * byStone, `a landed blow: stone ${byStone} J, stick ${byStick} J`);
+  held[b * 2] = 0;
+  holdIn(sim, b, 0, 10, 3, 0);
+  const before = [tally[ActTally.BLOWS_ON_PERSONS], bruise()];
+  for (let i = 0; i < 5; i++) assert.equal(act(sim, acts, b, Act.STRIKE, c), ActEnd.FAILED, 'a 3 m pole of 10 kg is not swung');
+  assert.deepEqual([tally[ActTally.BLOWS_ON_PERSONS], bruise()], before);
+});

@@ -1,0 +1,73 @@
+$ node experiments/P4-strike/swung.ts 100 20 18
+things swung: 100 founders, 20 days, seed 18, the Hadza's temperatures (9 s)
+alive at day 20: 81 of 100
+deaths by cause: dehydration 6, animal 2, blows 11
+per blow (10th / 25th / median / 75th / 90th percentile):
+  at person: 975 blows
+    kg:        0.01 / 0.02 / 0.28 / 0.62 / 5.45 (max 13.90, n 975)
+    J a blow:  0.4 / 0.4 / 7.6 / 15.4 / 154.1 (max 229.7, n 975)
+    material:  wood 340, flint 275, limestone 90, #11 80, quartzite 60, sandstone 40, #15 35, #14 25, #10 25, #12 5
+    of 2 kg or more: 180 blows (wood 165, limestone 5, sandstone 10); length m 1.93 / 1.96 / 2.59 / 3.80 / 3.91 (max 3.98, n 180); J 98.1 / 128.6 / 154.1 / 227.2 / 227.8 (max 229.7, n 180)
+  at animal: 98 blows
+    kg:        0.12 / 0.22 / 0.57 / 3.41 / 11.57 (max 13.85, n 98)
+    J a blow:  3.3 / 5.4 / 13.4 / 97.9 / 226.9 (max 228.4, n 98)
+    material:  wood 54, quartzite 18, #14 6, sandstone 6, limestone 5, #11 4, granite 2, #15 1, flint 1, #12 1
+    of 2 kg or more: 29 blows (wood 27, granite 2); length m 1.93 / 1.96 / 3.80 / 3.80 / 3.80 (max 3.91, n 29); J 97.9 / 97.9 / 226.9 / 226.9 / 226.9 (max 228.4, n 29)
+  at thing: 7775 blows
+    kg:        0.00 / 0.04 / 0.31 / 0.43 / 1.25 (max 16.18, n 7775)
+    J a blow:  0.0 / 0.9 / 7.8 / 11.2 / 31.8 (max 267.1, n 7775)
+    material:  #11 1890, wood 1520, flint 1090, limestone 920, quartzite 885, sandstone 550, #14 480, #12 200, #15 115, #10 115, granite 5, #16 5
+    of 2 kg or more: 595 blows (wood 540, granite 5, quartzite 35, flint 15); length m 1.56 / 2.55 / 3.80 / 3.80 / 3.91 (max 3.98, n 595); J 79.3 / 122.9 / 223.4 / 227.0 / 227.8 (max 267.1, n 595)
+  at in hand: 83769 blows
+    kg:        0.03 / 0.05 / 0.23 / 0.42 / 0.82 (max 17.45, n 83769)
+    J a blow:  0.7 / 1.2 / 5.5 / 10.8 / 19.3 (max 273.6, n 83769)
+    material:  quartzite 27500, flint 18950, limestone 6959, wood 6950, #14 6000, #11 5750, sandstone 5560, #10 2500, #15 2300, #17 950, #12 150, granite 100, #16 100
+    of 2 kg or more: 2350 blows (wood 1700, granite 50, quartzite 550, flint 50); length m 0.16 / 0.16 / 2.25 / 2.99 / 3.16 (max 3.91, n 2350); J 49.2 / 61.6 / 135.0 / 230.3 / 251.7 (max 273.6, n 2350)
+
+$ node experiments/P4-blows/blows.ts 100 20 18
+blows on persons: 100 founders, 20 days, seed 18, the Hadza's temperatures (10 s)
+alive at day 20: 81 of 100
+deaths by cause: dehydration 6, animal 2, blows 11
+bodies struck: 55; ticks with blows landed on a body: 188 (166 by one striker); of them asleep or lying: 44
+dead of blows: 11; struck within 6 h of another death: 0
+
+a blow landed (ticks with one striker; 10th / 25th / median / 75th / 90th percentile):
+  thing swung, kg:            0.01 / 0.02 / 0.28 / 0.52 / 4.50 (max 13.90, n 299)
+  its edge (0–1):             0.00 / 0.00 / 0.00 / 0.02 / 0.05 (max 0.47, n 299)
+  swing energy J (no edge):   0.4 / 0.4 / 7.6 / 12.7 / 129.8 (max 229.7, n 299)
+  effective energy E, J:      0.4 / 0.4 / 7.6 / 15.0 / 129.8 (max 264.2, n 299)
+  blood put out, mL:          0 / 0 / 0 / 0 / 402 (max 908, n 299)
+  share edged (edge ≥ 0.5):   0.0%; E from edged things: 0.0%
+
+each body dead of blows: E landed in all (J), blood the blows put out (mL) against the fatal loss, ticks struck, blows (one striker), strikers, share of E landed asleep or lying, share from edged things, hours from first blow to death
+  #38: 963 J, 2990 of 1142 mL, 5 ticks, 5 blows, 4 strikers, still 0%, edged 0%, 145.3 h
+  #9: 810 J, 2243 of 1138 mL, 4 ticks, 7 blows, 2 strikers, still 0%, edged 0%, 28.7 h
+  #62: 793 J, 2717 of 1446 mL, 1 ticks, 3 blows, 1 striker, still 0%, edged 0%, 0.2 h
+  #23: 785 J, 2725 of 1390 mL, 1 ticks, 3 blows, 1 striker, still 100%, edged 0%, 0.2 h
+  #90: 784 J, 2491 of 1073 mL, 2 ticks, 3 blows, 1 striker, still 0%, edged 0%, 7.0 h
+  #85: 781 J, 2718 of 1401 mL, 2 ticks, 4 blows, 2 strikers, still 0%, edged 0%, 100.5 h
+  #43: 768 J, 2642 of 1422 mL, 1 ticks, 3 blows, 1 striker, still 100%, edged 0%, 0.2 h
+  #13: 710 J, 2143 of 1148 mL, 3 ticks, 4 blows, 2 strikers, still 32%, edged 0%, 139.2 h
+  #91: 683 J, 1975 of 1462 mL, 19 ticks, 10 blows, 1 striker, still 0%, edged 0%, 22.2 h
+  #17: 649 J, 2012 of 1466 mL, 3 ticks, 5 blows, 1 striker, still 80%, edged 0%, 5.7 h
+  #34: 523 J, 1814 of 1397 mL, 1 ticks, 2 blows, 1 striker, still 0%, edged 0%, 0.2 h
+
+struck and not dead of blows (44): E landed in all, J 0 / 5 / 20 / 54 / 199 (max 334, n 44)
+  most circulating volume missing ÷ fatal: 0.00 / 0.01 / 0.33 / 0.47 / 0.80 (max 0.80, n 10)
+  ticks struck: 1 / 1 / 2 / 4 / 7 (max 21, n 44)
+dead of blows (11): E landed in all, J 649 / 683 / 781 / 793 / 810 (max 963, n 11); ticks struck 1 / 1 / 2 / 4 / 5 (max 19, n 11)
+
+things swung at the bodies dead of blows, per tick struck (kg swung, E a blow, blows, E landed, still):
+  #38: 0.6 kg 17 J ×1.0 = 17; 0.3 kg 8 J ×1.0 = 8; 0.5 kg wood 15 J ×2.0 = 29; 13.8 kg wood 227 J ×1.0 = 227; – kg – J ×? = 682
+  #9: 3.4 kg wood 99 J ×2.0 = 198; 3.4 kg wood 98 J ×1.0 = 98; 4.5 kg wood 129 J ×1.0 = 129; 4.5 kg wood 129 J ×3.0 = 386
+  #62: 13.0 kg wood 264 J ×3.0 = 793
+  #23: 11.6 kg wood 262 J ×3.0 = 785 s
+  #90: 11.6 kg wood 262 J ×1.0 = 262; 11.6 kg wood 261 J ×2.0 = 522
+  #85: 0.4 kg 9 J ×1.0 = 9; 13.9 kg wood 257 J ×3.0 = 772
+  #43: 11.9 kg wood 256 J ×3.0 = 768 s
+  #13: 0.6 kg 19 J ×1.0 = 19; 13.8 kg wood 230 J ×1.0 = 230 s; 13.8 kg wood 230 J ×2.0 = 461
+  #91: 0.4 kg 11 J ×2.0 = 22; 0.4 kg 11 J ×2.0 = 22; 0.4 kg 11 J ×1.0 = 11; 0.4 kg 11 J ×1.0 = 11; – kg – J ×? = 0; – kg – J ×? = 0 s; – kg – J ×? = 0 s; – kg – J ×? = 0 s; – kg – J ×? = 0 s; – kg – J ×? = 0 s; – kg – J ×? = 0 s; – kg – J ×? = 0; – kg – J ×? = 0; – kg – J ×? = 0; – kg – J ×? = 0; – kg – J ×? = 0; 5.5 kg wood 154 J ×1.0 = 154; 5.5 kg wood 154 J ×2.0 = 308; 5.5 kg wood 154 J ×1.0 = 154
+  #17: 4.5 kg wood 130 J ×3.0 = 390 s; 4.5 kg wood 130 J ×1.0 = 130; 4.5 kg wood 130 J ×1.0 = 130 s
+  #34: 11.6 kg wood 261 J ×2.0 = 523
+E landed with things of 2 kg or more: 77.6% of all E; blows with them 47 of 299
+dead of blows, their heaviest tick struck: with wood 10, with other things 0, striker not named 1
