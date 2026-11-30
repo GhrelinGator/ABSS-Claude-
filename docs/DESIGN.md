@@ -131,6 +131,8 @@ Accuracy, measured against an arbitrary-precision reference: `exp` and `log` are
 
 ### 1.9 The WebAssembly port: a plan for Roadmap 7.0 [provisional]
 
+> *Q17 answered 2026-11-30 (D-085): option (b), the mind's and the heaviest world and body loops, one stage at a time.*
+
 Written 2026-11-30 as side work while Q11 holds 4.2 (D-072), from two new measurements: `bench/mind-loops.ts` (the mind's hot loops in the real pipeline) and `bench/wasm-probe.ts` (one kernel in TypeScript, WebAssembly and native code). The port itself waits for 7.0, after the mind stops changing (Phases 4–6 add to it); nothing here changes the simulation. The owner chose the port in his answer to Q13 (D-057); whether its aim should widen is Q17.
 
 #### 1.9.1 Where the time goes (measured)
@@ -838,6 +840,8 @@ Growing: slow from weaning to puberty (about 1 kg of lean mass a year), 40–45%
 **Not in this version.** The body's own adult size as a heritable dial (2.7: `adultFrameKg` is its door); pregnancy, birth, lactation, weaning and the cost a child is to anyone (2.6); maturity as fertility (2.6); immune maturation in infancy and its decline in age (infections here strike every age alike), and thermoregulation, sweat and blood volume that differ by age except through size; senescence that depends on the body's condition or history; menopause (2.6); the hazard's split between old age and the illness and frailty Phase 3's causes will add as bodies weaken (the full Gompertz term is counted as old age now, so once acts read capacity and strength, 2.8 must check that age-rising deaths are not counted twice); bones, hide and fat of a carcass as materials (§2.15); a carcass keeping the infection that killed the body; growth's cost when its tissue was laid down by a surplus (Forbes's split charges none, as for adults); injury's and muscle's fixed 0.5 kg floor of fat, which kept a newborn from rebuilding blood or muscle (2.6 made it 1% of body mass, §3.13); a body held at the edge of its fat (fed exactly what it spends, below about 1% fat) drifts slowly toward none through the explicit step of Forbes's split, without starving, since starvation is counted by lean mass (for 2.8).
 
 ### 3.13 Reproduction, pregnancy, birth, milk and infancy (Phase 2.6)
+
+> *Q11 answered 2026-11-30 (D-082): infancy runs on a less compressed clock than the year; milestone 4.2a writes it here first.*
 What §3.6 became when it was built (D-046). `src/sim/body/reproduction.ts`, the system `body.reproduction`, which runs after `body.heat` and before `body.metabolism`, so what pregnancy and milk cost is charged in the same tick; the pure curves are in `lifecourse.ts`. **The clocks** (D-024, D-045): durations of the life course are compressed years (gestation 0.75 years, 36 days at the default 48-day year; the ages of fertility; the infant's digestion and walking), while everything that is daily physiology keeps real days (what pregnancy adds to the basal rate, milk made and its cost, how fast milk making answers suckling, the energy balance fertility reads). The fetus's tissue, like a child's (§3.12), has to be laid down in compressed time, so its daily cost is steep late in pregnancy (about 800 kcal a day in the last few days) while a whole pregnancy costs little next to a mother's fat (about 15,000 kcal). Lactation, a real-day cost lasting compressed years, is the large one, as in life (real pregnancy about 77,000 kcal against about 2 years of milk at 500–600 kcal a day; here about 15,000 against 60,000–80,000). Every number is an estimate unless a source is named (`RESEARCH.md`, *Reproduction*).
 
 **Mating is a door.** `mate(sim, a, b)` is what Phase 4's acts call when two bodies have both chosen the mate act toward each other (§3.6, §5.5); nothing in 2.6 decides who mates or when. If the two bodies are of opposite sex and the female is not pregnant, she conceives with a chance per act of 0.08 [estimate: with acts every two days, a compressed cycle's chance (fecundability) of about 0.14 and a mean wait of about half a year, near the 0.15 and the seven months or so Bongaarts & Potter (1983) give for natural-fertility populations] × her age factor × her energy factor × her nourishment × his age factor. No menstrual cycle is kept: the chance per act is a cycle's average.
@@ -1675,6 +1679,8 @@ A smoke run of `experiments/P3-minds-exit-4/run.ts` (development seed 7, 20 foun
 
 ### 4.18 Thirst in the warmth (side work 4) [provisional]
 
+> *Q18 answered 2026-11-30 (D-084): (a), kept as it is, a known limit.*
+
 Written 2026-11-30, side work while Q11 holds 4.2 (D-065), item 4 of "Work while a question waits" (tagged [F], done on Opus, unattended; D-073, T-026). In the Hadza's temperatures 127 of 800 founders died of dehydration in 3.7e's viability run (119 after D-071), most on seeds 12 and 17, against 12 in the default temperatures; §4.17.5 guessed more sweat. This is a diagnosis (`GUARDRAILS.md` §4, steps 2–5): **nothing in `src/` changed.**
 
 #### 4.18.1 How it was measured
@@ -1954,6 +1960,8 @@ Nothing in the simulation yet. Its readers are, each in its own milestone and wr
 - **Cost** (`bench/ledger-look.ts`): a look's credit for 16 persons named among 64 held (the worst case) about 0.8 µs; at the 0.25–0.32 persons founders' looks name at noon, under the noise of a look; whole runs could not resolve it.
 
 ### 5.11 Copying others, the part plainly designed (side work 13: 4.4 ahead of 4.2) [provisional]
+
+> *Q19 answered 2026-11-30 (D-083): (a) and (b) together, only while attending, weighed by the copying biases; not (c). 4.4's rest writes it here first.*
 
 Written in side work 13 (2026-11-30, [O], unattended, while Q11 holds 4.2, D-065) before the code. It builds the part of §5.6 and §4.7.11 that is plainly designed: **the three copying biases on the genome, what each reads, and the partial skill boost from watching**. The other part, **vicarious action–outcome associations** (§4.7.11: an observed act and its visible outcome updating the observer's table "as if experienced"), is not plainly designed and waits for the owner (Q19, §5.11.7). Code: `src/sim/mind/copying.ts` (watching and the weight), `src/sim/mind/dials.ts` and `src/sim/body/genetics.ts` (the dials), `src/sim/mind/ledger.ts` (watcher-hours), `src/sim/mind/mind.ts` (the call). None of these depends on infancy's clock (Q11); §7.2's check (offspring of skilled foragers outperform orphans) needs births and waits for it.
 
