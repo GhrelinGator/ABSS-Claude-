@@ -208,9 +208,30 @@ export function classWords(c: number): string {
       return 'someone too far off to tell who';
     case ClassKind.FIRE:
       return c === CLASS.flaming ? 'a fire' : 'smouldering embers';
+    case ClassKind.FOOD: {
+      if (what === materials.FoodMaterial.MEAT) return 'a piece of meat';
+      const species = plants.PLANT_SPECIES[materials.foodSpecies(what)];
+      return FOOD_WORDS[species?.name ?? ''] ?? 'some food';
+    }
     default:
       return cues.PERCEIVED_CLASSES[c]?.name ?? 'something';
   }
+}
+
+/** A portion of each plant's food, in words (§5.9). */
+const FOOD_WORDS: Readonly<Record<string, string>> = {
+  grass: 'a handful of grass seed',
+  tuber: 'some tubers',
+  berry: 'a handful of berries',
+  nut: 'a handful of nuts',
+  greens: 'a bunch of greens',
+  bitterRoot: 'some bitter roots',
+  nightshade: 'a handful of nightshade berries',
+  reed: 'some reed roots',
+};
+
+function isFood(c: number): boolean {
+  return cues.cueKind(c) === CueKind.CLASS && cues.classKind(cues.cuePayload(c)) === ClassKind.FOOD;
 }
 
 /** A plain name for what an act was aimed at; '' for acts aimed at nothing (rest, sleep, explore). */
@@ -334,6 +355,7 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
       const what = theWords(c) || 'something';
       switch (kind) {
         case Act.CONSUME: {
+          if (isFood(c)) return worked === Act.CONSUME || !moving ? `eating ${what}` : `${going} to ${what} to eat it`;
           const verb = isWater(c) ? 'drinking' : isMeat(c) ? 'eating meat from a carcass' : isUnderground(c) ? `digging up ${what}` : isPicked(c) ? `picking from ${what}` : `eating ${what}`;
           if (worked === Act.CONSUME) return isWater(c) ? `drinking ${what}` : verb;
           if (moving) return `${going} to ${what} to ${isWater(c) ? 'drink' : 'eat'}`;
@@ -350,8 +372,15 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
           return 'resting';
         case Act.SLEEP:
           return motion === Motion.ASLEEP ? 'asleep' : 'lying down to sleep';
-        case Act.PICK_UP:
+        case Act.PICK_UP: {
+          // From a plant or a carcass, a portion of its food is gathered to hold (§5.9.2).
+          const p = cues.cueKind(c) === CueKind.CLASS ? cues.classKind(cues.cuePayload(c)) : 0;
+          if (p === ClassKind.PLANT || p === ClassKind.CARCASS) {
+            const gathering = p === ClassKind.CARCASS ? 'cutting meat from a carcass to carry' : isUnderground(c) ? `digging up ${what} to carry` : `gathering from ${what} to carry`;
+            return worked === Act.PICK_UP ? gathering : `${moving ? going : 'going'} to ${what} to gather food`;
+          }
           return worked === Act.PICK_UP ? `picking up ${what}` : `${moving ? going : 'going'} to pick up ${what}`;
+        }
         case Act.DROP:
           return 'putting down what it holds';
         case Act.STRIKE:

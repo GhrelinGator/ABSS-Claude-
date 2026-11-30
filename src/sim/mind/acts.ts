@@ -4,6 +4,7 @@
 // bodies charge for it in the same tick. Physics decides what an act can do to a thing; the mind's
 // knowledge never does. Since 3.6 an act that works on a thing achieves what the body's skill at it
 // allows, between a novice's and an expert's, and adds the seconds it worked as practice (§4.12).
+// Since side work 10 a portion of food can be gathered into a hand and eaten later (§5.9).
 
 import { ticksPerYear } from '../core/clock.ts';
 import { cosTurn, sinTurn } from '../core/dmath.ts';
@@ -21,7 +22,21 @@ import { SkillAct, SkillKind, animalKind, bySkill, createSkillAccess, materialKi
 import { ANIMAL_STORE, CARCASS_LAYER, CARCASS_LOAD_LAYER, MOVED_TICK_COLUMN, bitesOf, strikeAnimal } from '../world/animals.ts';
 import type { StrikeOutcome } from '../world/animals.ts';
 import { sparksAt, rubWood } from '../world/fire.ts';
-import { Material, OBJECT_STORE, strikeObjects, takeStone, takeWood } from '../world/materials.ts';
+import {
+  FoodMaterial,
+  MATERIAL_CONSTANTS,
+  Material,
+  OBJECT_COLUMNS,
+  OBJECT_STORE,
+  foodSpecies,
+  isFoodMaterial,
+  plantFoodMaterial,
+  portionLength,
+  spawnPortion,
+  strikeObjects,
+  takeStone,
+  takeWood,
+} from '../world/materials.ts';
 import { WATER_PATHOGEN_LAYER } from '../world/pathogens.ts';
 import { PLANT_SPECIES, foodLayer } from '../world/plants.ts';
 import { TERRAIN_LAYERS, Water } from '../world/terrain.ts';
@@ -100,6 +115,18 @@ export const ACTS = {
   meatDigestible: 0.9,
   /** Share of raw lean meat that is water (§4.14.2, T-017) [estimate: raw venison about 73%]. */
   meatWaterShare: 0.72,
+  /**
+   * A portion of food a hand holds without a container, kg, by plant species and for meat (§5.9.2)
+   * [estimates, by form]: a cupped handful (about 0.15 L) of small loose things; a bunch of leaves held by the
+   * stems; roots gripped, one large or a few together (reed's thinner, less); a piece of meat torn or cut away.
+   */
+  portionKg: { grass: 0.1, tuber: 2, berry: 0.1, nut: 0.1, greens: 0.4, bitterRoot: 2, nightshade: 0.1, reed: 1 } as Readonly<Record<string, number>>,
+  meatPortionKg: 2,
+  /**
+   * Eating a portion already got out (§5.9.3): chewing and swallowing alone, kg an hour, for every food
+   * [estimate: people eat a soft meal at about 30–50 g a minute; raw roots and raw meat take longer].
+   */
+  chewKgPerHour: 1.5,
   /** Drinking, kg a minute; a sip when not short of water, kg. */
   drinkKgPerMinute: 1,
   sipKg: 0.1,
@@ -144,8 +171,11 @@ export const ACTS = {
   lostM: 600,
   blowLandsOnMoving: 0.5,
   gripExponent: 2,
-  /** Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1). */
-  limitHours: [0, 3, 1, 1, 1, 1, 12, 1, 1, 1, 1, 1, 1, 1, 3, 1] as readonly number[],
+  /**
+   * Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1). Pick up 3
+   * since side work 10, as eating: gathering a portion works for up to 2 hours after a walk (§5.9.2).
+   */
+  limitHours: [0, 3, 1, 1, 1, 1, 12, 3, 1, 1, 1, 1, 1, 1, 3, 1] as readonly number[],
 } as const;
 const K = ACTS;
 
@@ -171,6 +201,8 @@ export const ACT_COLUMNS = {
   actHand: { name: 'actHand', dtype: 'u8', category: 'body' },
   /** What the hands held as the act began, as touch cues (§4.16.2); 0 for none. */
   actTouch: { name: 'actTouch', dtype: 'u32', category: 'body', width: 2 },
+  /** The id of the portion an act of gathering puts what it gets into (§5.9.2); 0 until it gets anything. */
+  actPortion: { name: 'actPortion', dtype: 'u32', category: 'body' },
   /** Metres walked in the agent's last tick: animals notice a body that moves (§2.17). */
   movedTickM: { name: MOVED_TICK_COLUMN, dtype: 'f64', category: 'body' },
 } as const satisfies Record<string, ColumnSpec>;
@@ -210,7 +242,11 @@ export const ActTally = {
   TAKES_WON: 74,
   TAKES_LOST: 75,
   BLOWS_ON_PERSONS: 76,
-  LENGTH: 77,
+  /** Food that can be held (§5.9): portions made, kg gathered into them, kg eaten from them. */
+  PORTIONS: 77,
+  PORTION_KG: 78,
+  PORTION_EATEN_KG: 79,
+  LENGTH: 80,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
@@ -270,6 +306,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   });
   // Species whose food is a stock in the ground are dug, so a stick digs them (§4.15.5).
   const plantDug = PLANT_SPECIES.map((sp) => sp.food.kind === 'stock');
+  // What a hand holds of each species' food (§5.9.2).
+  const portionMost = PLANT_SPECIES.map((sp) => {
+    const kg = K.portionKg[sp.name];
+    if (kg === undefined) throw new Error(`Acts: no portion for the plant species "${sp.name}".`);
+    return kg;
+  });
 
   // Skills (§4.12): read once a tick by a working act, practised by the seconds it worked.
   const skills = createSkillAccess(sim);
@@ -313,6 +355,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let held = agents.column<Uint32Array>(C.held.name).data;
   let handOf = agents.column<Uint8Array>(C.actHand.name).data;
   let touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
+  let portionOf = agents.column<Uint32Array>(C.actPortion.name).data;
   let movedTick = f(C.movedTickM.name);
   let seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
   let seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
@@ -584,18 +627,42 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     tally[(how === ActEnd.DONE ? ActTally.DONE : ActTally.FAILED) + kind[slot]] += 1;
   }
 
+  /** Set by `plantKgPerHourNow`: whether a held stick dug. */
+  let stickUsed = false;
+
+  /**
+   * Kg an hour agent `slot` gets of plant species `s` from a cell holding `stock` kg of its food: by hand or
+   * with a stick, by skill, density, arm use and tiredness (§4.9.3, §4.12, §4.15). Sets `stickUsed`.
+   */
+  function plantKgPerHourNow(slot: number, s: number, stock: number): number {
+    const density = stock / hectares;
+    const level = skills.level(slot, SkillAct.CONSUME, plantKind(s));
+    stickUsed = plantDug[s] && holdsStick(slot);
+    const perHour = stickUsed ? bySkill(K.stickKgPerHour * K.stickNoviceShare, K.stickKgPerHour, level) : bySkill(plantNovice[s], plantRate[s], level);
+    return (perHour * density) / (density + K.halfRateKgHa) * handsOf(slot);
+  }
+
+  /** Kg an hour agent `slot` gets of carcass meat: by hand, or faster with a keen edge held, by skill (§4.9.3, §4.12). */
+  function meatKgPerHourNow(slot: number): number {
+    // A keen edge held cuts meat away; hands alone tear it slowly.
+    const n = heldBy(slot, heldScratch);
+    let edged = false;
+    const edge = objF32('edge');
+    for (let h = 0; h < n; h++) if (edge[objects.slotOf(heldScratch[h])] >= K.cuttingEdge) edged = true;
+    const expert = edged ? K.meatKgPerHourEdge : K.meatKgPerHourHand;
+    const novice = expert * (edged ? K.meatNoviceShareEdge : K.meatNoviceShareHand);
+    return bySkill(novice, expert, skills.level(slot, SkillAct.CONSUME, SkillKind.CARCASS)) * handsOf(slot);
+  }
+
   function eatPlant(slot: number, seconds: number): void {
     const k = refOf[slot];
     const s = classWhat(cuePayload(cueOf[slot]));
     const sp = PLANT_SPECIES[s];
     const layer = food[s];
     const stock = layer[k];
-    const density = stock / hectares;
     const skillKind = plantKind(s);
-    const level = skills.level(slot, SkillAct.CONSUME, skillKind);
-    const stick = plantDug[s] && holdsStick(slot);
-    const perHour = stick ? bySkill(K.stickKgPerHour * K.stickNoviceShare, K.stickKgPerHour, level) : bySkill(plantNovice[s], plantRate[s], level);
-    const rate = (perHour * density) / (density + K.halfRateKgHa) * handsOf(slot);
+    const rate = plantKgPerHourNow(slot, s, stock);
+    const stick = stickUsed;
     workEffort = plantDug[s] ? Effort.MODERATE : Effort.LIGHT;
     if (!(stock > 0.001) || !(rate > 0)) {
       workUsed = seconds < K.searchS ? seconds : K.searchS;
@@ -655,14 +722,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const meat = carcass as Float32Array;
     const stock = meat[k];
     workEffort = Effort.LIGHT;
-    // A keen edge held cuts meat away; hands alone tear it slowly.
-    const n = heldBy(slot, heldScratch);
-    let edged = false;
-    const edge = objF32('edge');
-    for (let h = 0; h < n; h++) if (edge[objects.slotOf(heldScratch[h])] >= K.cuttingEdge) edged = true;
-    const expert = edged ? K.meatKgPerHourEdge : K.meatKgPerHourHand;
-    const novice = expert * (edged ? K.meatNoviceShareEdge : K.meatNoviceShareHand);
-    const rate = bySkill(novice, expert, skills.level(slot, SkillAct.CONSUME, SkillKind.CARCASS)) * handsOf(slot);
+    const rate = meatKgPerHourNow(slot);
     if (!(stock > 0.001) || !(rate > 0)) {
       workUsed = seconds < K.searchS ? seconds : K.searchS;
       finish(slot, workS[slot] === 0 ? ActEnd.FAILED : ActEnd.DONE);
@@ -721,6 +781,163 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     }
     workUsed = (kg / K.drinkKgPerMinute) * 60;
     if (done) finish(slot, ActEnd.DONE);
+  }
+
+  // ---- food that can be held (§5.9)
+
+  /** Does agent `slot` have a free hand? */
+  function freeHand(slot: number): boolean {
+    for (let h = 0; h < K.hands; h++) if (inHand(slot, h) === 0) return true;
+    return false;
+  }
+
+  /** Let go of object id `oid` from agent `slot`'s hands' column (the object itself is dealt with by the caller). */
+  function unhand(slot: number, oid: number): void {
+    for (let h = 0; h < K.hands; h++) if (held[slot * K.hands + h] === oid) held[slot * K.hands + h] = 0;
+  }
+
+  /**
+   * Gather a portion (§5.9.2): pick up on a plant or a carcass works as eating there works, at the same rate,
+   * skill and effort, but what it gets goes into a portion in a free hand, not the stomach.
+   */
+  function gather(slot: number, seconds: number): void {
+    const k = refOf[slot];
+    const c = cuePayload(cueOf[slot]);
+    const meat = classKind(c) === ClassKind.CARCASS;
+    const s = meat ? -1 : classWhat(c);
+    const layer = meat ? (carcass as Float32Array) : food[s];
+    const stock = layer[k];
+    workEffort = !meat && plantDug[s] ? Effort.MODERATE : Effort.LIGHT;
+    // The portion this act fills, if it has made one and it is still in hand.
+    let o = -1;
+    if (portionOf[slot] !== 0) {
+      const p = objects.slotOf(portionOf[slot]);
+      if (p < 0 || objHolder()[p] !== ids[slot]) {
+        // It left the hand (dropped, given, taken or eaten while gathering): the act is over.
+        workUsed = 0;
+        finish(slot, ActEnd.DONE);
+        return;
+      }
+      o = p;
+    } else if (!freeHand(slot)) {
+      workUsed = 0;
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    const rate = meat ? meatKgPerHourNow(slot) : plantKgPerHourNow(slot, s, stock);
+    const stick = !meat && stickUsed;
+    if (!(stock > 0.001) || !(rate > 0)) {
+      workUsed = seconds < K.searchS ? seconds : K.searchS;
+      finish(slot, workS[slot] === 0 ? ActEnd.FAILED : ActEnd.DONE);
+      return;
+    }
+    const has = o >= 0 ? objF32('mass')[o] : 0;
+    let room = (meat ? K.meatPortionKg : portionMost[s]) - has;
+    // At most 25 kg × strength held in all (§4.9.3).
+    const canHold = K.holdKgPerStrength * strengthNow(slot) - heldMass(slot);
+    if (canHold < room) room = canHold;
+    let kg = (rate * seconds) / 3600;
+    let full = false;
+    if (kg >= stock) kg = stock;
+    if (kg >= room) {
+      kg = room > 0 ? room : 0;
+      full = true;
+    }
+    if (!(kg > 0)) {
+      workUsed = 0;
+      finish(slot, got[slot] > 0 ? ActEnd.DONE : ActEnd.FAILED);
+      return;
+    }
+    const load = meat ? (carcassLoad as Float32Array)[k] : 0;
+    if (o < 0) {
+      o = spawnPortion(sim, meat ? FoodMaterial.MEAT : plantFoodMaterial(s), ax[slot], ay[slot], kg, load);
+      tally[ActTally.PORTIONS] += 1;
+      // A free hand and the strength were checked; if the hand could not close on it, it lies where it was made.
+      if (grasp(slot, o)) portionOf[slot] = objects.id.data[o];
+      else full = true;
+    } else {
+      if (meat) {
+        const loads = objF32(OBJECT_COLUMNS.pathogenLoad);
+        loads[o] = (loads[o] * has + load * kg) / (has + kg);
+      }
+      objF32('mass')[o] = has + kg;
+      objF32('length')[o] = portionLength(has + kg);
+    }
+    layer[k] = stock - kg;
+    perception.invalidate(k);
+    tally[ActTally.PORTION_KG] += kg;
+    if (stick) tally[ActTally.STICK_KG] += kg;
+    got[slot] += kg;
+    workUsed = (kg / rate) * 3600;
+    skills.add(slot, SkillAct.CONSUME, meat ? SkillKind.CARCASS : plantKind(s), workUsed);
+    if (full || layer[k] <= 0.001 || workS[slot] + workUsed >= K.eatMostS) finish(slot, ActEnd.DONE);
+  }
+
+  /**
+   * Eat a portion (§5.9.3), held or lying where no one holds it: chewing alone, and to the body exactly what
+   * eating that food where it grew or lay does.
+   */
+  function eatPortion(slot: number, seconds: number): void {
+    workEffort = Effort.STILL;
+    const oid = refOf[slot];
+    const o = objects.slotOf(oid);
+    const material = objects.column<Uint8Array>('material').data;
+    const holder = o >= 0 ? objHolder()[o] : 0;
+    if (o < 0 || !isFoodMaterial(material[o]) || (holder !== 0 && holder !== ids[slot])) {
+      workUsed = 0;
+      finish(slot, workS[slot] === 0 ? ActEnd.FAILED : ActEnd.DONE);
+      return;
+    }
+    const s = foodSpecies(material[o]);
+    const sp = s >= 0 ? PLANT_SPECIES[s] : null;
+    const kcalPerKg = sp !== null ? sp.kcalPerKg * sp.rawDigestible : K.meatKcalPerKg * K.meatDigestible;
+    const room = GUT.stomachMostKg - stomach[slot];
+    const toFill = (fullGutKcal - gut[slot]) / kcalPerKg;
+    const has = objF32('mass')[o];
+    let kg = (K.chewKgPerHour * seconds) / 3600;
+    let full = false;
+    if (kg >= has) kg = has;
+    if (kg >= room) {
+      kg = room > 0 ? room : 0;
+      full = true;
+    }
+    if (kg >= toFill) {
+      kg = toFill > 0 ? toFill : 0;
+      full = true;
+    }
+    if (!(kg > 0)) {
+      workUsed = 0;
+      finish(slot, workS[slot] === 0 ? ActEnd.FAILED : ActEnd.DONE);
+      return;
+    }
+    tally[ActTally.KCAL] += ingest(sim, slot, kg * kcalPerKg);
+    swallow(sim, slot, kg);
+    if (sp !== null) {
+      // The food's own water, and a plant's poison with its delay, as eating it where it grew (§4.14.2, §4.9.2).
+      if (sp.waterShare > 0) drink(sim, slot, kg * sp.waterShare);
+      if (sp.toxin !== null) {
+        const units = kg * sp.toxin.dosePerKg;
+        poison(sim, slot, units, sp.toxin.delayHours);
+        tally[ActTally.POISON_UNITS] += units;
+      }
+      tally[ActTally.PLANT_KG + s] += kg;
+    } else {
+      drink(sim, slot, kg * K.meatWaterShare);
+      exposeGut(sim, slot, meatDose(kg, objF32(OBJECT_COLUMNS.pathogenLoad)[o]));
+      tally[ActTally.MEAT_KG] += kg;
+    }
+    tally[ActTally.PORTION_EATEN_KG] += kg;
+    got[slot] += kg;
+    const left = has - kg;
+    const gone = !(left >= MATERIAL_CONSTANTS.leastPieceKg);
+    if (gone) {
+      objects.remove(o);
+      unhand(slot, oid);
+    } else {
+      objF32('mass')[o] = left;
+    }
+    workUsed = (kg / K.chewKgPerHour) * 3600;
+    if (full || gone || workS[slot] + workUsed >= K.eatMostS) finish(slot, ActEnd.DONE);
   }
 
   /** Take an object into a free hand if strength allows; false if not. */
@@ -848,7 +1065,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const target = objects.slotOf(refOf[slot]);
-    if (n === 0 || target < 0 || objHolder()[target] !== 0) {
+    // A portion of food is not offered as a thing to strike (§5.9.6): nothing would come of it.
+    if (n === 0 || target < 0 || objHolder()[target] !== 0 || isFoodMaterial(objects.column<Uint8Array>('material').data[target])) {
       workUsed = 0;
       finish(slot, ActEnd.FAILED);
       return;
@@ -878,9 +1096,11 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const material = objects.column<Uint8Array>('material').data;
     let left = K.manipulateS - workS[slot];
     if (left > seconds) left = seconds;
-    // The one worked is the second held: wood when rubbing, the struck one when striking (§4.12).
-    const skillKind = materialKind(material[b]);
-    const precision = precisionOf(slot, SkillAct.MANIPULATE, skillKind);
+    // The one worked is the second held: wood when rubbing, the struck one when striking (§4.12). Struck
+    // with or against a portion of food, nothing is worked (§5.9.1): a novice's precision, no practice.
+    const onFood = isFoodMaterial(material[a]) || isFoodMaterial(material[b]);
+    const skillKind = onFood ? -1 : materialKind(material[b]);
+    const precision = onFood ? K.precisionNovice : precisionOf(slot, SkillAct.MANIPULATE, skillKind);
     if (material[a] === Material.WOOD && material[b] === Material.WOOD) {
       const attempts = Math.floor(left / K.rubS);
       const energy = K.rubS * K.rubW * strengthNow(slot);
@@ -899,7 +1119,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     } else {
       const blows = Math.floor(left / K.blowS);
       const struck = blowsOn(slot, a, b, blows, precision);
-      skills.add(slot, SkillAct.MANIPULATE, skillKind, struck * K.blowS);
+      if (!onFood) skills.add(slot, SkillAct.MANIPULATE, skillKind, struck * K.blowS);
       workUsed = struck < blows ? struck * K.blowS : left;
       if (struck < blows) {
         finish(slot, ActEnd.DONE);
@@ -1208,15 +1428,20 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       switch (k0) {
         case Act.CONSUME: {
           const c = classKind(cuePayload(cueOf[slot]));
-          if (c === ClassKind.PLANT) eatPlant(slot, rest);
+          if (sourceOf[slot] === PerceptSource.OBJECT) eatPortion(slot, rest);
+          else if (c === ClassKind.PLANT) eatPlant(slot, rest);
           else if (c === ClassKind.CARCASS) eatMeat(slot, rest);
           else if (c === ClassKind.WATER) drinkHere(slot, rest);
           else finish(slot, ActEnd.FAILED);
           break;
         }
-        case Act.PICK_UP:
-          pickUp(slot, rest);
+        case Act.PICK_UP: {
+          // On a plant or a carcass, a portion of its food is gathered into a hand (§5.9.2).
+          const c = classKind(cuePayload(cueOf[slot]));
+          if (sourceOf[slot] === PerceptSource.CELL && (c === ClassKind.PLANT || c === ClassKind.CARCASS)) gather(slot, rest);
+          else pickUp(slot, rest);
           break;
+        }
         case Act.STRIKE:
           if (sourceOf[slot] === PerceptSource.AGENT) strikePerson(slot, agents.slotOf(refOf[slot]), rest);
           else strike(slot, rest);
@@ -1241,6 +1466,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   function begin(slot: number, k: number, cueId: number, source: number, ref: number, x: number, y: number, drives: Float64Array, offset: number, hand = 0): void {
     kind[slot] = k;
     handOf[slot] = hand;
+    portionOf[slot] = 0;
     end[slot] = ActEnd.GOING;
     cueOf[slot] = cueId;
     sourceOf[slot] = source;
@@ -1292,6 +1518,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       held = agents.column<Uint32Array>(C.held.name).data;
       handOf = agents.column<Uint8Array>(C.actHand.name).data;
       touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
+      portionOf = agents.column<Uint32Array>(C.actPortion.name).data;
       movedTick = f(C.movedTickM.name);
       seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
       seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;

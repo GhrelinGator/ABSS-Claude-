@@ -454,7 +454,7 @@ test('choice: the blank predictor values every candidate alike, so choice is uni
   const acts = Array.from(cands.act.subarray(0, cands.n));
   const count = (a: number) => acts.filter((x) => x === a).length;
   assert.equal(count(Act.CONSUME), 2, 'berries and water');
-  assert.equal(count(Act.PICK_UP), 1);
+  assert.equal(count(Act.PICK_UP), 2, 'the flint, and a portion of berries gathered (§5.9.6)');
   assert.equal(count(Act.STRIKE), 1 + CHOICE.persons, 'a lying object and each person (4.3, §5.8), with something in hand');
   for (const a of [Act.TOUCH, Act.FOLLOW, Act.ATTEND, Act.GIVE]) assert.equal(count(a), CHOICE.persons, 'each person (§5.8.8)');
   assert.equal(count(Act.TAKE), 0, 'nothing seen in their hands');

@@ -26,15 +26,20 @@ export { AGING_COLUMNS } from './body/aging.ts';
 export { DialIndex, GENEALOGY_FIELDS, GENETICS, GENETICS_COLUMNS, GENETICS_PARTS, GENE_DIALS, bitCount } from './body/genetics.ts';
 export {
   Bedrock,
+  FoodMaterial,
   MATERIALS,
   MATERIAL_LAYERS,
   Material,
+  OBJECT_COLUMNS,
   OBJECT_STORE,
   ROCK_SHELTER_PROTECTION,
   ROCK_SHELTER_STORE,
   RockShelterKind,
   STONE_MATERIALS,
   canopyShelter,
+  foodSpecies,
+  isFoodMaterial,
+  plantFoodMaterial,
   stoneLayer,
 } from './world/materials.ts';
 export { Soil, TERRAIN_LAYERS, Water } from './world/terrain.ts';

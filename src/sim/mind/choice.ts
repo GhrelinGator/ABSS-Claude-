@@ -15,8 +15,11 @@ export const CHOICE = {
   /** Percepts considered, nearest first, and the most of them that may be persons [provisional]. */
   percepts: 24,
   persons: 4,
-  /** Most candidates (§4.9.5; 128 since 4.3, so four persons' acts never push things out, §5.8.8). */
-  most: 128,
+  /**
+   * Most candidates (§4.9.5; 128 since 4.3, so four persons' acts never push things out, §5.8.8; 136 since
+   * side work 10, when plants and carcasses also offer gathering a portion and held portions offer eating, §5.9.6).
+   */
+  most: 136,
   /** The choosing dials of a mind with no genome, and of the blank predictor (§4.7.10's toy values; 3.4 puts them on the genome) [provisional]. */
   curiosity: 0.3,
   explorationTemperature: 0.01,
@@ -135,7 +138,9 @@ export class Candidates {
  * Fill `out` with what physics allows (§4.9.5): the nearest percepts with their acts, the held objects'
  * acts, rest, sleep and explore. `heldIds` and `heldCues` are the objects in hand and how they look. Since
  * 4.3 a person seen also offers touch, follow and attend, strike when something is held, give for each
- * thing held, and take for each of its hands the look saw holding something (§5.8.8).
+ * thing held, and take for each of its hands the look saw holding something (§5.8.8). Since side work 10 a
+ * plant or a carcass also offers gathering a portion (pick up) into a free hand, a portion lying offers
+ * eating and picking up, and each portion held offers eating (§5.9.6).
  */
 export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues: Uint32Array, heldN: number, order: Int32Array, out: Candidates): void {
   out.n = 0;
@@ -170,6 +175,11 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
     switch (kind) {
       case ClassKind.PLANT:
       case ClassKind.CARCASS:
+      case ClassKind.FOOD:
+        // Eaten where it is, or (a free hand) a portion gathered from it or the portion lying taken up (§5.9.6).
+        out.add(Act.CONSUME, c, src, ref, x, y, d);
+        if (heldN < ACTS.hands) out.add(Act.PICK_UP, c, src, ref, x, y, d);
+        break;
       case ClassKind.WATER:
         out.add(Act.CONSUME, c, src, ref, x, y, d);
         break;
@@ -201,7 +211,12 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
     out.add(Act.APPROACH, c, src, ref, x, y, d);
     out.add(Act.AVOID, c, src, ref, x, y, d);
   }
-  for (let h = 0; h < heldN; h++) out.add(Act.DROP, heldCues[h], PerceptSource.OBJECT, heldIds[h], 0, 0, 0);
+  for (let h = 0; h < heldN; h++) {
+    const hc = heldCues[h];
+    // A portion of food held can be eaten where the body is (§5.9.3).
+    if (cueKind(hc) === CueKind.CLASS && classKind(cuePayload(hc)) === ClassKind.FOOD) out.add(Act.CONSUME, hc, PerceptSource.OBJECT, heldIds[h], 0, 0, 0);
+    out.add(Act.DROP, hc, PerceptSource.OBJECT, heldIds[h], 0, 0, 0);
+  }
   if (heldN >= 2) out.add(Act.MANIPULATE, heldCues[0], PerceptSource.OBJECT, heldIds[0], 0, 0, 0);
   out.add(Act.REST, SELF_CUE, 0, 0, 0, 0, 0);
   out.add(Act.SLEEP, SELF_CUE, 0, 0, 0, 0, 0);
