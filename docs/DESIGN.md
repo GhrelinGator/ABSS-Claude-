@@ -1543,6 +1543,14 @@ At a choice, what is held now is what the act will begin with. Touch joins the c
 #### 4.16.8 Cost, measured
 `bench/acts.ts` (500 founders on the full map, seed 1, 2 days after a warm-up day; run beside `main` on the two cores at once, one pair): **the mind 9.67 µs per agent-tick against `main`'s 9.24** (42.2 µs a decision against 40.5), about 5% more, within the spread runs of this bench have shown on this machine; **decisions per awake agent-tick 0.320 against 0.319**. A decision reads at most two more keys a candidate on a class of thing, and only while something is held. The owner accepted a mind over its budget for now (Q13 (a), D-057); nothing was made cheaper.
 
+#### 4.16.9 What founders do now
+`experiments/P3-minds-exit-3/` (preregistered, seeds 11–18, 100 founders), against the same minds with touch left out (`touch0`, §4.16.5); every prediction held:
+- **Founders still cannot live a compressed year:** 9 of 800 alive at day 48 (6 without touch); starvation 410, hypothermia 252, animals 72, poisoning 37. Viability fails on every seed; checks 3a and 4 pass, 1, 2 and 3b fail, as in 3.7c.
+- **`touch0` reproduces 3.7c exactly** (6 of 800; the same deaths by cause): the ablation removes what 3.7d added and nothing else.
+- **Feeling what is held did not make founders keep or use sticks more:** a digging-length stick in hand about a third of waking time in both, falling slightly with experience; the share of digging done with a stick 55.8% against 54.3% by day 20.
+- **Founders ate about 11% less (1,278 kcal a founder-day against 1,442), and 50 more of 800 starved.** Touch keys fill the association table (§4.7.5's 512 slots, 384 kept): on seed 11 at day 20 a founder held 346 keys against 245, about a third of them touch keys and compounds, and 47 founders were at the limit, forgetting, against 3 (`memory-fill.ts`). The table's size was not changed: it is a capacity set for cost (§4.7.12), and changing it because founders starve would be tuning toward a survival number (T4). A Fable look should weigh whether 3.7d's keys should be fewer (the touch context keys, or compounds only while something is held long enough to matter) or the table larger.
+- **By D-062 a true result; by D-066 the next milestone is 3.7e,** easing the cold, measured again with the same checks.
+
 ## 5. Interaction primitives
 
 ### 5.1 Perceiving others
