@@ -323,3 +323,14 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Not checked:** water lost a day against measured water turnover of foragers (added to Known risks); if real losses are higher, thirst would kill more.
 - **Owner approval:** Q18 waits for him; nothing waits on it.
 - **Null-model re-run:** not applicable (no social outcome). Blank minds and the default temperatures were run as comparisons.
+
+### T-027: A blow that splits no skin did not hurt, so a struck sleeper did not wake (4.3)
+- **Date / session model:** 2026-11-30 (US Central, morning), Opus 5.5 (unattended run, milestone 4.3 [O]). Written after the first description run of 4.3's acts and after the code change below, in the same session, before the run that is reported after it.
+- **Social metrics involved:** none was a target. The symptom was seen in deaths by blows, which no number here is set toward; the target below is a fact of bodies.
+- **Symptom:** in the first run of 4.3 (100 founders, seed 11, the Hadza's temperatures, 20 days) 8 founders died of a person's blows. Pain reads open wounds, burns, broken bones, strains, infection and poison (§4.9.1), so a blow's pain came only from the skin it split: a 1 kg stone swung hard (about 30 J) opened 1.5 cm² and raised pain by 0.015, a tenth of the 0.1 rise at which pain wakes a sleeper or interrupts an act (§4.7.2). A sleeper could be struck again and again without waking.
+- **Classification:** (c) missing mechanism, **in agents' bodies**: blunt trauma bruises and hurts without opening skin. Added without waiting, the owner told (D-034).
+- **Change** (`src/sim/body/injury.ts`, `src/sim/mind/interoception.ts`, `DESIGN.md` §5.8.4): a landed blow's effective energy goes into a bruise (J), which hurts as bruise ÷ 200 J of pain, combined with the other kinds as independent, and fades with a half-life of 2 days; no open skin, no microbes, no lean to rebuild. Bleeding, the open wound and the kill's 8 J a kg (§2.17) are unchanged.
+- **Plausibility target, a fact of bodies:** a hard blow of a held stone (about 30 J) hurts enough to interrupt what a body is doing and to wake a sleeper: pain rises by 0.15 (`tests/unit/acts-on-persons.test.ts`); a bruise's pain fades over days [estimate], not over the weeks a wound takes to close.
+- **Alibi:** tissue struck hard is crushed and hurts whether a falling rock, a hoof or a stick in a hand struck it.
+- **Not changed:** how much a blow bleeds or how many blows kill (§2.17's estimate, kept for a Fable look), the share of blows that land, or anything in the minds.
+- **Null-model re-run:** not applicable (no social outcome is claimed). The run after it is reported in D-075 as a description.

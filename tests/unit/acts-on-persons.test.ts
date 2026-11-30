@@ -12,12 +12,12 @@ import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
 import type { SystemDef } from '../../src/sim/core/registry.ts';
 import { SURROUNDINGS } from '../../src/sim/body/heat.ts';
-import { INJURY_COLUMNS } from '../../src/sim/body/injury.ts';
+import { INJURY_COLUMNS, strikeBody } from '../../src/sim/body/injury.ts';
 import { BODY_PARTS, DeathCause } from '../../src/sim/body/metabolism.ts';
 import { ACT_COLUMNS, ACTS, ACT_KINDS, Act, ActEnd, ActTally, createActs, declareActs } from '../../src/sim/mind/acts.ts';
 import type { Acts } from '../../src/sim/mind/acts.ts';
 import { Candidates, gatherCandidates } from '../../src/sim/mind/choice.ts';
-import { CHANNELS } from '../../src/sim/mind/interoception.ts';
+import { CHANNELS, Channel, createInteroception } from '../../src/sim/mind/interoception.ts';
 import { CLASS, CueKind, cue } from '../../src/sim/mind/cues.ts';
 import { actOfKey, cueOfKey, keyOf } from '../../src/sim/mind/memory.ts';
 import { Motion, PerceptSource, Percepts, SEEN_COLUMNS, createPerception, declarePerception } from '../../src/sim/mind/perception.ts';
@@ -247,6 +247,25 @@ test('strike a person: blows with a held thing wound and bleed, land more on a s
   for (const s of [c, d]) assert.equal(sim.state.agents.isAlive(s), false);
   assert.equal(sim.state.agents.isAlive(b), true);
   assert.equal(deaths[DeathCause.SHOCK], shock, 'not counted as plain shock');
+});
+
+test('a blow hurts: a 30 J blunt blow raises pain past the 0.1 that interrupts an act, and its bruise halves in two days', () => {
+  const { sim, x, y } = patch(35);
+  const c = spawnWithBody(sim, x, y);
+  stepSim(sim, 1);
+  const feel = createInteroception(sim);
+  const drives = new Float64Array(CHANNELS);
+  feel.refresh();
+  feel.read(c, drives, 0);
+  const before = drives[Channel.PAIN];
+  strikeBody(sim, c, 30, 0);
+  feel.read(c, drives, 0);
+  assert.ok(drives[Channel.PAIN] - before > 0.1, `pain rose by ${drives[Channel.PAIN] - before}`);
+  assert.equal(f64(sim, INJURY_COLUMNS.bruiseJ.name)[c], 30);
+  assert.ok(f64(sim, INJURY_COLUMNS.woundCm2.name)[c] < 2, 'a blunt blow splits little skin');
+  stepSim(sim, 2 * sim.config.time.ticksPerDay);
+  const left = f64(sim, INJURY_COLUMNS.bruiseJ.name)[c];
+  assert.ok(Math.abs(left - 15) < 0.2, `bruise after two days ${left} J`);
 });
 
 test('touch keeps the bodies in contact, so exposure counts each against the other; follow keeps within 10 m; attend stands and watches; both lose a person past 600 m', () => {

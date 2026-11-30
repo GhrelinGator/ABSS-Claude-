@@ -35,6 +35,12 @@ export const INJURY = {
   blowOpenCm2PerJ: 0.05,
   blowEdgeOpenCm2PerJ: 0.2,
   blowDirt: 0.3,
+  /**
+   * Bruising (§5.8.4, T-027): a blow's effective energy is taken into the tissue it lands on, which hurts
+   * (interoception reads it) and fades with this half-life [estimate: a bruise's pain fades over days], with
+   * no open skin, no microbes and no lean to rebuild. A blow that splits no skin still hurts.
+   */
+  bruiseHalfDays: 2,
   /** Blood volume, litres per kg of lean mass (about 5 L for a 70 kg man) [estimate]. */
   bloodLPerLeanKg: 0.085,
   /** Mass of a litre of blood, kg. */
@@ -178,6 +184,8 @@ export const INJURY_COLUMNS = {
   mauledAt: { name: 'mauledAt', dtype: 'f64', category: 'body' },
   /** The tick a person's blow last landed on the body, plus one (0: never) (§5.8.4). */
   struckAt: { name: 'struckAt', dtype: 'f64', category: 'body' },
+  /** Blow energy the tissue has taken and not yet got over, J: bruising (§5.8.4, T-027). */
+  bruiseJ: { name: 'bruiseJ', dtype: 'f64', category: 'body' },
 } as const satisfies Record<string, ColumnSpec>;
 const C = INJURY_COLUMNS;
 const B = BODY_COLUMNS;
@@ -311,6 +319,7 @@ export function strikeBody(sim: Sim, slot: number, joules: number, edge: number)
   const bleed = (e * fatalMl) / (ENCOUNTER.lethalJPerKg * mass * (K.clotSeconds / 60));
   injure(sim, slot, { openCm2: e * (K.blowOpenCm2PerJ + K.blowEdgeOpenCm2PerJ * edge), bleedMlMin: bleed, dirt: K.blowDirt });
   col(C.struckAt.name)[slot] = sim.state.tick + 1;
+  col(C.bruiseJ.name)[slot] += e;
   tallyOf(sim.state)[InjuryKind.BLOW] += 1;
 }
 
@@ -369,6 +378,7 @@ export const injury: SystemDef = defineSystem({
     const burnRate = (ln2 / K.burnHalfDays) * days;
     const boneRate = (ln2 / K.boneHalfDays) * days;
     const strainRate = (ln2 / K.strainHalfDays) * days;
+    const bruiseKeep = exp((-ln2 * days) / K.bruiseHalfDays);
     const leakShare = 1 - exp(-dt / K.burnLeakSeconds);
     const leanWater = HEAT.leanWaterShare;
     const leanDensity = METABOLISM.leanKcalPerKg;
@@ -442,6 +452,7 @@ export const injury: SystemDef = defineSystem({
       const y = f64('y');
       const mauledAt = f64(C.mauledAt.name);
       const struckAt = f64(C.struckAt.name);
+      const bruise = f64(C.bruiseJ.name);
 
       // 0. Wounds animals dealt this tick (§2.17), before anything else, so they bleed and take in dirt now.
       if (bites !== null && bites.n > 0) {
@@ -602,6 +613,7 @@ export const injury: SystemDef = defineSystem({
         if (leg[slot] > 0) leg[slot] = leg[slot] < 1e-3 ? 0 : leg[slot] * (1 - boneRate * heal);
         if (arm[slot] > 0) arm[slot] = arm[slot] < 1e-3 ? 0 : arm[slot] * (1 - boneRate * heal);
         if (strain[slot] > 0) strain[slot] = strain[slot] < 1e-3 ? 0 : strain[slot] * (1 - strainRate * heal);
+        if (bruise[slot] > 0) bruise[slot] = bruise[slot] < 0.01 ? 0 : bruise[slot] * bruiseKeep;
         let rebuiltKcal = 0;
         if (rebuild[slot] > 0 && nourished > 0) {
           // Energy moves from fat to lean inside the stock; only the cost of rebuilding leaves as heat.

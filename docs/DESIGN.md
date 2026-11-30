@@ -1761,7 +1761,7 @@ Each is a single physical act. Adding one requires an alibi, and it must not be 
 | mate(agent) | requires mutual selection |
 | signal(tokens) | see §6 |
 
-No `trade`, `marry`, `pray`, `teach`, `lead`, `punish`, `propose`, or `worship`.
+No `trade`, `marry`, `pray`, `teach`, `lead`, `punish`, `propose`, or `worship`. *Give, take, strike a person, touch, follow and attend built in 4.3: §5.8.*
 
 ### 5.6 Copying others (social learning)
 - **Observational learning:** watching an agent act gives vicarious action–outcome associations and a partial skill boost.
