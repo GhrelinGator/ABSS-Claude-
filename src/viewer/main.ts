@@ -14,6 +14,7 @@ import {
   materials,
   metabolism,
   pathogens,
+  perception,
   plants,
   stepSim,
   validateConfig,
@@ -21,6 +22,8 @@ import {
 } from '../sim/index.ts';
 import type { Sim, SimConfig, SimView } from '../sim/index.ts';
 import { BUILD } from './build-info.ts';
+import { DEATH_WORDS, DRIVE_NAMES, PeopleWatch, causeWords, createPersonReader, driveWords, momentWords } from './people.ts';
+import type { PersonReader, PersonRecord } from './people.ts';
 import { ANIMAL_DOT_COLORS, BEDROCK_NAMES, EMBER_COLOR, FLAME_COLOR, PLANT_NAMES, SHELTER_COLOR, SOIL_NAMES, WATER_NAMES, legendFor, paint, readLandscape } from './render.ts';
 import type { Landscape, LayerMode } from './render.ts';
 
@@ -43,6 +46,12 @@ const calmNote = element<HTMLParagraphElement>('calmNote');
 const varOut = element<HTMLOutputElement>('varOut');
 const playButton = element<HTMLButtonElement>('play');
 const speedSelect = element<HTMLSelectElement>('speed');
+const zoomSelect = element<HTMLSelectElement>('zoom');
+const personCard = element<HTMLDivElement>('person');
+const livingList = element<HTMLUListElement>('living');
+const deadList = element<HTMLUListElement>('dead');
+const deadHeading = element<HTMLHeadingElement>('deadHeading');
+const warmInput = element<HTMLInputElement>('warm');
 const legend = element<HTMLDivElement>('legend');
 const inspectPanel = element<HTMLElement>('inspect');
 const seedInput = element<HTMLInputElement>('seed');
@@ -60,6 +69,14 @@ const offscreenContext = offscreen.getContext('2d') as CanvasRenderingContext2D;
 let sim: Sim | null = null;
 let view: SimView | null = null;
 let land: Landscape | null = null;
+let watch: PeopleWatch | null = null;
+let reader: PersonReader | null = null;
+/** The id of the person followed, or -1. */
+let selected = -1;
+/** Map scale: 1 shows the whole map; above 1, the map is enlarged around the person followed (or the living). */
+let zoom = 1;
+/** Real time the people panel was last written, ms. */
+let peopleShownAt = -Infinity;
 let mode: LayerMode = 'land';
 let playing = false;
 let ticksPerSecond = Number(speedSelect.value);
@@ -123,7 +140,7 @@ const flashes: Array<{ cell: number; born: number }> = [];
 
 // ---------------------------------------------------------------- world
 
-function readHash(): { seed: number; circumscription: number; variability: number; tick: number } {
+function readHash(): { seed: number; circumscription: number; variability: number; tick: number; warm: boolean } {
   const params = new URLSearchParams(location.hash.slice(1));
   const seed = Number(params.get('seed'));
   const c = Number(params.get('c'));
@@ -135,21 +152,43 @@ function readHash(): { seed: number; circumscription: number; variability: numbe
     variability: params.has('v') && Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1,
     // A moment to open at, in ticks from the start (noon on day one unless given).
     tick: params.has('t') && Number.isInteger(t) && t >= 0 && t <= 10_000_000 ? t : -1,
+    // The Hadza's temperatures (D-070). An address made before the switch existed names a seed and no
+    // "warm", and meant the default temperatures; a bare address opens in the warmth founders' runs use.
+    warm: params.has('warm') ? params.get('warm') === '1' : !params.has('seed'),
   };
 }
 
 /**
- * The page's founding population (DESIGN.md §4.9.6): 30 adults near flowing water. Their minds have
- * learned nothing yet (Phase 3.3), so they choose at random among what they can do.
+ * The page's founding population (DESIGN.md §4.9.6): 30 adults near flowing water, with minds that
+ * start knowing nothing and learn from what happens to them (Phase 3).
  */
 const FOUNDERS = { count: 30, radiusM: 3000 };
 
-function configFor(seed: number, circumscription: number, variability: number): SimConfig {
+function configFor(seed: number, circumscription: number, variability: number, warm: boolean): SimConfig {
   const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
   raw.world.circumscription = circumscription;
   raw.climate.variability = variability;
+  // The Hadza's temperatures, which founders' runs take since 3.7e (D-068); off, the default world.
+  if (warm) raw.climate.temperature = { ...climate.LAKE_EYASI_TEMPERATURE };
   raw.founders = FOUNDERS;
   return validateConfig(raw);
+}
+
+/**
+ * Step the run one tick at a time, noting who is born and who dies after each tick: the simulation
+ * counts deaths only by cause, so each person's own cause is read tick by tick (people.ts). Lightning
+ * strikes are collected for flashes when `flashAt` is given, since they are kept only for their tick.
+ */
+function advance(ticks: number, flashAt = -1): void {
+  if (!sim || !view || !watch) return;
+  for (let t = 0; t < ticks; t++) {
+    stepSim(sim, 1);
+    watch.observe();
+    if (flashAt < 0) continue;
+    const strikes = view.readings(climate.CLIMATE_PARTS.strikes);
+    if (!strikes) continue;
+    for (let n = 0; n < strikes.length && flashes.length < 600; n++) flashes.push({ cell: strikes[n], born: flashAt });
+  }
 }
 
 function buildWorld(): void {
@@ -162,18 +201,25 @@ function buildWorld(): void {
   seedInput.setCustomValidity('');
   const circumscription = Number(circInput.value);
   const variability = Number(varInput.value);
+  const warm = warmInput.checked;
   busy.hidden = false;
   buildButton.disabled = true;
   // Let the "building" notice paint before the work starts.
   setTimeout(() => {
     const started = performance.now();
-    sim = createStandardSim(configFor(seed, circumscription, variability));
+    sim = createStandardSim(configFor(seed, circumscription, variability, warm));
+    view = viewOf(sim);
+    watch = new PeopleWatch(view);
+    reader = createPersonReader(sim, view);
+    selected = -1;
+    livingList.textContent = '';
+    deadList.textContent = '';
+    rows.clear();
     // Every run starts at midnight. Open the page at noon on the first day instead (or at the
     // moment named in the address), so the first thing seen is the land in daylight. This only
     // advances the run, exactly as playing would.
-    stepSim(sim, openAt >= 0 ? openAt : sim.config.time.ticksPerDay / 2);
+    advance(openAt >= 0 ? openAt : sim.config.time.ticksPerDay / 2);
     openAt = -1;
-    view = viewOf(sim);
     land = readLandscape(view);
     offscreen.width = land.W;
     offscreen.height = land.H;
@@ -187,13 +233,14 @@ function buildWorld(): void {
     inspectPanel.innerHTML = '<p class="hint">Tap the map to see what is there.</p>';
     try {
       // Lets a world be shared by its address. Some hosts don't allow it; the page works without it.
-      history.replaceState(null, '', `#seed=${seed}&c=${circumscription}&v=${variability}`);
+      history.replaceState(null, '', `#seed=${seed}&c=${circumscription}&v=${variability}&warm=${warm ? 1 : 0}`);
     } catch {
       // ignore
     }
     showStats(performance.now() - started);
     busy.hidden = true;
     buildButton.disabled = false;
+    peopleShownAt = -Infinity;
     draw(performance.now());
   }, 30);
 }
@@ -229,21 +276,6 @@ const MOONS = [
 function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
-
-/** Words for each cause of death on the date line (index: metabolism.DeathCause). */
-const DEATH_WORDS: Record<number, string> = {
-  [metabolism.DeathCause.STARVATION]: 'hunger',
-  [metabolism.DeathCause.DEHYDRATION]: 'thirst',
-  [metabolism.DeathCause.HYPERTHERMIA]: 'heat',
-  [metabolism.DeathCause.HYPOTHERMIA]: 'cold',
-  [metabolism.DeathCause.SHOCK]: 'blood loss',
-  [metabolism.DeathCause.INFECTION]: 'infection',
-  [metabolism.DeathCause.LIGHTNING]: 'lightning',
-  [metabolism.DeathCause.OLD_AGE]: 'old age',
-  [metabolism.DeathCause.CONGENITAL]: 'inherited disorder',
-  [metabolism.DeathCause.POISONING]: 'poison',
-  [metabolism.DeathCause.ANIMAL]: 'animals',
-};
 
 /** "· died of thirst 3, animals 1", or nothing while no one has died. */
 function deathsText(): string {
@@ -358,6 +390,13 @@ function draw(now: number): void {
   while (flashes.length > 0 && now - flashes[0].born > FLASH_MS) flashes.shift();
   if (tick === drawnTick && flashes.length === 0) return;
   drawnTick = tick;
+  setFrame();
+  context.setTransform(frameNow.s, 0, 0, frameNow.s, -frameNow.ox * frameNow.s, -frameNow.oy * frameNow.s);
+  context.imageSmoothingEnabled = frameNow.s === 1;
+  if (frameNow.s > 1) {
+    context.fillStyle = '#0b0c0f';
+    context.fillRect(0, 0, land.W, land.H);
+  }
   context.drawImage(offscreen, 0, 0);
   const w = showWeather() ? view?.readings(climate.CLIMATE_PARTS.weather) : null;
   if (w && w[F.wetToday] === 1) {
@@ -396,17 +435,62 @@ function draw(now: number): void {
     const j = Math.floor(flash.cell / land.W) + 0.5;
     context.fillStyle = `rgba(255, 252, 214, ${(1 - age).toFixed(3)})`;
     context.beginPath();
-    context.arc(i, j, 3.5 - 1.5 * age, 0, Math.PI * 2);
+    context.arc(i, j, (3.5 - 1.5 * age) * frameNow.mark, 0, Math.PI * 2);
     context.fill();
   }
   if (inspected >= 0) {
     const i = inspected % land.W;
     const j = Math.floor(inspected / land.W);
+    const half = frameNow.s > 1 ? 0.5 + 2 * frameNow.mark : 5.5;
     context.strokeStyle = '#ffffff';
-    context.lineWidth = 2;
-    context.strokeRect(i - 5, j - 5, 11, 11);
+    context.lineWidth = 2 / frameNow.s;
+    context.strokeRect(i + 0.5 - half, j + 0.5 - half, 2 * half, 2 * half);
   }
+  context.setTransform(1, 0, 0, 1, 0, 0);
   updateClock();
+  showPeople(now);
+}
+
+/**
+ * What part of the map is drawn: the scale `s`, the cell at the top left (`ox`, `oy`), and `mark`, the
+ * factor dots and marks are drawn at in cells, so that they grow on screen as the map is enlarged, but
+ * less than the land does (1.6 × √s on screen).
+ */
+const frameNow = { s: 1, ox: 0, oy: 0, mark: 1 };
+
+function setFrame(): void {
+  if (!land) return;
+  const s = zoom;
+  frameNow.s = s;
+  frameNow.mark = s === 1 ? 1 : 1.6 / Math.sqrt(s);
+  if (s === 1) {
+    frameNow.ox = 0;
+    frameNow.oy = 0;
+    return;
+  }
+  const [x, y] = focus();
+  const half = land.W / (2 * s);
+  const cx = Math.max(half, Math.min(land.W - half, x / land.cellSizeM));
+  const cy = Math.max(half, Math.min(land.H - half, y / land.cellSizeM));
+  frameNow.ox = cx - half;
+  frameNow.oy = cy - half;
+}
+
+/** Where the enlarged map is centred, metres: the person followed (where it died, if dead), else the living's middle. */
+function focus(): [number, number] {
+  if (!view || !watch || !land) return [0, 0];
+  const record = selected >= 0 ? watch.people.get(selected) : undefined;
+  if (record) return [record.x, record.y];
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const [, r] of watch.living()) {
+    sx += r.x;
+    sy += r.y;
+    n++;
+  }
+  if (n > 0) return [sx / n, sy / n];
+  return [(land.W * land.cellSizeM) / 2, (land.H * land.cellSizeM) / 2];
 }
 
 function frame(now: number): void {
@@ -415,15 +499,7 @@ function frame(now: number): void {
     carry += elapsed * ticksPerSecond;
     const ticks = Math.floor(carry);
     carry -= ticks;
-    // Step one tick at a time so no lightning strike goes unseen: strikes are kept only for the tick they happen in.
-    const collect = showWeather();
-    if (!collect) stepSim(sim, ticks);
-    for (let t = 0; collect && t < ticks; t++) {
-      stepSim(sim, 1);
-      const strikes = view.readings(climate.CLIMATE_PARTS.strikes);
-      if (!strikes) continue;
-      for (let n = 0; n < strikes.length && flashes.length < 600; n++) flashes.push({ cell: strikes[n], born: now });
-    }
+    advance(ticks, showWeather() ? now : -1);
   }
   lastFrame = now;
   draw(now);
@@ -445,7 +521,7 @@ function drawAnimals(): void {
   for (let s = 0; s < store.highWater; s++) {
     if (alive[s] !== 1) continue;
     const color = ANIMAL_DOT_COLORS[kind[s]] ?? [255, 0, 255];
-    const r = kind[s] === animals.AnimalKind.CAT ? 1.6 : 1 + Math.min(1.5, count[s] / 12);
+    const r = (kind[s] === animals.AnimalKind.CAT ? 1.6 : 1 + Math.min(1.5, count[s] / 12)) * frameNow.mark;
     context.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
     context.beginPath();
     context.arc(x[s] / cs, y[s] / cs, r, 0, Math.PI * 2);
@@ -453,22 +529,45 @@ function drawAnimals(): void {
   }
 }
 
-/** Every living person as a white dot with a dark rim (Phase 3.3: founders whose minds have learned nothing). */
+/**
+ * Every living person as a dot with a dark rim: white while awake, grey-blue while lying or asleep; the
+ * person followed ringed in yellow; and a red cross where each person died.
+ */
 function drawPeople(): void {
-  if (!view || !land) return;
-  const agents = view.agents;
-  const alive = agents.column('alive');
-  const x = agents.column('x');
-  const y = agents.column('y');
+  if (!view || !land || !watch) return;
   const cs = land.cellSizeM;
-  context.fillStyle = '#ffffff';
-  context.strokeStyle = 'rgba(20, 20, 20, 0.9)';
-  context.lineWidth = 0.5;
-  for (let s = 0; s < agents.highWater; s++) {
-    if (alive[s] !== 1) continue;
+  const mark = frameNow.mark;
+  const motion = view.agents.column(perception.SEEN_COLUMNS.seenMotion.name);
+  context.strokeStyle = 'rgba(214, 48, 40, 0.95)';
+  context.lineWidth = 0.9 * mark;
+  for (const r of watch.people.values()) {
+    if (r.diedAt < 0) continue;
+    const px = r.x / cs;
+    const py = r.y / cs;
+    const h = 2 * mark;
     context.beginPath();
-    context.arc(x[s] / cs, y[s] / cs, 1.3, 0, Math.PI * 2);
+    context.moveTo(px - h, py - h);
+    context.lineTo(px + h, py + h);
+    context.moveTo(px + h, py - h);
+    context.lineTo(px - h, py + h);
+    context.stroke();
+  }
+  context.strokeStyle = 'rgba(20, 20, 20, 0.9)';
+  context.lineWidth = 0.5 * mark;
+  for (const [slot, r] of watch.living()) {
+    const m = motion[slot];
+    context.fillStyle = m === perception.Motion.ASLEEP || m === perception.Motion.LYING ? '#9fb0dc' : '#ffffff';
+    context.beginPath();
+    context.arc(r.x / cs, r.y / cs, 1.3 * mark, 0, Math.PI * 2);
     context.fill();
+    context.stroke();
+  }
+  const chosen = selected >= 0 ? watch.people.get(selected) : undefined;
+  if (chosen) {
+    context.strokeStyle = '#ffd84a';
+    context.lineWidth = 0.8 * mark;
+    context.beginPath();
+    context.arc(chosen.x / cs, chosen.y / cs, 3.2 * mark, 0, Math.PI * 2);
     context.stroke();
   }
 }
@@ -485,7 +584,7 @@ function drawRockShelters(): void {
   context.fillStyle = `rgb(${SHELTER_COLOR.join(',')})`;
   for (let s = 0; s < store.highWater; s++) {
     if (alive[s] !== 1) continue;
-    const r = kind[s] === materials.RockShelterKind.CAVE ? 2.4 : 1.7;
+    const r = (kind[s] === materials.RockShelterKind.CAVE ? 2.4 : 1.7) * frameNow.mark;
     const px = x[s] / cs;
     const py = y[s] / cs;
     context.beginPath();
@@ -578,9 +677,18 @@ function animalsNear(px: number, py: number, radius: number): string[] {
 function inspect(event: MouseEvent): void {
   if (!land) return;
   const rect = canvas.getBoundingClientRect();
-  const i = Math.floor(((event.clientX - rect.left) / rect.width) * land.W);
-  const j = Math.floor(((event.clientY - rect.top) / rect.height) * land.H);
+  // Canvas pixels, then cells, through the frame last drawn.
+  const px = ((event.clientX - rect.left) / rect.width) * land.W;
+  const py = ((event.clientY - rect.top) / rect.height) * land.H;
+  const cx = frameNow.ox + px / frameNow.s;
+  const cy = frameNow.oy + py / frameNow.s;
+  const i = Math.floor(cx);
+  const j = Math.floor(cy);
   if (i < 0 || j < 0 || i >= land.W || j >= land.H) return;
+  // A tap within about 14 screen pixels of a person (or of where one died) follows that person.
+  const reach = (14 * land.W) / rect.width / frameNow.s;
+  const person = personNear(cx, cy, reach);
+  if (person >= 0) follow(person, false);
   const k = j * land.W + i;
   inspected = k;
   drawnTick = -1;
@@ -655,6 +763,131 @@ function inspect(event: MouseEvent): void {
   inspectPanel.innerHTML = `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 }
 
+// ---------------------------------------------------------------- people
+
+/** The id of the person nearest a point (in cells) within `reach` cells, the living before the dead; -1 for none. */
+function personNear(cx: number, cy: number, reach: number): number {
+  if (!watch || !land) return -1;
+  let best = -1;
+  let bestD = reach;
+  for (const alivePass of [true, false]) {
+    for (const r of watch.people.values()) {
+      if ((r.diedAt < 0) !== alivePass) continue;
+      const d = Math.hypot(r.x / land.cellSizeM - cx, r.y / land.cellSizeM - cy);
+      if (d <= bestD) {
+        bestD = d;
+        best = r.id;
+      }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+
+/** Follow a person (or stop following, given its id again from the list). From the list, a whole-map view zooms in. */
+function follow(id: number, fromList: boolean): void {
+  selected = fromList && selected === id ? -1 : id;
+  if (fromList && selected >= 0 && zoom === 1) {
+    zoom = 8;
+    zoomSelect.value = '8';
+  }
+  drawnTick = -1;
+  peopleShownAt = -Infinity;
+  draw(performance.now());
+}
+
+/** One row of the people list per person, made once and updated in place, so a tap always lands. */
+const rows = new Map<number, { item: HTMLLIElement; button: HTMLButtonElement; dead: boolean }>();
+const drivesNow = new Float64Array(DRIVE_NAMES.length);
+
+function where(r: PersonRecord): string {
+  return `${(r.x / 1000).toFixed(1)} km east, ${(r.y / 1000).toFixed(1)} km south`;
+}
+
+function escapeText(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function deathLine(r: PersonRecord): string {
+  if (!sim) return '';
+  const age = Math.floor((r.diedAt - r.born) / clock.ticksPerYear(sim.config));
+  const who = r.sex === metabolism.Sex.FEMALE ? (age < 15 ? 'girl' : 'woman') : age < 15 ? 'boy' : 'man';
+  return `${who}, ${age} · died of ${causeWords(r.causes)} on ${momentWords(sim, r.diedAt)}`;
+}
+
+/** The people list and the card of the person followed, rewritten a few times a second at most. */
+function showPeople(now: number): void {
+  if (!sim || !view || !watch || !reader) return;
+  if (now - peopleShownAt < 300) return;
+  peopleShownAt = now;
+  reader.refresh();
+  const living = watch.living();
+  const slotById = new Map<number, number>();
+  for (const [slot, r] of living) slotById.set(r.id, slot);
+  for (const r of watch.people.values()) {
+    let row = rows.get(r.id);
+    if (!row) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.id = String(r.id);
+      item.append(button);
+      livingList.append(item);
+      row = { item, button, dead: false };
+      rows.set(r.id, row);
+    }
+    const slot = slotById.get(r.id);
+    if (r.diedAt >= 0 && !row.dead) {
+      row.dead = true;
+      row.button.classList.add('dead');
+      deadList.prepend(row.item);
+    }
+    let html: string;
+    if (slot === undefined) {
+      html = `<b>#${r.id}</b> ${escapeText(deathLine(r))}`;
+    } else {
+      reader.drives(slot, drivesNow);
+      const felt = driveWords(drivesNow);
+      html = `<b>#${r.id}</b> ${escapeText(reader.who(slot))} · ${escapeText(reader.doing(slot))}${felt ? ` · <span class="felt">${escapeText(felt)}</span>` : ''}`;
+    }
+    if (row.button.innerHTML !== html) row.button.innerHTML = html;
+    row.button.classList.toggle('on', r.id === selected);
+  }
+  deadHeading.hidden = deadList.childElementCount === 0;
+  deadHeading.textContent = `Died (${deadList.childElementCount}), the latest first`;
+
+  const record = selected >= 0 ? watch.people.get(selected) : undefined;
+  if (!record) {
+    personCard.innerHTML = '<p class="hint">Tap a person on the map, or one in the list, to follow them. White dots are awake, grey-blue ones lying down or asleep, red crosses where someone died.</p>';
+    return;
+  }
+  const slot = slotById.get(record.id);
+  if (slot === undefined) {
+    personCard.innerHTML =
+      `<h3>#${record.id}</h3><p class="doing">${escapeText(deathLine(record))}</p>` +
+      `<dl><dt>Where</dt><dd>${where(record)}</dd></dl>` +
+      '<p class="hint">Tap the same person in the list to stop following.</p>';
+    return;
+  }
+  reader.drives(slot, drivesNow);
+  const bars = DRIVE_NAMES.map((name, c) => {
+    const v = Math.max(0, Math.min(1, drivesNow[c]));
+    return `<div class="drive"><span>${name}</span><span class="bar"><span style="width:${(v * 100).toFixed(0)}%"></span></span><span class="v">${Math.round(v * 100)}</span></div>`;
+  }).join('');
+  const held = reader.holding(slot);
+  const rowsHtml: Array<[string, string]> = [
+    ['Holding', held.length > 0 ? held.join('; ') : 'nothing'],
+    ['Where', where(record)],
+    ...reader.body(slot),
+    ['Has learned', reader.learned(slot)],
+  ];
+  personCard.innerHTML =
+    `<h3>#${record.id} · ${escapeText(reader.who(slot))}</h3>` +
+    `<p class="doing">${escapeText(reader.doing(slot))}</p>` +
+    `<div class="drives" aria-label="What it feels, 0 to 100">${bars}</div>` +
+    `<dl>${rowsHtml.map(([a, b]) => `<dt>${a}</dt><dd>${escapeText(b)}</dd>`).join('')}</dl>`;
+}
+
 // ---------------------------------------------------------------- controls
 
 playButton.addEventListener('click', () => {
@@ -662,6 +895,17 @@ playButton.addEventListener('click', () => {
   playButton.textContent = playing ? '⏸ Pause' : '▶ Play';
   carry = 0;
 });
+zoomSelect.addEventListener('change', () => {
+  zoom = Number(zoomSelect.value);
+  drawnTick = -1;
+  draw(performance.now());
+});
+for (const list of [livingList, deadList]) {
+  list.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest('button');
+    if (button && button.dataset.id) follow(Number(button.dataset.id), true);
+  });
+}
 speedSelect.addEventListener('change', () => {
   ticksPerSecond = Number(speedSelect.value);
   if (fastSpeed()) flashes.length = 0;
@@ -700,6 +944,7 @@ canvas.addEventListener('click', inspect);
 
 const initial = readHash();
 seedInput.value = String(initial.seed);
+warmInput.checked = initial.warm;
 circInput.value = String(initial.circumscription);
 circOut.textContent = initial.circumscription.toFixed(2);
 openAt = initial.tick;

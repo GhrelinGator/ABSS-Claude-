@@ -58,7 +58,7 @@ canvas {
 .date { font-weight: 600; flex-basis: 100%; }
 .sky { color: var(--muted); }
 
-section.controls, section.inspect, section.world {
+section.controls, section.inspect, section.world, section.people {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -114,3 +114,23 @@ footer a { color: var(--accent); }
 .selfcheck.ok { color: var(--accent); }
 .selfcheck.bad { color: var(--bad); font-weight: 600; }
 .small { font-size: 0.78rem; }
+
+.people h3 { margin: 0 0 4px; font-size: 1rem; }
+.person { margin-bottom: 10px; }
+.person .hint { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.person .doing { margin: 0 0 8px; font-weight: 600; }
+.person dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 8px 0 0; font-size: 0.9rem; }
+.person dt { color: var(--muted); }
+.person dd { margin: 0; font-variant-numeric: tabular-nums; }
+.drives { display: grid; gap: 3px; font-size: 0.85rem; }
+.drive { display: grid; grid-template-columns: 6.2em 1fr 2.2em; align-items: center; gap: 8px; }
+.drive .bar { height: 9px; background: #2a2f37; border-radius: 4px; overflow: hidden; }
+.drive .bar span { display: block; height: 100%; background: var(--warn); }
+.drive .v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.people-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.people-list button { width: 100%; min-height: 36px; text-align: left; font-size: 0.86rem; padding: 5px 10px; line-height: 1.35; }
+.people-list button.on { background: #4a4428; border-color: #ffd84a; }
+.people-list button.dead { color: var(--muted); }
+.people-list .felt { color: var(--warn); }
+.dead-heading { margin: 12px 0 6px; font-size: 0.92rem; color: var(--muted); }
+.dead-heading[hidden] { display: none; }

@@ -21,6 +21,15 @@ export * as metabolism from './body/metabolism.ts';
 export { formBody, ingest } from './body/metabolism.ts';
 export type { BodySpec } from './body/metabolism.ts';
 export { Soil, TERRAIN_LAYERS, Water } from './world/terrain.ts';
+// Lookups and pure readers the viewer uses to describe each person (D-070); nothing here writes state.
+export * as heat from './body/heat.ts';
+export * as injury from './body/injury.ts';
+export { GUT_COLUMNS } from './body/gut.ts';
+export * as acts from './mind/acts.ts';
+export * as cues from './mind/cues.ts';
+export * as perception from './mind/perception.ts';
+export * as interoception from './mind/interoception.ts';
+export { MEMORY_COLUMNS } from './mind/memory.ts';
 export { defineDial, defineDrive, definePrimitive, defineSystem } from './core/registry.ts';
 export type { DialDef, DriveDef, PrimitiveDef, SystemDef, SystemSpec } from './core/registry.ts';
 export { RECORDED_MATH_DIGESTS, arithmeticProblems, portableMathDigests } from './core/selfcheck.ts';
