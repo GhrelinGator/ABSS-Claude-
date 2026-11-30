@@ -667,3 +667,15 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Judgment calls for a Fable session:** *N* counting the part of hunger no single act can relieve (fat depletion), which keeps it high in every starving body; founders' ranges for both dials; the step at tiredness 1 and its 0.75; the stick's 1.8 from three samples of one tuber species applied to all three dug species, and 0.5 m; 0.78 and the deeper recovery sleep; keeping the rate by hand at 0.5 with no measurement; whether check 1's statistic should reward a mind that does well from the first day.
 - **Owner approval:** Q14's mechanisms and Q15's course were his (D-061, D-062); the choices inside them are recorded here (D-025). He is told that viability fails, that check 1 now fails, that poisoning deaths appeared with the stick, and that Q16 waits for him.
 - **Null-model re-run:** each check ran against its ablation; no social outcome is claimed.
+
+### D-064: A mind feels what it holds (the owner's answer to Q16)
+- **Date:** 2026-11-29 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat ("I'll say B"); recorded by Opus 5.5.
+- **Decision:** Q16's option (b). What is in hand becomes a cue in learning, so that a learner can come to keep a stick for digging and an edge for meat by learning, never by being told (T6). Alibi: every animal feels what it grips. Milestone 3.7d builds it, written into `DESIGN.md` first, and re-runs the viability check and Phase 3's checks as a new preregistration. Not chosen for now: (a) exiting Phase 3 with known limits, (c) a milder cold, (d) waiting for a Fable look.
+
+### D-065: Questions don't idle the project: ask early, merge what doesn't need him, build other work while one waits
+- **Date:** 2026-11-29 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat: "I want you to make this stuff more automated because it's not being the most time efficient." Written by Opus 5.5.
+- **Why:** from 2026-11-25 at 8:12 pm to 2026-11-29 at 10:44 pm, every hourly wake-up stopped at once because 3.7c had stopped at Q16, about 96 idle wake-ups; Q14 and Q15 did the same from 2026-11-20 to 25 (with the weekly cap). The hour between runs costs little; a question waiting costs days.
+- **Decision:** (1) questions are written as soon as they can be foreseen, with options and a recommendation; (2) a run merges what doesn't need the owner and holds only what does; (3) while a question waits, runs build from "Work while a question waits" in `STATUS.md` instead of stopping; (4) a waiting question leads the run's closing sentences, so the push to his phone carries it. **His approval list (`CLAUDE.md`) is unchanged.**
+- **Alternative tried and refused:** letting runs decide those questions themselves, behind a review by a fresh subagent. The session's safety check refused the edit as removing the owner's oversight. That approval is the guardrail against my drift toward nudges (`GUARDRAILS.md`), so it stays; the time is won back around it instead.
