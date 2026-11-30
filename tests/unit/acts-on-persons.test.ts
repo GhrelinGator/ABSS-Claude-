@@ -209,15 +209,18 @@ test('strike a person: blows with a held thing wound and bleed, land more on a s
   stepSim(sim, 1);
   const { acts, tally } = handOn(sim);
   assert.equal(act(sim, acts, b, Act.STRIKE, c), ActEnd.FAILED, 'nothing held: no blow');
-  holdIn(sim, b, 0, 1, 0.3, 0);
-  // Light blunt blows on an awake body: a little wound and bleeding, marked as struck.
+  holdIn(sim, b, 0, 0.6, 0.3, 0);
+  // Light blunt blows on an awake body (a 0.6 kg thing, under 20 J): a bruise, no split skin and no
+  // bleeding (T-029), marked as struck.
   const landed = (target: number, tries: number) => {
     const before = tally[ActTally.BLOWS_ON_PERSONS];
     for (let i = 0; i < tries; i++) assert.equal(act(sim, acts, b, Act.STRIKE, target), ActEnd.DONE);
     return (tally[ActTally.BLOWS_ON_PERSONS] - before) / (tries * ACTS.blows);
   };
   const awake = landed(c, 20);
-  assert.ok(f64(sim, INJURY_COLUMNS.woundCm2.name)[c] > 0 && f64(sim, INJURY_COLUMNS.bleedMlMin.name)[c] > 0);
+  assert.ok(f64(sim, INJURY_COLUMNS.bruiseJ.name)[c] > 0);
+  assert.equal(f64(sim, INJURY_COLUMNS.woundCm2.name)[c], 0);
+  assert.equal(f64(sim, INJURY_COLUMNS.bloodLostL.name)[c] + f64(sim, INJURY_COLUMNS.bleedMlMin.name)[c], 0);
   assert.equal(f64(sim, INJURY_COLUMNS.struckAt.name)[c], sim.state.tick + 1);
   assert.deepEqual(seen(sim, b).slice(1), [Act.STRIKE, personCue(sim, c), idOf(sim, c)]);
   sleepNow(sim, d, true);
@@ -242,9 +245,10 @@ test('strike a person: blows with a held thing wound and bleed, land more on a s
   assert.ok(h.tally[ActTally.BLOWS_ON_PERSONS] >= 2, `${h.tally[ActTally.BLOWS_ON_PERSONS]} blows landed`);
   for (let t = 0; t < 6 && sim.state.agents.slotOf(eId) >= 0; t++) stepSim(sim, 1);
   assert.equal(sim.state.agents.slotOf(eId), -1, 'dead within the hour');
-  // The 20 beatings of the first two (about 25 landed blows of some 30 J each) killed them too, by blows.
-  assert.equal(deaths[DeathCause.BLOWS], 3);
-  for (const s of [c, d]) assert.equal(sim.state.agents.isAlive(s), false);
+  // The 20 beatings of the first two (about 25 and 50 landed blows of under 20 J each, below the 21 J at
+  // which a blow's harm begins, T-029) bruised them and did not kill them (before T-029 they did).
+  assert.equal(deaths[DeathCause.BLOWS], 1);
+  for (const s of [c, d]) assert.equal(sim.state.agents.isAlive(s), true);
   assert.equal(sim.state.agents.isAlive(b), true);
   assert.equal(deaths[DeathCause.SHOCK], shock, 'not counted as plain shock');
 });
@@ -266,6 +270,41 @@ test('a blow hurts: a 30 J blunt blow raises pain past the 0.1 that interrupts a
   stepSim(sim, 2 * sim.config.time.ticksPerDay);
   const left = f64(sim, INJURY_COLUMNS.bruiseJ.name)[c];
   assert.ok(Math.abs(left - 15) < 0.2, `bruise after two days ${left} J`);
+});
+
+test('a blow harms only past 21 J (T-029): 200 blunt blows of 15 J bruise and hurt a sleeper but open no skin, bleed nothing and do not kill; a swing of a spade (167 J) bleeds; an edge cuts at any energy', () => {
+  const { sim, x, y } = patch(36);
+  const c = spawnWithBody(sim, x, y);
+  const d = spawnWithBody(sim, x + 5, y);
+  const e = spawnWithBody(sim, x + 10, y);
+  stepSim(sim, 1);
+  sleepNow(sim, c, true);
+  const feel = createInteroception(sim);
+  const drives = new Float64Array(CHANNELS);
+  feel.refresh();
+  feel.read(c, drives, 0);
+  const calm = drives[Channel.PAIN];
+  const cId = idOf(sim, c);
+  // A man's full swing of a light thing: 15 J a blow, ten an hour for twenty hours.
+  for (let hour = 0; hour < 20; hour++) {
+    for (let i = 0; i < 10; i++) strikeBody(sim, c, 15, 0);
+    if (hour === 0) {
+      feel.read(c, drives, 0);
+      assert.ok(drives[Channel.PAIN] - calm > 0.1, `ten blows of 15 J hurt: pain rose ${drives[Channel.PAIN] - calm}`);
+      assert.equal(f64(sim, INJURY_COLUMNS.woundCm2.name)[c], 0, 'no skin split under 21 J');
+      assert.equal(f64(sim, INJURY_COLUMNS.bleedMlMin.name)[c], 0, 'no bleeding under 21 J');
+    }
+    stepSim(sim, sim.config.time.ticksPerDay / 24);
+  }
+  assert.equal(sim.state.agents.slotOf(cId), c, '200 blows of 15 J do not kill');
+  assert.equal(f64(sim, INJURY_COLUMNS.bloodLostL.name)[c], 0);
+  // A man's mean energy with a spade (Siegenthaler et al. 2018): it splits skin and bleeds.
+  strikeBody(sim, d, 167, 0);
+  assert.ok(f64(sim, INJURY_COLUMNS.bleedMlMin.name)[d] > 0 && f64(sim, INJURY_COLUMNS.woundCm2.name)[d] > 0);
+  // A keen edge (E = 4 × 5 J = 20 J, under the threshold) cuts skin but starts no bleeding.
+  strikeBody(sim, e, 5, 1);
+  assert.ok(f64(sim, INJURY_COLUMNS.woundCm2.name)[e] > 0, 'an edge cuts at any energy');
+  assert.equal(f64(sim, INJURY_COLUMNS.bleedMlMin.name)[e], 0);
 });
 
 test('touch keeps the bodies in contact, so exposure counts each against the other; follow keeps within 10 m; attend stands and watches; both lose a person past 600 m', () => {

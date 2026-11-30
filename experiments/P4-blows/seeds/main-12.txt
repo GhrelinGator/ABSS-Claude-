@@ -1,0 +1,43 @@
+blows on persons: 100 founders, 20 days, seed 12, the Hadza's temperatures (10 s)
+alive at day 20: 66 of 100
+deaths by cause: dehydration 18, animal 6, blows 10
+bodies struck: 78; ticks with blows landed on a body: 210 (195 by one striker); of them asleep or lying: 59
+dead of blows: 10; struck within 6 h of another death: 0
+
+a blow landed (ticks with one striker; 10th / 25th / median / 75th / 90th percentile):
+  thing swung, kg:            0.00 / 0.12 / 0.37 / 0.88 / 2.52 (max 16.96, n 389)
+  its edge (0–1):             0.00 / 0.00 / 0.05 / 0.05 / 0.27 (max 0.47, n 389)
+  swing energy J (no edge):   0.0 / 3.3 / 9.6 / 23.4 / 68.0 (max 273.0, n 389)
+  effective energy E, J:      0.0 / 3.3 / 10.3 / 26.5 / 73.2 (max 313.9, n 389)
+  blood put out, mL:          0 / 11 / 40 / 100 / 270 (max 1061, n 389)
+  share edged (edge ≥ 0.5):   0.0%; E from edged things: 0.0%
+
+each body dead of blows: E landed in all (J), blood the blows put out (mL) against the fatal loss, ticks struck, blows (one striker), strikers, share of E landed asleep or lying, share from edged things, hours from first blow to death
+  #78: 932 J, 3211 of 1079 mL, 2 ticks, 5 blows, 2 strikers, still 96%, edged 0%, 12.5 h
+  #60: 698 J, 2579 of 1475 mL, 1 ticks, 5 blows, 1 striker, still 100%, edged 0%, 0.2 h
+  #76: 647 J, 2423 of 1481 mL, 3 ticks, 13 blows, 2 strikers, still 86%, edged 0%, 144.2 h
+  #97: 543 J, 2019 of 1481 mL, 2 ticks, 2 blows, 2 strikers, still 4%, edged 0%, 71.5 h
+  #23: 501 J, 1741 of 1129 mL, 7 ticks, 8 blows, 5 strikers, still 1%, edged 0%, 382.7 h
+  #83: 451 J, 1694 of 1436 mL, 1 ticks, 2 blows, 1 striker, still 0%, edged 0%, 0.2 h
+  #74: 438 J, 1504 of 1089 mL, 1 ticks, 0 blows, 1 striker, still 100%, edged 0%, 0.2 h
+  #61: 437 J, 1508 of 1070 mL, 1 ticks, 0 blows, 1 striker, still 0%, edged 0%, 0.2 h
+  #36: 360 J, 1242 of 1061 mL, 15 ticks, 33 blows, 1 striker, still 40%, edged 0%, 19.2 h
+  #80: 351 J, 1206 of 1097 mL, 1 ticks, 3 blows, 1 striker, still 100%, edged 0%, 0.3 h
+
+struck and not dead of blows (68): E landed in all, J 0 / 17 / 63 / 132 / 314 (max 482, n 68)
+  most circulating volume missing ÷ fatal: 0.00 / 0.04 / 0.13 / 0.38 / 0.64 (max 0.93, n 68)
+  ticks struck: 1 / 1 / 2 / 4 / 5 (max 10, n 68)
+dead of blows (10): E landed in all, J 360 / 437 / 501 / 647 / 932 (max 932, n 10); ticks struck 1 / 1 / 2 / 3 / 15 (max 15, n 10)
+
+things swung at the bodies dead of blows, per tick struck (kg swung, E a blow, blows, E landed, still):
+  #78: 0.7 kg 17 J ×2.0 = 34; 10.3 kg 299 J ×3.0 = 898 s
+  #60: 4.2 kg 140 J ×5.0 = 698 s
+  #76: 0.7 kg 18 J ×5.0 = 90; 0.3 kg 6 J ×4.0 = 25 s; 4.1 kg 133 J ×4.0 = 532 s
+  #97: – kg – J ×? = 21 s; 11.7 kg 261 J ×2.0 = 522
+  #23: 0.5 kg 13 J ×1.0 = 13; 0.5 kg 13 J ×1.0 = 13; 4.1 kg 117 J ×1.0 = 117; 0.3 kg 6 J ×1.0 = 6; 0.3 kg 6 J ×1.0 = 6 s; 1.6 kg 36 J ×2.0 = 73; 17.0 kg 274 J ×1.0 = 274
+  #83: 8.3 kg 226 J ×2.0 = 451
+  #74: – kg – J ×? = 438 s
+  #61: – kg – J ×? = 437
+  #36: 0.0 kg 0 J ×2.0 = 0; 0.0 kg 0 J ×1.0 = 0; 0.4 kg 12 J ×2.0 = 24; 0.4 kg 12 J ×4.0 = 48; 0.4 kg 12 J ×1.0 = 12; 0.4 kg 12 J ×2.0 = 24; 0.4 kg 12 J ×2.0 = 24; 0.4 kg 12 J ×1.0 = 12; 0.4 kg 12 J ×2.0 = 24; 0.4 kg 12 J ×2.0 = 24; 0.4 kg 12 J ×2.0 = 24; 0.4 kg 12 J ×1.0 = 12 s; 0.4 kg 12 J ×4.0 = 48 s; 0.4 kg 12 J ×3.0 = 36 s; 0.4 kg 12 J ×4.0 = 48 s
+  #80: 4.1 kg 117 J ×3.0 = 351 s
+E landed with things of 2 kg or more: 54.0% of all E; blows with them 49 of 389
