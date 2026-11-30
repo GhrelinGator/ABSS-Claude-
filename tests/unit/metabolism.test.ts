@@ -130,6 +130,96 @@ test('a lean adult with no food dies of starvation in 30–80 days, having lost 
   }
 });
 
+const withheldOf = (sim: Sim, slot: number) => col(sim, BODY_COLUMNS.basalWithheld.name)[slot];
+
+/**
+ * A body on FAST_DAY's efforts that eats, every six hours, `share` of what it spent since its last meal
+ * (0: nothing). `share` can be changed while the run goes on.
+ */
+function rationSim(spec: BodySpec): { sim: Sim; slot: number; feed: (share: number) => void } {
+  let share = 0;
+  let mark = 0;
+  const ration = defineSystem({
+    name: 'fixture.ration',
+    create: (sim) => {
+      const rest = dayScript(FAST_DAY).create(sim);
+      const out = col(sim, BODY_COLUMNS.energyOut.name);
+      return () => {
+        rest();
+        if (sim.state.tick % 36 !== 0) return;
+        for (let slot = 0; slot < sim.state.agents.highWater; slot++) {
+          if (!sim.state.agents.isAlive(slot)) continue;
+          const spent = out[slot] - mark;
+          if (share > 0 && spent > 0) ingest(sim, slot, share * spent);
+          mark = out[slot];
+        }
+      };
+    },
+  });
+  const sim = createSim(defaultConfig(3), [ration, metabolism]);
+  const slot = spawnWithBody(sim, 100, 100, spec);
+  mark = col(sim, BODY_COLUMNS.energyOut.name)[slot];
+  return { sim, slot, feed: (s: number) => { share = s; } };
+}
+
+test('a starving body withholds part of its basal rate, as Keys, Grande and Müller measured (T-025)', (t) => {
+  // Fasting, with water: early, and about 15% by three weeks (UNU 9.1 on Keys et al. 1950 and Grande).
+  const fast = rationSim(HADZA_MAN);
+  stepSim(fast.sim, 144 * 3);
+  const day3 = withheldOf(fast.sim, fast.slot);
+  stepSim(fast.sim, 144 * 18);
+  const day21 = withheldOf(fast.sim, fast.slot);
+  t.diagnostic(`fasting: ${day3.toFixed(3)} withheld at day 3, ${day21.toFixed(3)} at day 21`);
+  assert.ok(day3 > 0.02, `day 3: ${day3}`);
+  assert.ok(day21 >= 0.12 && day21 <= 0.18, `day 21: ${day21}`);
+
+  // Half of what it spends, three weeks (Müller et al. 2015: 108 kcal a day at −50% of needs).
+  const half = rationSim(HADZA_MAN);
+  half.feed(0.5);
+  stepSim(half.sim, 144 * 21);
+  const halfFed = withheldOf(half.sim, half.slot);
+  t.diagnostic(`half fed: ${halfFed.toFixed(3)} withheld at day 21`);
+  assert.ok(halfFed >= 0.03 && halfFed <= 0.09, `half fed: ${halfFed}`);
+
+  // Starved to a quarter of its mass lost, then fed what it spends: it keeps withholding while depleted
+  // (Keys's 13.8% at day 168; Dulloo & Jacquet 1998).
+  const keys = rationSim(HADZA_MAN);
+  const start = HADZA_MAN.leanKg + HADZA_MAN.fatKg;
+  let days = 0;
+  while (massOf(keys.sim, keys.slot) > 0.75 * start && days < 100) {
+    stepSim(keys.sim, 144);
+    days++;
+  }
+  keys.feed(1);
+  stepSim(keys.sim, 144 * 21);
+  const depleted = withheldOf(keys.sim, keys.slot);
+  t.diagnostic(`a quarter of mass lost in ${days} days, then fed what it spends for 21: ${depleted.toFixed(3)} withheld`);
+  assert.ok(keys.sim.state.agents.isAlive(keys.slot), 'the depleted body should live');
+  assert.ok(depleted >= 0.12 && depleted <= 0.18, `depleted: ${depleted}`);
+
+  // Refed until its fat is back, then two weeks fed what it spends: it withholds almost nothing.
+  keys.feed(2.5);
+  let refed = 0;
+  while (fatOf(keys.sim, keys.slot) < HADZA_MAN.fatKg && refed < 200) {
+    stepSim(keys.sim, 144);
+    refed++;
+  }
+  const atFat = withheldOf(keys.sim, keys.slot);
+  keys.feed(1);
+  stepSim(keys.sim, 144 * 14);
+  const after = withheldOf(keys.sim, keys.slot);
+  t.diagnostic(`refed for ${refed} days: ${atFat.toFixed(3)} withheld with fat back, ${after.toFixed(3)} two weeks later`);
+  assert.ok(after < 0.02, `refed: ${after}`);
+  assert.deepEqual(auditConserved(keys.sim.state.agents), []);
+
+  // Fed bodies withhold nothing.
+  for (const [plan, spec] of [[MAN_DAY, HADZA_MAN], [WOMAN_DAY, HADZA_WOMAN]] as const) {
+    const fed = bodySim(plan, spec);
+    stepSim(fed.sim, 144 * 10);
+    assert.ok(withheldOf(fed.sim, fed.slot) < 0.005, `fed: ${withheldOf(fed.sim, fed.slot)}`);
+  }
+});
+
 test("Forbes's rule: a lean body loses more of a deficit from lean tissue than a fat one", () => {
   const leanShare = (spec: BodySpec): number => {
     const { sim, slot } = bodySim(FAST_DAY, spec);

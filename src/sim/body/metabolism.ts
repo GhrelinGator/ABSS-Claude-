@@ -7,6 +7,7 @@
 // so no part of the body can hold energy the stock didn't account for.
 
 import { ticksPerYear } from '../core/clock.ts';
+import { exp } from '../core/dmath.ts';
 import { defineSystem } from '../core/registry.ts';
 import { CARCASS_LAYER, CARCASS_LOAD_LAYER, dilutedLoad } from '../world/animals.ts';
 import { solidsAtAge } from './lifecourse.ts';
@@ -62,6 +63,32 @@ export const METABOLISM = {
    * setting so a body model with fasting ratios could charge it.
    */
   thermicShare: 0,
+  /**
+   * Adaptive thermogenesis (§3.8, T-025): the largest share of its basal rate a starving body withholds.
+   * The UNU's account of Keys et al. (1950) and Grande: "the basal metabolic rate fell by 15%, when
+   * expressed on a fat-free basis"; 11.8–16.3% per kg of active tissue.
+   */
+  withheldMax: 0.15,
+  /**
+   * The deficit ramp, in multiples of the basal rate: nothing is withheld for a deficit below the first,
+   * all of withheldMax from the second (Müller et al. 2015: 108 kcal a day at −50% of needs, about 6% of a resting rate near 1,800 [assumed],
+   * some 0.8 × basal; Grande's and Keys's semistarvation, 1.1–1.3 × basal, the full 15%).
+   */
+  withheldDeficitFrom: 0.5,
+  withheldDeficitFull: 1.2,
+  /**
+   * The depletion ramp: all of withheldMax once lean mass is this share below built lean mass (the gap
+   * hunger opens, which closes as fat returns). Keys's men kept 13.8% at day 168, a quarter of their
+   * mass lost, near 0.19 here; Dulloo & Jacquet (1998) tied it to how depleted fat stores were.
+   */
+  withheldDepletionFull: 0.15,
+  /** Days over which the tissues' energy balance, which the deficit ramp reads, is averaged [estimate: a day's meals]. */
+  balanceDays: 1,
+  /**
+   * Time constant, days, with which the withheld share follows its target (Müller et al. 2015:
+   * significant within 3 days; the UNU: "complete by the end of three weeks").
+   */
+  withheldDays: 6,
   /** Below this share of its built lean mass, a body dies of starvation [estimate, DESIGN §3.8]. */
   starveLeanShare: 2 / 3,
   /**
@@ -171,10 +198,16 @@ export const BODY_COLUMNS = {
    * body. 0 until then.
    */
   adultFrameKg: { name: 'adultFrameKg', dtype: 'f64', category: 'body' },
+  /** Share of the basal rate the body withholds while starving (adaptive thermogenesis, §3.8, T-025); 0 when fed. */
+  basalWithheld: { name: 'basalWithheld', dtype: 'f64', category: 'body' },
+  /** The tissues' energy balance, kcal a day, averaged over about a day: what the withheld share's deficit ramp reads. */
+  netPerDay: { name: 'netPerDay', dtype: 'f64', category: 'body' },
 } as const satisfies Record<string, ColumnSpec>;
 const C = BODY_COLUMNS;
 /** body.injury's heat of healing (§3.10), named here so metabolism need not import injury. */
 const HEAL_COLUMN = 'healW';
+/** body.injury's lean tissue lost to wounds and still to be rebuilt (§3.10): not a sign of hunger. */
+const REBUILD_COLUMN = 'rebuildKg';
 /** body.fitness's trained muscle (§3.11), named here so metabolism need not import fitness. */
 const TRAINED_COLUMN = 'trainedKg';
 /** body.reproduction's heat of pregnancy and of making milk, and the mass a pregnancy adds (§3.13). */
@@ -324,6 +357,8 @@ export function formBody(sim: Sim, slot: number, spec: BodySpec): void {
   agents.column<Float64Array>(C.energyOut.name).data[slot] = 0;
   agents.column<Float64Array>(C.conditionedTo.name).data[slot] = conditioned;
   agents.column<Float64Array>(C.adultFrameKg.name).data[slot] = adultFrame;
+  agents.column<Float64Array>(C.basalWithheld.name).data[slot] = 0;
+  agents.column<Float64Array>(C.netPerDay.name).data[slot] = 0;
 }
 
 /**
@@ -367,7 +402,8 @@ export function motionKcal(massKg: number, loadKg: number, movedM: number, movin
 
 // ALIBI: a body burns energy to stay alive and more to move and work, stores the surplus as fat
 // and lean tissue, draws on them when food runs short, and dies when they run out, whether or not
-// it ever meets another body.
+// it ever meets another body. A body that burns less while its stores run down lasts longer through
+// a lean season, alone as much as among others; every mammal studied does it (T-025).
 export const metabolism: SystemDef = defineSystem({
   name: 'body.metabolism',
   declare(state: SimState) {
@@ -381,10 +417,15 @@ export const metabolism: SystemDef = defineSystem({
     const secondsPerTick = 86_400 / config.time.ticksPerDay;
     const perYear = ticksPerYear(config);
     const absorbPerTick = (M.absorbKcalPerMinute * secondsPerTick) / 60;
+    const ticksPerDay = config.time.ticksPerDay;
+    const balanceShare = 1 - exp(-1 / (M.balanceDays * ticksPerDay));
+    const withheldShare = 1 - exp(-1 / (M.withheldDays * ticksPerDay));
+    const deficitSpan = M.withheldDeficitFull - M.withheldDeficitFrom;
     const ratios = M.effortRatio;
     const dies = deathDoor(sim, 'body.metabolism');
     // The heat of healing and fighting infection, when the pipeline holds body.injury (§3.10).
     const healing = agents.hasColumn(HEAL_COLUMN);
+    const rebuilding = agents.hasColumn(REBUILD_COLUMN);
     // Trained muscle, when the pipeline holds body.fitness (§3.11): the frame is built lean mass less it.
     const training = agents.hasColumn(TRAINED_COLUMN);
     // Pregnancy and milk, when the pipeline holds body.reproduction (§3.13).
@@ -417,6 +458,9 @@ export const metabolism: SystemDef = defineSystem({
       const reproW = bearing ? agents.column<Float64Array>(REPRO_HEAT_COLUMN).data : null;
       const gravid = bearing ? agents.column<Float64Array>(GRAVID_COLUMN).data : null;
       const basalScale = inherited ? agents.column<Float64Array>(BASAL_SCALE_COLUMN).data : null;
+      const withheld = agents.column<Float64Array>(C.basalWithheld.name).data;
+      const owed = rebuilding ? agents.column<Float64Array>(REBUILD_COLUMN).data : null;
+      const balance = agents.column<Float64Array>(C.netPerDay.name).data;
 
       for (let slot = 0; slot < agents.highWater; slot++) {
         if (alive[slot] !== 1) continue;
@@ -479,6 +523,11 @@ export const metabolism: SystemDef = defineSystem({
           if (!(scale > 0)) throw new Error(`body.metabolism: agent id ${ids[slot]} has no genome; call formGenome right after formBody.`);
           spent += (scale - 1) * basalPerSecond * secondsPerTick;
         }
+        // Adaptive thermogenesis (§3.8, T-025): a starving body withholds a share of its own basal rate,
+        // whatever it is doing; what work costs above basal, and the exertion fitness reads, are unchanged.
+        const ownBasalPerSecond = basalScale ? basalScale[slot] * basalPerSecond : basalPerSecond;
+        const kept = withheld[slot];
+        if (kept > 0) spent -= kept * ownBasalPerSecond * secondsPerTick;
         heat[slot] = (spent * JOULES_PER_KCAL) / secondsPerTick;
         // Shivering: the heat body.heat asked for (DESIGN.md §3.9).
         spent += (shivering * secondsPerTick) / JOULES_PER_KCAL;
@@ -490,6 +539,18 @@ export const metabolism: SystemDef = defineSystem({
         const net = absorbed - spent;
         const newLean = leanKg + leanShiftKg(net, fatKg, forbesKgOf(leanBuilt[slot], trained ? trained[slot] : 0, adultFrame[slot]));
         lean[slot] = newLean;
+
+        // The withheld share follows its target: the larger of the deficit ramp (the balance averaged over
+        // about a day, in multiples of the basal rate) and the depletion ramp (lean mass short of built, not
+        // counting tissue a wound took that is still to be rebuilt).
+        const averaged = balance[slot] + (net * ticksPerDay - balance[slot]) * balanceShare;
+        balance[slot] = averaged;
+        let deficit = (-averaged / (ownBasalPerSecond * 86_400) - M.withheldDeficitFrom) / deficitSpan;
+        deficit = deficit < 0 ? 0 : deficit > 1 ? 1 : deficit;
+        let depletion = (1 - (owed ? newLean + owed[slot] : newLean) / leanBuilt[slot]) / M.withheldDepletionFull;
+        depletion = depletion < 0 ? 0 : depletion > 1 ? 1 : depletion;
+        const target = M.withheldMax * (deficit > depletion ? deficit : depletion);
+        withheld[slot] = kept + (target - kept) * withheldShare;
 
         effort[slot] = Effort.STILL;
         moved[slot] = 0;
