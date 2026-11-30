@@ -1,4 +1,4 @@
-knapping: 100 founders, 20 days, seed 11, the Hadza's temperatures (9 s)
+knapping: 100 founders, 20 days, seed 11, the Hadza's temperatures (10 s)
 alive at day 20: 87 of 100
 deaths by cause: dehydration 2, animal 9, blows 2
 acts: manipulate begun 664, strike begun 1272; pieces 1402, embers 0, fires lit 0; meat 1.8 kg
@@ -8,7 +8,8 @@ knapping blows (a thing struck on one held in the other hand, not wood on wood):
     struck kg:  0.00 / 0.13 / 0.35 / 0.71 / 1.69 (n 24700)
     J a blow:   0.03 / 1.33 / 4.19 / 11.39 / 26.69 (n 24700)
   pairs: granite on granite 4950, sandstone on sandstone 2400, quartzite on quartzite 1300, wood on granite 1050, wood on flint 1050, wood on quartzite 850, #11 on wood 750, sandstone on wood 650, quartzite on #11 550, quartzite on wood 500
-  of harder stone on iron sulfide (sparks): 0 blows, J – / – / – / – / – (n 0)
+  of a sparking pair (iron sulfide and stone as hard): 0 blows, J – / – / – / – / – (n 0)
+full swings of a sparking pair (iron sulfide and stone as hard), one lying: 0 blows; fires lit in ticks with knapping on it 0, swinging at it 0, both 0, neither 0
 pieces broken off by blows, lying (any act): 1434
   wood: 718, keen (edge >= 0.5) 0; g 2 / 6 / 30 / 129 / 582 (n 718)
   quartzite: 493, keen (edge >= 0.5) 372; g 3 / 16 / 24 / 36 / 46 (n 493)

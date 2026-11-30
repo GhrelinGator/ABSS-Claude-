@@ -97,7 +97,9 @@ const watchedMind = defineSystem({
         const same = s < startBefore.length && start[s] === startBefore[s];
         const worked = workS[s] - (same ? workBefore[s] : 0);
         if (!(worked > 0)) continue;
-        const o = objects.slotOf(held[s * ACTS.hands]);
+        // What a strike swings is the first thing held, in either hand (acts' `heldBy`).
+        const h0 = objects.slotOf(held[s * ACTS.hands]);
+        const o = h0 >= 0 ? h0 : objects.slotOf(held[s * ACTS.hands + 1]);
         if (o < 0) continue;
         if (k === Act.MANIPULATE) {
           const o2 = objects.slotOf(held[s * ACTS.hands + 1]);

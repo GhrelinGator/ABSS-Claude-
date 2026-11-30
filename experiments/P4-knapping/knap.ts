@@ -9,6 +9,8 @@
 //   - for every body whose act is manipulate with two things held that are not both wood (a blow on a thing
 //     held in the other hand: knapping), the seconds that act worked in this tick (`actWorkS`) ÷ ACTS.blowS as
 //     its blows, what each hand holds (material, mass) and a blow's energy from acts' own door;
+//   - full swings (strike) at a lying piece where the pair throws hot sparks (iron sulfide and stone as hard), and which of the two was going on
+//     in a tick in which acts lit a fire;
 //   - every object that came into being during the mind's step (an id at or past the store's `nextId` before
 //     it) and lies on the ground, not food: a piece broken off by a blow (flake, shard or split), with its
 //     material, mass and edge. Pieces taken up from a cell are in a hand when the step ends, portions are food.
@@ -19,7 +21,7 @@ import { createSim, stepSim } from '../../src/sim/sim.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
 import { ACT_COLUMNS, ACTS, Act, ActTally, blowEnergyJ } from '../../src/sim/mind/acts.ts';
-import { HELD_COLUMN } from '../../src/sim/mind/perception.ts';
+import { HELD_COLUMN, PerceptSource } from '../../src/sim/mind/perception.ts';
 import { MIND_PARTS } from '../../src/sim/mind/mind.ts';
 import { INJURY_COLUMNS } from '../../src/sim/body/injury.ts';
 import { Material, OBJECT_STORE, isFoodMaterial } from '../../src/sim/world/materials.ts';
@@ -56,6 +58,13 @@ interface Piece {
 }
 const knaps: Knap[] = [];
 const pieces: Piece[] = [];
+/** Blows of harder stone on iron sulfide by a full swing at a lying piece (strike), and fires lit in ticks with only knapping or only striking on it. */
+let swingSparkBlows = 0;
+const firesBy = { knap: 0, swing: 0, both: 0, neither: 0 };
+let tallyRef: Float64Array | null = null;
+/** A pair that throws hot sparks (§2.15): iron sulfide and anything within a point of its hardness or harder (flint, quartzite, granite, iron sulfide). */
+const HARDER = (m: number): boolean => m === Material.FLINT || m === Material.QUARTZITE || m === Material.GRANITE || m === Material.PYRITE;
+const SPARKS = (a: number, b: number): boolean => (a === Material.PYRITE && HARDER(b)) || (b === Material.PYRITE && HARDER(a));
 
 const realMind = SIM_PIPELINE.find((s) => s.name === 'mind')!;
 const watchedMind = defineSystem({
@@ -79,7 +88,11 @@ const watchedMind = defineSystem({
       workBefore.set(workS0.subarray(0, workBefore.length));
       startBefore.set(start0.subarray(0, startBefore.length));
       const firstNew = objects.nextId;
+      if (tallyRef === null) tallyRef = sim.state.parts.find((p) => p.name === MIND_PARTS.acts)!.readings!() as Float64Array;
+      const firesBefore = tallyRef[ActTally.FIRES_LIT];
       step();
+      let knapOnPyrite = false;
+      let swingOnPyrite = false;
       const kind = agents.column<Uint8Array>(ACT_COLUMNS.actKind.name).data;
       const workS = agents.column<Float64Array>(ACT_COLUMNS.actWorkS.name).data;
       const start = agents.column<Float64Array>(ACT_COLUMNS.actStart.name).data;
@@ -93,8 +106,24 @@ const watchedMind = defineSystem({
       const edge = objects.column<Float32Array>('edge').data;
       const holder = objects.column<Uint32Array>('holder').data;
       const tick = sim.state.tick;
+      const ref = agents.column<Float64Array>(ACT_COLUMNS.actRef.name).data;
+      const source = agents.column<Uint8Array>(ACT_COLUMNS.actSource.name).data;
       for (let s = 0; s < agents.highWater; s++) {
-        if (!agents.isAlive(s) || kind[s] !== Act.MANIPULATE) continue;
+        if (!agents.isAlive(s) || (kind[s] !== Act.MANIPULATE && kind[s] !== Act.STRIKE)) continue;
+        if (kind[s] === Act.STRIKE) {
+          if (source[s] !== PerceptSource.OBJECT) continue;
+          const same = s < startBefore.length && start[s] === startBefore[s];
+          const worked = workS[s] - (same ? workBefore[s] : 0);
+          // What a strike swings is the first thing held, in either hand (acts' `heldBy`).
+          const h0 = objects.slotOf(held[s * ACTS.hands]);
+          const a = h0 >= 0 ? h0 : objects.slotOf(held[s * ACTS.hands + 1]);
+          const t = objects.slotOf(ref[s]);
+          if (worked > 0 && a >= 0 && t >= 0 && SPARKS(material[a], material[t])) {
+            swingSparkBlows += Math.round(worked / ACTS.blowS);
+            swingOnPyrite = true;
+          }
+          continue;
+        }
         const same = s < startBefore.length && start[s] === startBefore[s];
         const worked = workS[s] - (same ? workBefore[s] : 0);
         if (!(worked > 0)) continue;
@@ -103,11 +132,14 @@ const watchedMind = defineSystem({
         if (a < 0 || b < 0) continue;
         if (material[a] === Material.WOOD && material[b] === Material.WOOD) continue; // rubbing
         const st = strength(lean[s], strain[s]) * strengthAtAge((tick - born[s]) / perYear);
+        if (SPARKS(material[a], material[b])) knapOnPyrite = true;
         knaps.push({
           blows: Math.round(worked / ACTS.blowS), hammer: material[a], hammerKg: mass[a], struck: material[b], struckKg: mass[b],
           j: blowEnergyJ(mass[a], length[a], material[a], true) * st,
         });
       }
+      const lit = tallyRef[ActTally.FIRES_LIT] - firesBefore;
+      if (lit > 0) firesBy[knapOnPyrite && swingOnPyrite ? 'both' : knapOnPyrite ? 'knap' : swingOnPyrite ? 'swing' : 'neither'] += lit;
       for (let o = 0; o < objects.highWater; o++) {
         if (!objects.isAlive(o) || objects.id.data[o] < firstNew || holder[o] !== 0 || isFoodMaterial(material[o])) continue;
         pieces.push({ material: material[o], kg: mass[o], edge: edge[o] });
@@ -135,9 +167,7 @@ const quart = (xs: number[], d = 1): string =>
 const matName = (m: number): string => Object.entries(Material).find(([, v]) => v === m)?.[0].toLowerCase() ?? `#${m}`;
 const each = <T extends { blows: number }>(xs: T[]): T[] => xs.flatMap((x) => Array.from({ length: Math.max(0, x.blows) }, () => x));
 const STONE = (m: number): boolean => m !== Material.WOOD && m !== Material.HIDE && !isFoodMaterial(m);
-const SPARKING = (k: Knap): boolean =>
-  (k.hammer === Material.PYRITE && (k.struck === Material.FLINT || k.struck === Material.QUARTZITE || k.struck === Material.GRANITE)) ||
-  (k.struck === Material.PYRITE && (k.hammer === Material.FLINT || k.hammer === Material.QUARTZITE || k.hammer === Material.GRANITE));
+const SPARKING = (k: Knap): boolean => SPARKS(k.hammer, k.struck);
 
 console.log(`knapping: ${N} founders, ${DAYS} days, seed ${seed}, the Hadza's temperatures (${seconds.toFixed(0)} s)`);
 console.log(`alive at day ${DAYS}: ${N - [...deaths].reduce((a, b) => a + b, 0)} of ${N}`);
@@ -159,7 +189,8 @@ for (const k of blows) {
   pairs.set(key, (pairs.get(key) ?? 0) + 1);
 }
 console.log(`  pairs: ${[...pairs].sort((x, y) => y[1] - x[1]).slice(0, 10).map(([m, n]) => `${m} ${n}`).join(', ')}`);
-console.log(`  of harder stone on iron sulfide (sparks): ${blows.filter(SPARKING).length} blows, J ${quart(blows.filter(SPARKING).map((k) => k.j), 2)}`);
+console.log(`  of a sparking pair (iron sulfide and stone as hard): ${blows.filter(SPARKING).length} blows, J ${quart(blows.filter(SPARKING).map((k) => k.j), 2)}`);
+console.log(`full swings of a sparking pair (iron sulfide and stone as hard), one lying: ${swingSparkBlows} blows; fires lit in ticks with knapping on it ${firesBy.knap}, swinging at it ${firesBy.swing}, both ${firesBy.both}, neither ${firesBy.neither}`);
 console.log(`pieces broken off by blows, lying (any act): ${pieces.length}`);
 const byMat = new Map<string, Piece[]>();
 for (const p of pieces) {

@@ -1,0 +1,18 @@
+knapping: 100 founders, 20 days, seed 11, the Hadza's temperatures (10 s)
+alive at day 20: 85 of 100
+deaths by cause: dehydration 3, animal 10, blows 2
+acts: manipulate begun 751, strike begun 1052; pieces 1810, embers 0, fires lit 0; meat 3.9 kg
+knapping blows (a thing struck on one held in the other hand, not wood on wood): 28200; stone on stone 8500
+  per blow (10th / 25th / median / 75th / 90th percentile):
+    hammer kg:  0.03 / 0.11 / 0.21 / 0.47 / 1.02 (n 28200)
+    struck kg:  0.00 / 0.14 / 0.34 / 0.69 / 1.65 (n 28200)
+    J a blow:   0.17 / 0.71 / 1.38 / 2.86 / 6.37 (n 28200)
+  pairs: granite on quartzite 4450, sandstone on wood 2350, #11 on quartzite 1750, #14 on #14 1700, wood on #14 1550, quartzite on quartzite 1500, #10 on quartzite 1500, #11 on granite 1000, granite on granite 900, quartzite on wood 900
+  of a sparking pair (iron sulfide and stone as hard): 0 blows, J – / – / – / – / – (n 0)
+full swings of a sparking pair (iron sulfide and stone as hard), one lying: 0 blows; fires lit in ticks with knapping on it 0, swinging at it 0, both 0, neither 0
+pieces broken off by blows, lying (any act): 1837
+  quartzite: 1119, keen (edge >= 0.5) 965; g 1 / 2 / 4 / 10 / 18 (n 1119)
+  wood: 396, keen (edge >= 0.5) 0; g 2 / 6 / 27 / 136 / 633 (n 396)
+  flint: 274, keen (edge >= 0.5) 262; g 2 / 3 / 10 / 22 / 61 (n 274)
+  sandstone: 43, keen (edge >= 0.5) 0; g 1 / 2 / 6 / 19 / 50 (n 43)
+  limestone: 5, keen (edge >= 0.5) 0; g 2 / 7 / 9 / 11 / 31 (n 5)
