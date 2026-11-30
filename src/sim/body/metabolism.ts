@@ -71,7 +71,7 @@ export const METABOLISM = {
   withheldMax: 0.15,
   /**
    * The deficit ramp, in multiples of the basal rate: nothing is withheld for a deficit below the first,
-   * all of withheldMax from the second (Müller et al. 2015: 108 kcal a day, about 6%, at −50% of needs,
+   * all of withheldMax from the second (Müller et al. 2015: 108 kcal a day at −50% of needs, about 6% of a resting rate near 1,800 [assumed],
    * some 0.8 × basal; Grande's and Keys's semistarvation, 1.1–1.3 × basal, the full 15%).
    */
   withheldDeficitFrom: 0.5,
