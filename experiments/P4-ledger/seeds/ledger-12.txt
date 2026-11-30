@@ -1,0 +1,7 @@
+seed 12, 100 founders, 20 days, the Hadza's temperatures (9.0 s)
+fingerprint: alive 48; deaths dehydration 37, animal 7, blows 8; act tally 989159811; who and where 883842567
+decisions 37387, gives done 63, blows on persons 219
+day 5: 97 alive; know 1.9 a mind (any: 0.78), 3.7 h seen an entry, seen eating 0.040 of it; entries with gives 37, with harm 31 (mean 0.26)
+day 10: 87 alive; know 3.1 a mind (any: 0.85), 4.9 h seen an entry, seen eating 0.046 of it; entries with gives 63, with harm 52 (mean 0.35)
+day 15: 51 alive; know 3.6 a mind (any: 0.90), 5.5 h seen an entry, seen eating 0.072 of it; entries with gives 45, with harm 33 (mean 0.40)
+day 20: 48 alive; know 3.9 a mind (any: 0.96), 6.6 h seen an entry, seen eating 0.098 of it; entries with gives 46, with harm 38 (mean 0.44)

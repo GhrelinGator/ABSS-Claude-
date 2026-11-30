@@ -43,6 +43,7 @@ import { TERRAIN_LAYERS, Water } from '../world/terrain.ts';
 import { ClassKind, classKind, classWhat, cuePayload, touchCue } from './cues.ts';
 import { HELD_COLUMN, Motion, PerceptSource, SEEN_COLUMNS, touchClass } from './perception.ts';
 import type { Perception } from './perception.ts';
+import type { Ledger } from './ledger.ts';
 
 /**
  * Act kinds (§5.5). 0 is "whatever was done" in an association key (§4.7.5), never an act. Since 4.3 the
@@ -279,7 +280,11 @@ function clamp(x: number, lo: number, hi: number): number {
   return x < lo ? lo : x > hi ? hi : x;
 }
 
-export function createActs(sim: Sim, perception: Perception, tally: Float64Array): Acts {
+/**
+ * The acts of the mind system. `ledger`, when given, is told of every give and every blow on a person as it
+ * lands (§5.10.7); without it nothing is recorded, and the acts do the same.
+ */
+export function createActs(sim: Sim, perception: Perception, tally: Float64Array, ledger: Ledger | null = null): Acts {
   const { config, state } = sim;
   const { widthCells: W, heightCells: H, cellSizeM: cs } = config.world;
   const world = state.world;
@@ -1166,6 +1171,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     for (let g = 0; g < K.hands; g++) if (held[slot * K.hands + g] === oid) held[slot * K.hands + g] = 0;
     got[slot] += 1;
     tally[ActTally.GIVEN] += 1;
+    if (ledger !== null) ledger.gave(slot, t);
     finish(slot, ActEnd.DONE);
   }
 
@@ -1228,12 +1234,14 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);
     if (blows > left) blows = left;
-    const still = asleep(t) || (kind[t] === Act.REST && end[t] === ActEnd.GOING);
+    const sleeping = asleep(t);
+    const still = sleeping || (kind[t] === Act.REST && end[t] === ActEnd.GOING);
     const lands = precisionOf(slot, SkillAct.STRIKE, SkillKind.AGENT) * (still ? 1 : K.blowLandsOnMoving);
     const sOff = slot * STREAM_WORDS;
     for (let b = 0; b < blows; b++) {
       if (nextFloat(rng, sOff) < lands) {
-        strikeBody(sim, t, joules, edge > 1 ? 1 : edge < 0 ? 0 : edge);
+        const e = strikeBody(sim, t, joules, edge > 1 ? 1 : edge < 0 ? 0 : edge);
+        if (ledger !== null) ledger.struck(slot, t, e, sleeping);
         tally[ActTally.BLOWS_ON_PERSONS] += 1;
       }
     }

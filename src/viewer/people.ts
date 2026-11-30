@@ -4,7 +4,10 @@
 
 import {
   GUT_COLUMNS,
+  LEDGER,
+  LEDGER_COLUMNS,
   MEMORY_COLUMNS,
+  netGivesNow,
   acts,
   clock,
   cues,
@@ -306,6 +309,8 @@ export interface PersonReader {
   body(slot: number): Array<[string, string]>;
   /** What its memory holds, in words. */
   learned(slot: number): string;
+  /** The persons its ledger holds (§5.10), in words: how many, the most seen, gives and harm. */
+  known(slot: number): string;
   /** "woman, 31" */
   who(slot: number): string;
 }
@@ -486,6 +491,36 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
       let known = 0;
       for (let n = 0; n < placeWidth; n++) if (places[slot * placeWidth + n] !== 0) known++;
       return `${associations} things it expects after doing something; ${known} place${known === 1 ? '' : 's'} where something helped; ${held} hidden cause${held === 1 ? '' : 's'} set aside`;
+    },
+
+    known(slot) {
+      const L = LEDGER.entries;
+      const ids = col(LEDGER_COLUMNS.ledId.name);
+      const seenH = col(LEDGER_COLUMNS.ledSeenH.name);
+      const eatH = col(LEDGER_COLUMNS.ledEatH.name);
+      const net = col(LEDGER_COLUMNS.ledNet.name);
+      const netAt = col(LEDGER_COLUMNS.ledNetAt.name);
+      const harm = col(LEDGER_COLUMNS.ledHarm.name);
+      const entries: number[] = [];
+      for (let e = slot * L; e < (slot + 1) * L; e++) if (ids[e] !== 0) entries.push(e);
+      if (entries.length === 0) return 'no one yet';
+      entries.sort((a, b) => seenH[b] - seenH[a] || ids[a] - ids[b]);
+      const hours = (h: number) => (h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${h.toFixed(h < 10 ? 1 : 0)} h`);
+      const most = entries.slice(0, 3).map((e) => {
+        const eating = seenH[e] > 0 ? Math.round((eatH[e] / seenH[e]) * 100) : 0;
+        return `#${ids[e]} (seen ${hours(seenH[e])}${eating > 0 ? `, eating ${eating}% of it` : ''})`;
+      });
+      const parts = [`${entries.length} ${entries.length === 1 ? 'person' : 'people'} by sight; most seen ${most.join(', ')}`];
+      const gives: string[] = [];
+      for (const e of entries) {
+        if (netAt[e] === 0) continue;
+        const now = netGivesNow(net[e], netAt[e], view.tick, sim.config.time.ticksPerDay);
+        if (Math.abs(now) >= 0.05) gives.push(`#${ids[e]} ${now > 0 ? '+' : '−'}${Math.abs(now).toFixed(1)}`);
+      }
+      if (gives.length > 0) parts.push(`things handed, received less given, fading: ${gives.slice(0, 4).join(', ')}`);
+      const hurt = entries.filter((e) => harm[e] > 0).sort((a, b) => harm[b] - harm[a] || ids[a] - ids[b]);
+      if (hurt.length > 0) parts.push(`struck by ${hurt.slice(0, 3).map((e) => `#${ids[e]} (pain ${harm[e].toFixed(2)})`).join(', ')}`);
+      return parts.join('; ');
     },
   };
 }

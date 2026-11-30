@@ -1,0 +1,3 @@
+seed 14, 100 founders, 20 days, the Hadza's temperatures (8.8 s)
+fingerprint: alive 82; deaths dehydration 4, animal 5, blows 9; act tally 935168233; who and where 623919784
+decisions 54190, gives done 139, blows on persons 620

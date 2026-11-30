@@ -18,6 +18,7 @@ import { CueKind, SELF_CUE, cue } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
 import { Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
 import { createMemory, declareMemory } from './memory.ts';
+import { createLedger, declareLedger } from './ledger.ts';
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -51,6 +52,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
       declarePerception(state);
       declareActs(state);
       declareMemory(state);
+      declareLedger(state);
       state.addPart(actTally());
     },
     create(sim: Sim) {
@@ -62,7 +64,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
       const tally = tallyPart.readings() as Float64Array;
       const perception = createPerception(sim);
       const intero = createInteroception(sim);
-      const acts = createActs(sim, perception, tally);
+      // Who it has perceived and what passed between them (§5.10): written by looks, gives and blows; read by nothing yet.
+      const ledger = createLedger(sim);
+      const acts = createActs(sim, perception, tally, ledger);
       const predictor = makePredictor(sim);
       const ticksPerHour = Math.max(1, Math.round(config.time.ticksPerDay / 24));
       const look = new Percepts();
@@ -98,6 +102,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
 
       function decide(slot: number): void {
         perception.perceive(slot, look);
+        ledger.look(slot, look);
         // What the hands hold is felt with every look (§4.16.1).
         look.touchN = acts.touchOf(slot, look.touch);
         // The act that just ended is learned from before the next is chosen (§4.10.2).
@@ -122,6 +127,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor): SystemDef {
         const tick = state.tick;
         intero.refresh();
         acts.refresh();
+        ledger.refresh();
         if (predictor.refresh) predictor.refresh();
         const alive = agents.alive.data;
         const sex = agents.column<Uint8Array>(BODY_COLUMNS.sex.name).data;
