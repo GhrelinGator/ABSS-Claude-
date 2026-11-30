@@ -1,8 +1,8 @@
 // The strike curve (docs/DESIGN.md §5.8.4, §4.9.3; T-030): a full swing turns the arm about the shoulder,
 // so a thing held in the fist strikes as before (½ × kg × (8 m/s)²), wood gripped at one end strikes harder
 // by its lever, and a long heavy thing whose weight the grip cannot hold up strikes less, or not at all. A
-// blow on a thing held in the other hand (knapping) is left as 3.3 set it until it is fitted with
-// §2.15's flaking (side item 14). The targets were written before the first run (T-030).
+// blow on a thing held in the other hand (knapping) is controlled since T-031 (tests/unit/knapping.test.ts).
+// The targets were written before the first run (T-030).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -57,9 +57,14 @@ test('long heavy wood: a 3 m pole of 10 kg lands nothing; a 2 m pole of 3 kg les
   assert.ok(blowEnergyJ(5, 2, Material.WOOD, false) < pole);
 });
 
-test('a blow on a thing held in the other hand (knapping) is left as 3.3 set it: ½ × kg × (8 m/s)², at most 300 J, no lever', () => {
-  for (const [kg, L, m] of [[0.3, 0.06, Material.FLINT], [0.6, 0.08, Material.QUARTZITE], [2, 1.5, Material.WOOD], [10, 3, Material.WOOD], [20, 4, Material.WOOD]] as const) {
-    const e = 0.5 * kg * ACTS.blowMs * ACTS.blowMs;
-    assert.equal(blowEnergyJ(kg, L, m, true), e < ACTS.blowMostJ ? e : ACTS.blowMostJ, `${kg} kg ${L} m`);
+test('a blow on a thing held in the other hand (knapping) is ½ × kg × (4 m/s)², never more than the full swing (T-031)', () => {
+  for (const [kg, L, m] of [[0.3, 0.06, Material.FLINT], [0.6, 0.08, Material.QUARTZITE], [2, 1.5, Material.WOOD], [3, 2, Material.WOOD]] as const) {
+    const e = 0.5 * kg * ACTS.knapMs * ACTS.knapMs;
+    assert.equal(blowEnergyJ(kg, L, m, true), e, `${kg} kg ${L} m`);
+    assert.ok(blowEnergyJ(kg, L, m, true) <= blowEnergyJ(kg, L, m, false));
   }
+  assert.equal(blowEnergyJ(0.6, 0.08, Material.FLINT, true), 4.8);
+  // A pole too heavy to swing by its end gives none.
+  assert.equal(blowEnergyJ(10, 3, Material.WOOD, true), 0);
+  assert.equal(blowEnergyJ(20, 4, Material.WOOD, true), 0);
 });

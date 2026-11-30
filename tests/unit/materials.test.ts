@@ -183,7 +183,7 @@ test('struck flint flakes into keen edges; limestone crumbles; mass is kept exce
   // A blow too weak to detach anything does nothing to flint.
   const a = spawnObject(sim, Material.FLINT, 50, 50, 1, 0.12, 0.1);
   const b = spawnObject(sim, Material.FLINT, 50, 50, 1, 0.12, 0.1);
-  assert.deepEqual(strikeObjects(sim, a, b, 2, 1, s, 0).pieces, []);
+  assert.deepEqual(strikeObjects(sim, a, b, 0.08, 1, s, 0).pieces, []);
 
   // Limestone never yields a keen edge, however it is struck.
   for (let n = 0; n < 20; n++) {

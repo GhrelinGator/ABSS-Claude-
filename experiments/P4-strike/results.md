@@ -35,3 +35,7 @@ Runs diverge from the first different draw, so per seed the counts move both way
 ## What it does not say
 
 Nothing here is a social measurement. Fewer deaths by blows follow from poles no longer swung at the 300 J bound by one end; sticks strike harder than before. What the arm carries into a blow, gravity's help on a body lying, and knapping's slower measured blow are not in this version (`DESIGN.md` §5.8.11 item 8; side item 14).
+
+## A correction to the watcher (2026-11-30, side work 14, D-081)
+
+`swung.ts` read the thing swung from the first hand only, so a strike with a thing in the second hand alone was missed. On seed 11 on `main` the corrected script counts 865 blows at persons against 835, 4,991 at things against 4,671, 40 at animals against 29. The script is corrected; the outputs in `seeds/` are as first recorded. The conclusions above stand: the blows added are like the rest (at persons the quartiles of mass and energy move by at most 0.02 kg and 0.1 J; the largest are the same), and the heavy things swung were wood.

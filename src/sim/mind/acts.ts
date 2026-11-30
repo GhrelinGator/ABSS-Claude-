@@ -148,13 +148,14 @@ export const ACTS = {
    * thing's centre of mass beyond the grip) reaches `gripMostNm`, fitted so that 1 m things with their mass
    * in the far quarter strike hardest at about 1.3 kg (Sprenger et al. 2016).
    *
-   * A blow on a thing held in the other hand (manipulate, knapping) is left as 3.3 set it, as if the thing
-   * were in the fist: measured knapping blows are slower (Bril, Parry & Dietrich 2015: a 600 g hammerstone
-   * meets the core at 2.4–4.0 m/s), but §2.15's flaking energies and flake sizes were set on these energies
-   * and must be fitted with them (side item 14, T-030).
+   * A blow on a thing held in the other hand (manipulate, knapping) is controlled, since the other hand holds
+   * what is struck: the thing meets it at `knapMs` (T-031: a 600 g hammerstone meets the core at 4.02 m/s for
+   * untrained knappers, 2.75 trained, 2.43 experts, Bril, Parry & Dietrich 2015; founders are novices, and
+   * choosing how hard to strike is not built), never harder than the full swing of the same thing.
    */
   blows: 5,
   blowMs: 8,
+  knapMs: 4,
   blowS: 12,
   blowMostJ: 300,
   swingArmM: 0.65,
@@ -204,14 +205,16 @@ const G = 9.81;
  * reaches beyond the hand (a lever), anything else is held in the fist. The thing's moment about the
  * shoulder J = kg × ((r + d)² + L²/12); the swing turns at most at blowMs ÷ r and gives arm and thing at
  * most blowMostJ × (1 − kg × g × d ÷ gripMostNm), shared by their moments; the thing's energy is the
- * lesser. A blow on a thing held in the other hand (`onHeld`: manipulate) is left as 3.3 set it, ½ × kg ×
- * (blowMs)², at most blowMostJ, with no lever (side item 14). Exported for watchers (experiments/P4-strike).
+ * lesser. A blow on a thing held in the other hand (`onHeld`: manipulate, knapping) is controlled: ½ × kg ×
+ * (knapMs)², never more than the full swing of the same thing (T-031), so a pole too heavy to swing by its end
+ * gives none. Exported for watchers (experiments/P4-strike, experiments/P4-knapping).
  */
 export function blowEnergyJ(kg: number, lengthM: number, material: number, onHeld: boolean): number {
   if (!(kg > 0)) return 0;
   if (onHeld) {
-    const e = 0.5 * kg * K.blowMs * K.blowMs;
-    return e < K.blowMostJ ? e : K.blowMostJ;
+    const e = 0.5 * kg * K.knapMs * K.knapMs;
+    const full = blowEnergyJ(kg, lengthM, material, false);
+    return e < full ? e : full;
   }
   const r = K.swingArmM;
   const lever = material === Material.WOOD && lengthM > 0;
@@ -1071,7 +1074,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
 
   /**
    * Strike `b` with `a` (object slots) `blows` times at `precision`, with a full swing, or (`onHeld`, b held
-   * in the other hand) a blow as 3.3 set it (T-030); returns the blows struck.
+   * in the other hand) a controlled knapping blow (T-031); returns the blows struck.
    */
   function blowsOn(slot: number, a: number, b: number, blows: number, precision: number, onHeld: boolean): number {
     const sOff = slot * STREAM_WORDS;
@@ -1185,6 +1188,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       workUsed = left;
       skills.add(slot, SkillAct.MANIPULATE, skillKind, made * K.rubS);
     } else {
+      if (!(blowJ(slot, a, true) > 0)) {
+        // Too heavy to swing by its end (T-030, T-031): nothing is struck.
+        workUsed = 0;
+        finish(slot, ActEnd.FAILED);
+        return;
+      }
       const blows = Math.floor(left / K.blowS);
       const struck = blowsOn(slot, a, b, blows, precision, true);
       if (!onFood) skills.add(slot, SkillAct.MANIPULATE, skillKind, struck * K.blowS);
