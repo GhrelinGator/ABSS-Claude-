@@ -59,6 +59,25 @@ export const NEED_CURIOSITY: DialDef = defineDial({ name: 'needCuriosity', min: 
 // drive's whole cost that a walk on a heading is worth (§4.15.2). At 0 it adds nothing.
 export const RESTLESSNESS: DialDef = defineDial({ name: 'restlessness', min: 0, max: 2, neutral: 0 });
 
+// Whom to copy (§5.6, §5.11): heuristics weighing what is watched while attending another person, each
+// allowed with an alibi as a cheap way to pick what to learn from (GUARDRAILS.md T3). Each is neutral at 0,
+// where every model and every behaviour watched counts alike, and evolution can move it either way.
+
+// ALIBI: an animal foraging within sight of others of its kind learns what is worth eating sooner, and at
+// less risk, from those it has seen at food more often; it pays among foragers that never meet again.
+// Exponent on the model's seen-eating share against everyone known (§5.11.4).
+export const SUCCESS_BIAS: DialDef = defineDial({ name: 'successBias', min: -2, max: 2, neutral: 0 });
+
+// ALIBI: where what makes another worth watching is hard to see, that others of its kind keep their eyes
+// on it is a cheap sign that something worth seeing is there (animals follow others' gaze toward food and
+// danger); it needs no lasting ties. Exponent on the hours others were seen watching the model (§5.11.4).
+export const ATTENDED_MODEL_BIAS: DialDef = defineDial({ name: 'attendedModelBias', min: -2, max: 2, neutral: 0 });
+
+// ALIBI: what many of one's kind are seen doing has been tried by many, so it is more often worth doing than
+// what one alone does (fish choose the patch most others feed at); any loose aggregation offers it.
+// Exponent on one plus the others seen doing what the model does (§5.11.4).
+export const CONFORMITY_BIAS: DialDef = defineDial({ name: 'conformityBias', min: -2, max: 2, neutral: 0 });
+
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -73,4 +92,8 @@ export const MIND_DIAL_DEFAULTS = {
   /** Neutral: a mind without a genome is 3.6b's (§4.15.3). */
   needCuriosity: 0,
   restlessness: 0,
+  /** Neutral: a mind without a genome copies without bias in whom (§5.11.4). */
+  successBias: 0,
+  attendedModelBias: 0,
+  conformityBias: 0,
 } as const;

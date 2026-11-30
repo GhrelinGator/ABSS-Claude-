@@ -18,7 +18,20 @@ import type { ColumnSpec } from '../core/store.ts';
 import type { Sink, Source } from '../core/codec.ts';
 import type { Sim, SimState, StatePart } from '../sim.ts';
 import { BODY_COLUMNS, DeathCause, Sex, deathDoor } from './metabolism.ts';
-import { CURIOSITY, EXPLORATION_TEMPERATURE, GUT_TRACE_HALF_LIFE, HIDDEN_CAUSE_BIAS, LEARNING_RATE, NEED_CURIOSITY, RESTLESSNESS, RISK_TOLERANCE, TRACE_HALF_LIFE } from '../mind/dials.ts';
+import {
+  ATTENDED_MODEL_BIAS,
+  CONFORMITY_BIAS,
+  CURIOSITY,
+  EXPLORATION_TEMPERATURE,
+  GUT_TRACE_HALF_LIFE,
+  HIDDEN_CAUSE_BIAS,
+  LEARNING_RATE,
+  NEED_CURIOSITY,
+  RESTLESSNESS,
+  RISK_TOLERANCE,
+  SUCCESS_BIAS,
+  TRACE_HALF_LIFE,
+} from '../mind/dials.ts';
 
 // ALIBI: bodies of one species grow to different sizes, and a parent's size passes in part to its
 // young; a larger body stores and carries more but costs more to keep and to grow, whether or not any
@@ -47,11 +60,13 @@ export interface GeneDial {
  * The dials on the genome, in order: the body's two (D-047), then the mind's five (3.4, DESIGN.md
  * §4.10.6), then `hiddenCauseBias` (3.5, §4.11.6, in the design's dial list since D-004 and D-005), then
  * `gutTraceHalfLife` (3.6b, §4.13.3, Q12 answered by D-056), then `needCuriosity` and `restlessness`
- * (3.7c, §4.15.3, Q14 answered by D-061); each joins with the mechanism
- * that reads it. A drive, or a bias the design does not already list, still waits for approval
+ * (3.7c, §4.15.3, Q14 answered by D-061), then the three copying biases `successBias`,
+ * `attendedModelBias` and `conformityBias` (side work 13, §5.11.5, in §5.6's list since Phase 0); each
+ * joins with the mechanism that reads it. A drive, or a bias the design does not already list, still waits for approval
  * (CLAUDE.md). Founders' ranges for the mind's survival-critical dials are viability choices (§0.2),
  * logged; `hiddenCauseBias` starts centred on its neutral value instead (D-005); `gutTraceHalfLife` is
- * drawn wide from its neutral 0 up, as D-056 asks (§4.13.3), and so are 3.7c's two (D-061).
+ * drawn wide from its neutral 0 up, as D-056 asks (§4.13.3), and so are 3.7c's two (D-061); the copying
+ * biases start centred on their neutral 0, like `hiddenCauseBias` (§0.2, D-005).
  */
 export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   { dial: FRAME_SCALE, foundersFrom: 0.75, foundersTo: 1.25, noiseSd: 0.04, mutationSd: 0.05 },
@@ -68,6 +83,10 @@ export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   // 3.7c (§4.15.3): drawn wide from the neutral 0 up.
   { dial: NEED_CURIOSITY, foundersFrom: 0, foundersTo: 2, noiseSd: 0.05, mutationSd: 0.1 },
   { dial: RESTLESSNESS, foundersFrom: 0, foundersTo: 0.5, noiseSd: 0.02, mutationSd: 0.05 },
+  // Side work 13 (§5.11.5): whom to copy, centred on the neutral 0 with a wide spread.
+  { dial: SUCCESS_BIAS, foundersFrom: -1, foundersTo: 1, noiseSd: 0.05, mutationSd: 0.1 },
+  { dial: ATTENDED_MODEL_BIAS, foundersFrom: -1, foundersTo: 1, noiseSd: 0.05, mutationSd: 0.1 },
+  { dial: CONFORMITY_BIAS, foundersFrom: -1, foundersTo: 1, noiseSd: 0.05, mutationSd: 0.1 },
 ]);
 const DIALS = GENE_DIALS.length;
 /** Index of each dial in GENE_DIALS (and in the `alleles` and `fetusDials` columns). */
@@ -83,6 +102,9 @@ export const DialIndex = {
   GUT_TRACE_HALF_LIFE: 8,
   NEED_CURIOSITY: 9,
   RESTLESSNESS: 10,
+  SUCCESS_BIAS: 11,
+  ATTENDED_MODEL_BIAS: 12,
+  CONFORMITY_BIAS: 13,
 } as const;
 
 /** Every number of genetics, in one place. Estimates unless a source is named (docs/RESEARCH.md, *Genetics*). */
@@ -131,6 +153,9 @@ export const GENETICS_COLUMNS = {
   gutTraceHalfLife: { name: 'gutTraceHalfLife', dtype: 'f64', category: 'body' },
   needCuriosity: { name: 'needCuriosity', dtype: 'f64', category: 'body' },
   restlessness: { name: 'restlessness', dtype: 'f64', category: 'body' },
+  successBias: { name: 'successBias', dtype: 'f64', category: 'body' },
+  attendedModelBias: { name: 'attendedModelBias', dtype: 'f64', category: 'body' },
+  conformityBias: { name: 'conformityBias', dtype: 'f64', category: 'body' },
   /** Age, years, at which a recessive disorder kills the body; 0 if none will. */
   disorderAtYears: { name: 'disorderAtYears', dtype: 'f64', category: 'body' },
   /** The fetus's genome, on its mother's row while she is pregnant: alleles, broken loci, expressed values. */
@@ -152,6 +177,9 @@ const EXPRESSED: readonly string[] = [
   C.gutTraceHalfLife.name,
   C.needCuriosity.name,
   C.restlessness.name,
+  C.successBias.name,
+  C.attendedModelBias.name,
+  C.conformityBias.name,
 ];
 if (EXPRESSED.length !== GENE_DIALS.length || GENE_DIALS.some((g, d) => g.dial.name !== EXPRESSED[d])) {
   throw new Error('genetics: the expressed columns do not match the dials on the genome.');
