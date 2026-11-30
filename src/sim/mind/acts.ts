@@ -137,14 +137,29 @@ export const ACTS = {
   /** Seconds to pick up or drop a thing. */
   handleS: 60,
   /**
-   * Striking: blows an act, a blow's speed (m/s), seconds a blow, and the most a swing gives the thing
-   * swung, J × strength (T-028: men's best average strike energy, 311.5 J at the best mass of about 1.3 kg,
-   * Sprenger, Siegenthaler, Kneubuehl & Jackowski 2016, Int J Legal Med; heavier things gave less).
+   * Striking: blows an act, the hand's speed in a full swing (m/s, 3.3's estimate: no stone held in the fist
+   * was measured; boxers' straight punches are about 9), seconds a blow, and the most work a swing gives arm
+   * and thing, J × strength (T-028: men's best average strike energy, 311.5 J at the best mass of about
+   * 1.3 kg, Sprenger, Siegenthaler, Kneubuehl & Jackowski 2016, Int J Legal Med; heavier things gave less).
+   *
+   * The full swing (T-030, §5.8.4): the arm turns about the shoulder, `swingArmM` from shoulder to grip
+   * [estimate], with its own moment `swingArmKgM2` about the shoulder [estimate: a 4 kg arm with a radius of
+   * gyration of 0.32 m]; the work falls to nothing as the turning load the grip holds up (kg × g × the
+   * thing's centre of mass beyond the grip) reaches `gripMostNm`, fitted so that 1 m things with their mass
+   * in the far quarter strike hardest at about 1.3 kg (Sprenger et al. 2016).
+   *
+   * A blow on a thing held in the other hand (manipulate, knapping) is left as 3.3 set it, as if the thing
+   * were in the fist: measured knapping blows are slower (Bril, Parry & Dietrich 2015: a 600 g hammerstone
+   * meets the core at 2.4–4.0 m/s), but §2.15's flaking energies and flake sizes were set on these energies
+   * and must be fitted with them (side item 14, T-030).
    */
   blows: 5,
   blowMs: 8,
   blowS: 12,
   blowMostJ: 300,
+  swingArmM: 0.65,
+  swingArmKgM2: 0.4,
+  gripMostNm: 82,
   /** Rubbing wood: an attempt's seconds and watts × strength; the act's work, s. */
   rubS: 120,
   rubW: 40,
@@ -179,6 +194,37 @@ export const ACTS = {
   limitHours: [0, 3, 1, 1, 1, 1, 12, 3, 1, 1, 1, 1, 1, 1, 3, 1] as readonly number[],
 } as const;
 const K = ACTS;
+
+/** Gravity, m/s². */
+const G = 9.81;
+
+/**
+ * A blow's energy at strength 1, J (§4.9.3, §5.8.4, T-030), with a thing of `kg`, `lengthM` long, of
+ * `material`. A full swing (strike) turns the arm about the shoulder: wood is gripped at one end and
+ * reaches beyond the hand (a lever), anything else is held in the fist. The thing's moment about the
+ * shoulder J = kg × ((r + d)² + L²/12); the swing turns at most at blowMs ÷ r and gives arm and thing at
+ * most blowMostJ × (1 − kg × g × d ÷ gripMostNm), shared by their moments; the thing's energy is the
+ * lesser. A blow on a thing held in the other hand (`onHeld`: manipulate) is left as 3.3 set it, ½ × kg ×
+ * (blowMs)², at most blowMostJ, with no lever (side item 14). Exported for watchers (experiments/P4-strike).
+ */
+export function blowEnergyJ(kg: number, lengthM: number, material: number, onHeld: boolean): number {
+  if (!(kg > 0)) return 0;
+  if (onHeld) {
+    const e = 0.5 * kg * K.blowMs * K.blowMs;
+    return e < K.blowMostJ ? e : K.blowMostJ;
+  }
+  const r = K.swingArmM;
+  const lever = material === Material.WOOD && lengthM > 0;
+  const d = lever ? 0.5 * lengthM : 0;
+  const L = lever ? lengthM : 0;
+  const reach = (r + d) * (r + d) + (L * L) / 12;
+  const j = kg * reach;
+  // ½ J (v ÷ r)², written so that a thing in the fist (reach = r²) gives ½ × kg × v² to the bit, as before.
+  const bySpeed = 0.5 * kg * K.blowMs * K.blowMs * (reach / (r * r));
+  const hold = 1 - (kg * G * d) / K.gripMostNm;
+  const byWork = hold > 0 ? (K.blowMostJ * hold * j) / (K.swingArmKgM2 + j) : 0;
+  return bySpeed < byWork ? bySpeed : byWork;
+}
 
 /** What an agent is doing (§4.9.3): body state, not anything it learned. */
 export const ACT_COLUMNS = {
@@ -432,10 +478,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     return strengthFrom(lean[slot], strain[slot]) * strengthAtAge(ageOf(slot));
   }
 
-  /** A blow's energy with a thing of `kg` (§4.9.3): ½ × kg × (8 m/s)², at most blowMostJ, × strength (T-028). */
-  function blowJ(slot: number, kg: number): number {
-    const e = 0.5 * kg * K.blowMs * K.blowMs;
-    return (e < K.blowMostJ ? e : K.blowMostJ) * strengthNow(slot);
+  /** A blow's energy with the object in slot `o` (§4.9.3, §5.8.4): `blowEnergyJ` × strength (T-028, T-030). */
+  function blowJ(slot: number, o: number, onHeld: boolean): number {
+    return blowEnergyJ(objF32('mass')[o], objF32('length')[o], objects.column<Uint8Array>('material').data[o], onHeld) * strengthNow(slot);
   }
 
   function heldBy(slot: number, out: Float64Array): number {
@@ -1021,13 +1066,16 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     finish(slot, ActEnd.DONE);
   }
 
-  /** Strike `b` with `a` (object slots) `blows` times at `precision`; returns the blows struck. */
-  function blowsOn(slot: number, a: number, b: number, blows: number, precision: number): number {
+  /**
+   * Strike `b` with `a` (object slots) `blows` times at `precision`, with a full swing, or (`onHeld`, b held
+   * in the other hand) a blow as 3.3 set it (T-030); returns the blows struck.
+   */
+  function blowsOn(slot: number, a: number, b: number, blows: number, precision: number, onHeld: boolean): number {
     const sOff = slot * STREAM_WORDS;
     let n = 0;
     for (; n < blows; n++) {
       if (objects.alive.data[a] !== 1 || objects.alive.data[b] !== 1) break;
-      const energy = blowJ(slot, objF32('mass')[a]);
+      const energy = blowJ(slot, a, onHeld);
       const out = strikeObjects(sim, a, b, energy, precision, rng, sOff);
       tally[ActTally.PIECES] += out.pieces.length;
       if (out.sparks > 0 && sparksAt(sim, ax[slot], ay[slot], out.sparks, out.sparkHeat, rng, sOff)) tally[ActTally.FIRES_LIT] += 1;
@@ -1044,7 +1092,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const o = objects.slotOf(heldScratch[0]);
-    const joules = blowJ(slot, objF32('mass')[o]);
+    const joules = blowJ(slot, o, false);
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);
     if (blows > left) blows = left;
@@ -1081,7 +1129,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     let blows = Math.floor(seconds / K.blowS);
     if (blows > left) blows = left;
     const skillKind = materialKind(objects.column<Uint8Array>('material').data[target]);
-    const struck = blowsOn(slot, striker, target, blows, precisionOf(slot, SkillAct.STRIKE, skillKind));
+    const struck = blowsOn(slot, striker, target, blows, precisionOf(slot, SkillAct.STRIKE, skillKind), false);
     got[slot] += struck;
     workUsed = struck * K.blowS;
     skills.add(slot, SkillAct.STRIKE, skillKind, workUsed);
@@ -1123,7 +1171,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       skills.add(slot, SkillAct.MANIPULATE, skillKind, made * K.rubS);
     } else {
       const blows = Math.floor(left / K.blowS);
-      const struck = blowsOn(slot, a, b, blows, precision);
+      const struck = blowsOn(slot, a, b, blows, precision, true);
       if (!onFood) skills.add(slot, SkillAct.MANIPULATE, skillKind, struck * K.blowS);
       workUsed = struck < blows ? struck * K.blowS : left;
       if (struck < blows) {
@@ -1229,7 +1277,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const o = objects.slotOf(heldScratch[0]);
-    const joules = blowJ(slot, objF32('mass')[o]);
+    const joules = blowJ(slot, o, false);
     const edge = objF32('edge')[o];
     const left = K.blows - got[slot];
     let blows = Math.floor(seconds / K.blowS);

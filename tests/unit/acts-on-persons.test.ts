@@ -209,9 +209,9 @@ test('strike a person: blows with a held thing wound and bleed, land more on a s
   stepSim(sim, 1);
   const { acts, tally } = handOn(sim);
   assert.equal(act(sim, acts, b, Act.STRIKE, c), ActEnd.FAILED, 'nothing held: no blow');
-  holdIn(sim, b, 0, 0.6, 0.3, 0);
-  // Light blunt blows on an awake body (a 0.6 kg thing, under 20 J): a bruise, no split skin and no
-  // bleeding (T-029), marked as struck.
+  holdIn(sim, b, 0, 0.4, 0.2, 0);
+  // Light blunt blows on an awake body (a stick of 0.4 kg and 0.2 m, about 16 J since T-030's lever, under
+  // 21 J): a bruise, no split skin and no bleeding (T-029), marked as struck.
   const landed = (target: number, tries: number) => {
     const before = tally[ActTally.BLOWS_ON_PERSONS];
     for (let i = 0; i < tries; i++) assert.equal(act(sim, acts, b, Act.STRIKE, target), ActEnd.DONE);
