@@ -88,6 +88,16 @@ export const PERCEPTION = {
 } as const;
 const P = PERCEPTION;
 
+// ALIBI: every animal that grips something feels what it grips, and what happens when it acts depends on
+// it, whether or not anyone else exists (§4.16).
+/**
+ * The class touch reports for a held thing (§4.16.1): the class sight would give it lying, nothing finer.
+ * -1 for a material no class names.
+ */
+export function touchClass(material: number, edge: number, lengthM: number): number {
+  return materialClass(material, edge >= PERCEPTION.edgedFrom, lengthM >= PERCEPTION.longWoodM);
+}
+
 /** What a percept refers to: a cell (by index), or the id of an object, an animal group or an agent. */
 export const PerceptSource = { CELL: 1, OBJECT: 2, ANIMAL: 3, AGENT: 4 } as const;
 
@@ -117,6 +127,9 @@ export class Percepts {
   /** Light at the eye as a share of full noon sun, and the factor it and vegetation put on every range. */
   lightLevel = 0;
   rangeFactor = 0;
+  /** What the hands hold, as touch cues (§4.16.1): `touchN` of them. A look clears it; the mind fills it. */
+  touchN = 0;
+  readonly touch = new Uint32Array(2);
 
   push(c: number, dist: number, x: number, y: number, ref: number, source: number): void {
     const n = this.n;
@@ -656,6 +669,7 @@ export function createPerception(sim: Sim): Perception {
     const f = fLight * fPlants;
 
     out.n = 0;
+    out.touchN = 0;
     out.lightLevel = lightLevel;
     out.rangeFactor = f;
     out.light = cue(CueKind.LIGHT, band);

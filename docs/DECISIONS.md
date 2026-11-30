@@ -684,3 +684,20 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Date:** 2026-11-29 · **Status:** Accepted
 - **Who:** the owner, in claude.ai chat ("That's fine. I agree"), asked ahead under D-065 so that 3.7d's result would not stop the runs; recorded by Opus 5.5.
 - **Decision:** if 3.7d's measurement still leaves founders unable to live a compressed year, the next milestone is 3.7e: ease the cold (Q16 (c)), a milder climate setting or founders starting further from winter, chosen from sources as a viability tune, logged before the change, never aimed at a survival number. If founders still cannot live a year after that, Phase 3 exits with its failed checks as known limits, as Phase 1 exited with fire (D-037), and Phase 4 starts. If 3.7d alone lets founders live a year, none of this applies.
+
+### D-067: 3.7d builds the owner's answer to Q16, a mind feels what it holds; founders still cannot live a year (a true result by D-062); 3.7e is next (D-066)
+- **Date:** 2026-11-30 (US Central night) · **Status:** Accepted, [provisional] where `DESIGN.md` §4.16 says so
+- **Who:** Opus 5.5, unattended run, on an [F] milestone (D-034), listed for a Fable second look.
+- **Decisions** (`DESIGN.md` §4.16, written before the code; T-020 logged before it):
+  1. **Touch reports a held thing's class as sight would class it lying** (material; keen edge from 0.5; wood long from 1.5 m), as a new cue kind, and nothing finer, so that no perceptual boundary is drawn where the stick's physics changes (0.5 m).
+  2. **An act is learned with what was held as it began** (`actTouch`, body state, written by acts at every begin).
+  3. **Keys:** (touch, act) and (touch, 0) as context, like warmth; and the compound (touch on the target's class, act) as a thing, the unique cue of a compound (Rescorla 1973), so the stick's extra can be the root's and not every act's. No compound for acts on persons or on nothing.
+  4. **Valuing** adds the same keys for what is held now; the bonus for uncertainty stays the (target, act) key's alone.
+  5. **The ablation** is a memory option (`createMemory(sim, { touch: false })`), not a config switch; the experiment builds the ablated mind itself, so nothing new is exported for runs.
+  6. **The table's size was not changed** although touch keys fill it (346 of 384 at day 20 against 245 without, seed 11): it was set for cost, and changing it because founders starve would be T4.
+- **Measured** (`experiments/P3-minds-exit-3/`, preregistered at `ca6a3b8` before any run of this code on seeds 11–18): viability fails on every seed (9 of 800 alive at day 48; `touch0` 6, which is exactly 3.7c); checks 3a and 4 pass, 1, 2 and 3b fail; founders did not keep or use sticks more and ate about 11% less. **By D-062 a true result; nothing is tuned.** By D-066, the next milestone is 3.7e (ease the cold).
+- **Alternatives considered:** the touch cue alone, with no compound (it would average a stick's effect over everything done with it in hand); touch at a thing's salience (it would take most of every surprise while anything is held); touch resolving length in bands of the body (finer and truer to dynamic touch, but any band edge near 0.5 m is drawn where the physics changes); counting the compound's uncertainty in the bonus for the untried (holding anything new would make every act on things look worth trying); multi-step lookahead so that fetching a stick could be valued (a new mind mechanism, for the owner).
+- **Judgment calls for a Fable session:** touch as coarse as sight; context salience for the touch keys and thing salience for the compound; recording touch at the act's start; *v* without the compound; the table filling with touch keys, and whether fewer keys or a larger table is right (`DESIGN.md` §4.16.9).
+- **Owner approval:** the mechanism was his (D-064); the choices inside it are recorded here (D-025). He is told that founders still cannot live a year, that sticks were not kept, that intake fell, and that 3.7e starts next under his D-066.
+- **Null-model re-run:** `touch0` on every seed of the viability check; each Phase 3 check against its own ablation. No social outcome is claimed.
+

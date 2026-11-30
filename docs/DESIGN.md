@@ -915,6 +915,8 @@ A cue is a 32-bit id: a 4-bit kind and a 24-bit payload. A cue is a perception, 
 | warmth | cold, mild, hot air, from the skin | interoception |
 | hidden-cause node | the node's index in this agent's own list (§4.7.8) | inference, 3.5 |
 | self | none: the cue of untargeted acts (rest, sleep, explore) | |
+| touch | the class of a held thing, as sight would class it lying | touch, 3.7d (§4.16) |
+| touch-on | a touch class with the class of the thing acted on | an act with something in hand, 3.7d (§4.16.3) |
 
 At a choice, the **context** is the place, light, day-length and warmth cues, the hidden-cause nodes active here (at most two), and up to two **salient percepts** (the nearest moving animal, agent or fire), so an attack while eating is credited to what was there, not only to what was eaten.
 
@@ -1481,7 +1483,7 @@ ALIBI (in `sleep.ts`): the pressure to sleep that builds in a nervous system whi
 `tests/unit/need-search.test.ts`: with a pressing drive that no known act relieves, an untried act gains `needCuriosity` × *N* × √*v* and a known one less; with the drive relieved by a known act, *N* falls and so does the gain; at `needCuriosity` 0 choice is exactly as before; restlessness raises explore's value by *r* × max(*d*_hunger, *d*_thirst)² and nothing else's, and not for pain or cold; both dials on the genome with founders as above; the blank predictor is unchanged. `tests/unit/skills-in-acts.test.ts` (added to): a body holding a stick of 0.5 m digs tubers 3.6 times as fast as by hand, one holding a 0.3 m piece does not, and a stick does nothing for berries; hand work keeps its pace below tiredness 1 and falls to 0.75 at it. `tests/unit/sleep-limit.test.ts`: a body past the limit falls asleep whatever it was doing and is marked so, and one under it walks on; a sleep it could not refuse is not ended by thirst crossing 0.8 at the hour, a chosen sleep is, and pain ends both (a body still past the limit then sleeps again); removing the rule fails the test. Two older tests had let a real mind act before measuring (a body in a fire, an expert's hands) and now fix what they measure (no minds; empty hands). `tests/unit/minds.test.ts`'s decision-rate bound moved from 0.3 to 0.4 (§4.15.9).
 
 #### 4.15.8 Not in this version
-- **What is in hand is not a cue in learning.** Perception leaves held things out (§4.8) and keys are (target, act) with the context of the place, light, season and salient things (§4.10.2), so a mind cannot learn that digging *with a stick* pays, only that digging pays more on average while it happens to hold one; the same is true of an edge and meat since 3.3. Making what is held a cue would be a change to perception and learning, a mind mechanism for the owner; it is not made here.
+- **What is in hand is not a cue in learning.** Perception leaves held things out (§4.8) and keys are (target, act) with the context of the place, light, season and salient things (§4.10.2), so a mind cannot learn that digging *with a stick* pays, only that digging pays more on average while it happens to hold one; the same is true of an edge and meat since 3.3. Making what is held a cue would be a change to perception and learning, a mind mechanism for the owner; it is not made here. *(The owner chose it for Q16 (D-064); built in 3.7d, §4.16.)*
 - Sticks are not shaped, sharpened or hardened in fire; any piece of wood 0.5 m long digs alike.
 - Walking's slowing by tiredness (§4.9.2) is unchanged; see §4.15.4.
 - Whether the mating and separation channels should count in the unmet need (§4.15.1) is Phase 4's question.
@@ -1499,6 +1501,55 @@ ALIBI (in `sleep.ts`): the pressure to sleep that builds in a nervous system whi
 - **Cold** is the second cause of death: more founders live into the compressed winter (§4.14.3).
 - The Phase 3 checks (`results.md`): 3a and 4 pass; 1 (now), 2 and 3b fail. Check 1 failed because learners start better on day 1, so their lifetime's rise over the baseline is smaller, and on one seed they traded energy for less poison.
 - **Answered 2026-11-29 (Q16, D-064):** a mind feels what it holds (milestone 3.7d), measured again before anything is done about the cold.
+
+### 4.16 A mind feels what it holds (Phase 3.7d) [provisional]
+
+Written in 3.7d (2026-11-30, an [F] milestone run on Opus, unattended) before the code. It builds the owner's answer to Q16 (D-064): what is in hand becomes a cue in learning, so that outcomes of acts can be learned as depending on it. It is logged as T-020 before any code changed. Code: `src/sim/mind/cues.ts` (two cue kinds), `perception.ts` (what touch reports), `acts.ts` (what was held as an act began), `memory.ts` (the keys), `mind.ts` (the look's touch). Nothing here names a use: a held thing is a class of thing in a hand, and every association with it starts empty (T5, T6).
+
+ALIBI (on touch, in `perception.ts`): every animal that grips something feels what it grips, and what happens when it acts depends on it, whether or not anyone else exists.
+
+#### 4.16.1 What touch reports
+Each hand's object, as a cue of a new kind, **touch** (kind 9), whose payload is the class sight would give the same thing lying (§4.8): its material; for stone, a keen edge from an edge of 0.5; for wood, long from 1.5 m. An empty hand reports nothing; two things of one class give one cue. Touch is felt at every look (`Percepts.touch`) from the agent's own hands.
+- **Touch reports nothing finer than sight's classes** [judgment call for a Fable look]. A piece of wood under 1.5 m feels like "wood, small" whether it is 0.3 m or 1.4 m, so about 83% of small wood is long enough to dig with (§4.15.5: small wood is 0.3–1.5 m, a stick digs from 0.5 m) and all long wood is. Real dynamic touch resolves a rod's length much finer (by wielding, to within roughly 10–20%; Turvey 1996, as remembered); but a band edge drawn at the stick's 0.5 m would be a boundary placed exactly where the physics changes, which would make the stick easier to learn by a choice of mine, so none was drawn.
+
+#### 4.16.2 What was held as an act began
+An act's outcome is what happened while it ran, so it is learned with what was held **as it began**: a column `actTouch` (two cues, body state like `actDrives`), written by acts when any act begins. Picking a thing up is learned with the hands as they were before it; dropping one, with it still in hand.
+
+#### 4.16.3 The keys (a change to §4.10.2)
+When an act ends, for each touch cue *t* of its start, these keys join the update:
+- **(t, act) and (t, 0), as context** (a tenth of a thing's plasticity, §4.7.6), as warmth is: what is in hand is felt through every act, like the air on the skin.
+- **(t on the target, act), as a thing**, for an act on a perceived class: a cue of a second new kind, **touch-on** (kind 10, payload *t*'s class × 256 + the target's class). It is the act on this thing *with this in hand*: the unique cue of a compound (Rescorla 1973; Whitlow & Wagner 1972, as remembered), the standard account of how animals learn that two things together predict what neither predicts alone (negative patterning, configural discriminations; Pearce 1987). Without it, (t, consume) would hold the average of everything eaten or drunk with that thing in hand, and digging with a stick could not be told from drinking with one, nor an edge on meat from an edge on berries. It is at a thing's plasticity, as the target's own key is, so a novel configuration takes most of a surprise (one-trial learning) and a familiar one barely moves.
+- Acts on persons and untargeted acts (rest, sleep, explore) get no touch-on key: a person is not a class, and for an untargeted act (t, act) already is that act with that in hand.
+
+That is up to six more keys an update (22 with the place's at most). Nothing else in learning changes. The episodic buffer still keeps the (target, act) key and the place, so a delayed consequence of an act done with something in hand is credited to the act, not to the compound (§4.16.7).
+
+#### 4.16.4 Valuing (a change to §4.10.5)
+At a choice, what is held now is what the act will begin with. Touch joins the context: *P* adds (t, 0) and the context's prediction for an act adds (t, act), for each touch cue; and a candidate on a class of thing adds each (t on its class, act) "now" vector to μ. A remembered thing elsewhere ("go there") adds it too, since the hands go with the body. Nothing is added for a candidate aimed at a person or at nothing. *v* stays the (target, act) key's alone [judgment call for a Fable look]: the bonus for uncertainty is about the act on the thing, so holding something new does not by itself make every act on things look more worth trying.
+
+**What a mind can and cannot do with it.** It can learn that digging a root with *that* in hand brings more food than digging it by hand, and choose accordingly while holding it; what striking with a given stone in hand does; that walking with a heavy stone in hand costs more. It cannot look ahead (§4.7.15): "pick up a stick, then dig" is two acts, so fetching or keeping a stick is valued only through what each act's "later" vector learns follows picking one up or dropping it (§4.7.7), and that carries only what was not already expected. Whether founders come to keep sticks is a measurement, not something built.
+
+#### 4.16.5 The ablation
+`createMemory(sim, { touch: false })` leaves touch out of learning and valuing (§4.16.3–§4.16.4) and changes nothing else: sticks and edges still dig and cut, acts still record what was held. A mind built with it is the null model for 3.7d's measurement.
+
+#### 4.16.6 Tests
+`tests/unit/touch.test.ts`: touch reports the class sight gives a held thing and nothing for an empty hand; an act records what was held as it began; digging a root with a stick and by hand teaches the touch-on key the stick's extra relief and leaves the root's own key with the rate by hand; once learned, the prediction for digging with a stick in hand exceeds that without, and for drinking with a stick in hand equals that without (the compound is the thing's, not the hand's); an untargeted act gets no touch-on key; with `touch: false` nothing of touch is learned or valued; and a mind that has learned nothing values an act the same with a stick in hand as without (nothing about what a held thing is for is given, T6).
+
+#### 4.16.7 Not in this version
+- A delayed consequence of an act done with something in hand goes to the (target, act) key only (bitter root dug with a stick comes in larger doses, §4.15.10).
+- No plans of several acts (§4.7.15): fetching a stick to dig with is not valued as such.
+- Touch reports sight's classes and nothing finer (§4.16.1).
+- What another agent holds (§5.1) waits for Phase 4.
+
+#### 4.16.8 Cost, measured
+`bench/acts.ts` (500 founders on the full map, seed 1, 2 days after a warm-up day; run beside `main` on the two cores at once, one pair): **the mind 9.67 µs per agent-tick against `main`'s 9.24** (42.2 µs a decision against 40.5), about 5% more, within the spread runs of this bench have shown on this machine; **decisions per awake agent-tick 0.320 against 0.319**. A decision reads at most two more keys a candidate on a class of thing, and only while something is held. The owner accepted a mind over its budget for now (Q13 (a), D-057); nothing was made cheaper.
+
+#### 4.16.9 What founders do now
+`experiments/P3-minds-exit-3/` (preregistered, seeds 11–18, 100 founders), against the same minds with touch left out (`touch0`, §4.16.5); every prediction held:
+- **Founders still cannot live a compressed year:** 9 of 800 alive at day 48 (6 without touch); starvation 410, hypothermia 252, animals 72, poisoning 37. Viability fails on every seed; checks 3a and 4 pass, 1, 2 and 3b fail, as in 3.7c.
+- **`touch0` reproduces 3.7c exactly** (6 of 800; the same deaths by cause): the ablation removes what 3.7d added and nothing else.
+- **Feeling what is held did not make founders keep or use sticks more:** a digging-length stick in hand about a third of waking time in both, falling slightly with experience; the share of digging done with a stick 55.8% against 54.3% by day 20.
+- **Founders ate about 11% less (1,278 kcal a founder-day against 1,442), and 50 more of 800 starved.** Touch keys fill the association table (§4.7.5's 512 slots, 384 kept): on seed 11 at day 20 a founder held 346 keys against 245, about a third of them touch keys and compounds, and 47 founders were at the limit, forgetting, against 3 (`memory-fill.ts`). The table's size was not changed: it is a capacity set for cost (§4.7.12), and changing it because founders starve would be tuning toward a survival number (T4). A Fable look should weigh whether 3.7d's keys should be fewer (the touch context keys, or compounds only while something is held long enough to matter) or the table larger.
+- **By D-062 a true result; by D-066 the next milestone is 3.7e,** easing the cold, measured again with the same checks.
 
 ## 5. Interaction primitives
 
