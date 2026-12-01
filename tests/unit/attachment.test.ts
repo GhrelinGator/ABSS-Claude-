@@ -24,6 +24,8 @@ import { createMemory } from '../../src/sim/mind/memory.ts';
 import { mindSystem } from '../../src/sim/mind/mind.ts';
 import { Percepts, SEEN_COLUMNS, createPerception, declarePerception } from '../../src/sim/mind/perception.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
+import { viewOf } from '../../src/sim/readonly.ts';
+import { getObserver } from '../../src/analysis/index.ts';
 import { createSim, stepSim } from '../../src/sim/sim.ts';
 import type { Sim } from '../../src/sim/sim.ts';
 import { ANIMAL_STORE } from '../../src/sim/world/animals.ts';
@@ -389,5 +391,11 @@ test('founders in the real pipeline: bonds in range and only where attachment is
     }
     assert.ok(bonds > 0, 'some bonds form');
     if (separation) assert.ok(feeling > 0, 'some founders feel separation');
+    // The ledgers observer reads the same (§5.12, through readonly.ts).
+    const seen = getObserver('ledgers').observe(viewOf(sim));
+    assert.ok((seen.meanStrongestBond ?? 0) > 0 && (seen.meanStrongestBond ?? 1) < 1);
+    assert.equal(seen.coRearedMarks, 0);
+    if (separation) assert.ok((seen.meanSeparation ?? 0) > 0);
+    else assert.equal(seen.meanSeparation, 0);
   }
 });
