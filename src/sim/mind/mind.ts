@@ -19,8 +19,12 @@ import { CHANNELS, Channel, createInteroception } from './interoception.ts';
 import { Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
 import { createMemory, declareMemory } from './memory.ts';
 import { createLedger, declareLedger } from './ledger.ts';
+import type { LedgerOptions } from './ledger.ts';
 import { createCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
+
+/** How the mind system is built: `copying` false (§5.11.6) and `separation` false (§5.12.6) are null models. */
+export type MindOptions = CopyingOptions & LedgerOptions;
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -44,9 +48,10 @@ function actTally(): StatePart {
 /**
  * Build the mind system with a given predictor factory: memory in the real pipeline (`mind` below), the
  * blank predictor for the random-policy baseline (`blankMind`), or a stand-in in tests. `options.copying`
- * false leaves out practice by watching (§5.11.6), the null model for copying.
+ * false leaves out practice by watching (§5.11.6), the null model for copying; `options.separation` false
+ * keeps every bond and feels nothing (§5.12.6), the null model for the separation drive.
  */
-export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: CopyingOptions = {}): SystemDef {
+export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: MindOptions = {}): SystemDef {
   // ALIBI: an animal that feels its body, sees around it and does one thing at a time, chosen among what
   // it can do to what it sees, needs no other animal to do so (§4.7, §4.9).
   return defineSystem({
@@ -67,8 +72,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Copy
       const tally = tallyPart.readings() as Float64Array;
       const perception = createPerception(sim);
       const intero = createInteroception(sim);
-      // Who it has perceived and what passed between them (§5.10): written by looks, gives and blows; read by nothing yet.
-      const ledger = createLedger(sim);
+      // Who it has perceived and what passed between them (§5.10), and its bonds to them (§5.12): written by
+      // looks, gives and blows; the separation drive is worked out from it at each look (§5.12.4).
+      const ledger = createLedger(sim, options);
       const acts = createActs(sim, perception, tally, ledger);
       // What it watched while attending a person adds to its own skill (§5.11).
       const copying = createCopying(sim, ledger, tally, options);
@@ -108,6 +114,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Copy
       function decide(slot: number): void {
         perception.perceive(slot, look);
         ledger.look(slot, look);
+        // Separation is felt at looks and holds between them (§5.12.4).
+        drives[Channel.SEPARATION] = ledger.felt(slot, look);
         copying.watched(slot, look);
         // What the hands hold is felt with every look (§4.16.1).
         look.touchN = acts.touchOf(slot, look.touch);

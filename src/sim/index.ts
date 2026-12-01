@@ -30,7 +30,7 @@ export * as cues from './mind/cues.ts';
 export * as perception from './mind/perception.ts';
 export * as interoception from './mind/interoception.ts';
 export { MEMORY_COLUMNS } from './mind/memory.ts';
-export { LEDGER, LEDGER_COLUMNS, netGivesNow } from './mind/ledger.ts';
+export { LEDGER, LEDGER_COLUMNS, bondAfter, netGivesNow } from './mind/ledger.ts';
 export { defineDial, defineDrive, definePrimitive, defineSystem } from './core/registry.ts';
 export type { DialDef, DriveDef, PrimitiveDef, SystemDef, SystemSpec } from './core/registry.ts';
 export { RECORDED_MATH_DIGESTS, arithmeticProblems, portableMathDigests } from './core/selfcheck.ts';

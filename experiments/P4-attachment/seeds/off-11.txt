@@ -1,0 +1,8 @@
+seed 11, 100 founders, 20 days, the Hadza's temperatures, separation off (6.1 s)
+founders able to bond (attachmentStrength > 0) 52, to feel separation 53, both 23
+alive by 5 days: 97 / 95 / 89 / 85; deaths dehydration 4, infection 1, animal 8, blows 2
+acts begun on persons: touch 152, follow 133, attend 171, give 445 (given 70), take 162; blows on persons 209
+decisions 52374, interrupts 1680; eaten 853 thousand kcal; plants 1379 kg, meat 1 kg, water 87 kg
+separation felt (hourly, the living): mean 0.000, at 0.5 or more 0.0% of hours; by day 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00
+hours with a strongest bond of 0.3 or more 1.3% (mean bond 0.34), of them with that person alive within 50 m 10.5%
+at day 20, 85 alive: entries 286, bond ≥ 0.1 20, ≥ 0.5 0; living with a bond ≥ 0.5 0; mean strongest bond 0.039; contact hours 238.3; co-reared marks 0

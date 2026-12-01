@@ -78,6 +78,19 @@ export const ATTENDED_MODEL_BIAS: DialDef = defineDial({ name: 'attendedModelBia
 // Exponent on one plus the others seen doing what the model does (§5.11.4).
 export const CONFORMITY_BIAS: DialDef = defineDial({ name: 'conformityBias', min: -2, max: 2, neutral: 0 });
 
+// Attachment and separation (§4.2, §5.12.5): each a liability centred on its neutral 0, read as max(0, value),
+// so every value at or below 0 does nothing and mutation moves it up and down alike.
+
+// ALIBI: an infant that stays near the one who feeds and carries it survives, and so does one carried by an
+// adult that stays near it; growing attached to whoever is near, feeds it and holds it is how a young animal
+// comes to know that one, with no group needed beyond the two. Gain on a bond's growth (§5.12.3).
+export const ATTACHMENT_STRENGTH: DialDef = defineDial({ name: 'attachmentStrength', min: -4, max: 4, neutral: 0 });
+
+// ALIBI: a young animal that cries and searches when its carer is gone, or a carer that searches when its
+// young is gone or hurt, loses fewer young; it needs only the two. How much the absence or visible injury of
+// a bonded other is felt (§5.12.4).
+export const SEPARATION_SENSITIVITY: DialDef = defineDial({ name: 'separationSensitivity', min: -4, max: 4, neutral: 0 });
+
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -96,4 +109,7 @@ export const MIND_DIAL_DEFAULTS = {
   successBias: 0,
   attendedModelBias: 0,
   conformityBias: 0,
+  /** Neutral: a mind without a genome forms no bonds and feels no separation (§5.12.5). */
+  attachmentStrength: 0,
+  separationSensitivity: 0,
 } as const;

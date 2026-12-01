@@ -45,7 +45,8 @@ export {
 export { Soil, TERRAIN_LAYERS, Water } from './world/terrain.ts';
 export { ACT_TALLY_PART, ActTally } from './mind/acts.ts';
 export { MEMORY, MEMORY_COLUMNS } from './mind/memory.ts';
-export { LEDGER, LEDGER_COLUMNS, netGivesNow } from './mind/ledger.ts';
+export { LEDGER, LEDGER_COLUMNS, bondAfter, netGivesNow } from './mind/ledger.ts';
+export { SEPARATION_COLUMN } from './mind/interoception.ts';
 export { Looks, Motion, SEEN_COLUMNS } from './mind/perception.ts';
 
 /** A numeric array that can be read but not written. */

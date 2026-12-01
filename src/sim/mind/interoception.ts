@@ -3,6 +3,7 @@
 // anyone chose. Fear and curiosity are not channels (§4.7.4).
 
 import { ticksPerYear } from '../core/clock.ts';
+import type { ColumnSpec } from '../core/store.ts';
 import type { Sim } from '../sim.ts';
 import { capacity as capacityFrom, FITNESS_COLUMNS, tiredness } from '../body/fitness.ts';
 import { GUT, GUT_COLUMNS, poisonStrength } from '../body/gut.ts';
@@ -31,6 +32,12 @@ export const INTEROCEPTION = {
   bruiseMostJ: 200,
 } as const;
 const K = INTEROCEPTION;
+
+/**
+ * The separation channel as worked out at the agent's last look (§5.12.4): from its ledger's bonds and what
+ * the look saw, so learned content; the ledger declares and writes it, interoception reads it.
+ */
+export const SEPARATION_COLUMN = { name: 'sepFelt', dtype: 'f32', category: 'learned' } as const satisfies ColumnSpec;
 
 /** Body state the channels read: the mind system needs the whole body stack of Phase 2 and 3.3. */
 const NEEDED = [
@@ -96,6 +103,7 @@ export function createInteroception(sim: Sim): Interoception {
   let acute = f(FITNESS_COLUMNS.acuteLoad.name);
   let pressure = f(SLEEP_COLUMNS.sleepPressure.name);
   let basalScale: Float64Array | null = agents.hasColumn(basalScaleName) ? f(basalScaleName) : null;
+  let sepFelt: Float32Array | null = agents.hasColumn(SEPARATION_COLUMN.name) ? agents.column<Float32Array>(SEPARATION_COLUMN.name).data : null;
 
   return {
     refresh() {
@@ -124,6 +132,7 @@ export function createInteroception(sim: Sim): Interoception {
       acute = f(FITNESS_COLUMNS.acuteLoad.name);
       pressure = f(SLEEP_COLUMNS.sleepPressure.name);
       basalScale = agents.hasColumn(basalScaleName) ? f(basalScaleName) : null;
+      sepFelt = agents.hasColumn(SEPARATION_COLUMN.name) ? agents.column<Float32Array>(SEPARATION_COLUMN.name).data : null;
     },
     read(slot, out, offset) {
       const tick = state.tick;
@@ -174,7 +183,8 @@ export function createInteroception(sim: Sim): Interoception {
       out[offset + Channel.FATIGUE] = 1 - (1 - sleepy) * (1 - tired);
 
       out[offset + Channel.MATING] = 0;
-      out[offset + Channel.SEPARATION] = 0;
+      // Separation: as felt at the last look (§5.12.4); it does not change between looks.
+      out[offset + Channel.SEPARATION] = sepFelt !== null ? sepFelt[slot] : 0;
     },
     gutPain(slot) {
       // The same factors as read()'s pain, with and without the gut's two.

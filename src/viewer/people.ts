@@ -7,6 +7,7 @@ import {
   LEDGER,
   LEDGER_COLUMNS,
   MEMORY_COLUMNS,
+  bondAfter,
   netGivesNow,
   acts,
   clock,
@@ -278,10 +279,14 @@ function isPicked(c: number): boolean {
   return species !== undefined && (species.woody || species.name === 'nut');
 }
 
-/** Names of the six drive channels the page shows (interoception.Channel 0–5); the other two are always 0 so far. */
-export const DRIVE_NAMES = ['Hunger', 'Thirst', 'Cold', 'Heat', 'Pain', 'Tiredness'] as const;
-const DRIVE_ADJECTIVES = ['hungry', 'thirsty', 'cold', 'hot', 'in pain', 'tired'] as const;
-const DRIVE_STRONG = ['very hungry', 'very thirsty', 'very cold', 'very hot', 'in great pain', 'very tired'] as const;
+/**
+ * Names of the seven drive channels the page shows: interoception.Channel 0–5 and, since 4.2's rest, separation
+ * (§5.12.4). Mating is always 0 until `mate` is built and is left out.
+ */
+export const DRIVE_NAMES = ['Hunger', 'Thirst', 'Cold', 'Heat', 'Pain', 'Tiredness', 'Separation'] as const;
+const DRIVE_CHANNELS = [0, 1, 2, 3, 4, 5, interoception.Channel.SEPARATION] as const;
+const DRIVE_ADJECTIVES = ['hungry', 'thirsty', 'cold', 'hot', 'in pain', 'tired', 'feeling separation'] as const;
+const DRIVE_STRONG = ['very hungry', 'very thirsty', 'very cold', 'very hot', 'in great pain', 'very tired', 'feeling strong separation'] as const;
 
 /** The drives at or above `from`, strongest first, as words: "very thirsty, hungry". */
 export function driveWords(drives: ArrayLike<number>, from = 0.4): string {
@@ -303,7 +308,7 @@ export interface PersonReader {
   doing(slot: number): string;
   /** What its hands hold, in words; empty for empty hands. */
   holding(slot: number): string[];
-  /** Its six drives now (0 to 1), written into `out`. */
+  /** Its drives now (0 to 1), in DRIVE_NAMES's order, written into `out`. */
   drives(slot: number, out: Float64Array): void;
   /** Its body as labelled lines. */
   body(slot: number): Array<[string, string]>;
@@ -438,7 +443,7 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
 
     drives(slot, out) {
       feel.read(slot, channels, 0);
-      for (let c = 0; c < DRIVE_NAMES.length; c++) out[c] = channels[c];
+      for (let c = 0; c < DRIVE_NAMES.length; c++) out[c] = channels[DRIVE_CHANNELS[c]];
     },
 
     body(slot) {
@@ -520,6 +525,17 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
       if (gives.length > 0) parts.push(`things handed, received less given, fading: ${gives.slice(0, 4).join(', ')}`);
       const hurt = entries.filter((e) => harm[e] > 0).sort((a, b) => harm[b] - harm[a] || ids[a] - ids[b]);
       if (hurt.length > 0) parts.push(`struck by ${hurt.slice(0, 3).map((e) => `#${ids[e]} (pain ${harm[e].toFixed(2)})`).join(', ')}`);
+      // Bonds as they stand now, fading over absence (§5.12.3), and the co-reared mark (§5.12.2).
+      const bond = col(LEDGER_COLUMNS.ledBond.name);
+      const seenAt = col(LEDGER_COLUMNS.ledSeenAt.name);
+      const rearH = col(LEDGER_COLUMNS.ledRearH.name);
+      const bonds = entries
+        .map((e) => [e, bondAfter(bond[e], view.tick - seenAt[e], sim.config.time.ticksPerDay)] as const)
+        .filter(([, b]) => b >= 0.05)
+        .sort((a, b) => b[1] - a[1] || ids[a[0]] - ids[b[0]]);
+      if (bonds.length > 0) parts.push(`bonds ${bonds.slice(0, 3).map(([e, b]) => `#${ids[e]} ${b.toFixed(2)}`).join(', ')}`);
+      const reared = entries.filter((e) => rearH[e] >= LEDGER.coRearedHours);
+      if (reared.length > 0) parts.push(`reared beside ${reared.slice(0, 4).map((e) => `#${ids[e]}`).join(', ')}`);
       return parts.join('; ');
     },
   };
