@@ -23,7 +23,7 @@ import { Percepts, createPerception, declarePerception, touchClass } from './per
 import { createMemory, declareMemory } from './memory.ts';
 import { createLedger, declareLedger } from './ledger.ts';
 import type { Ledger, LedgerOptions } from './ledger.ts';
-import { createCopying } from './copying.ts';
+import { createCopying, declareCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
 
 /** Whether mate is offered (§5.13.6); false is the null model for mating's description. Default true. */
@@ -32,8 +32,8 @@ export interface MatingOptions {
 }
 
 /**
- * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6) and `mating` false
- * (§5.13.6) are null models.
+ * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
+ * (§5.13.6) and `vicarious` false (§5.14.7) are null models.
  */
 export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions;
 
@@ -74,7 +74,8 @@ export function mateAversion(ledger: Ledger, slot: number, cands: Candidates, di
  * Build the mind system with a given predictor factory: memory in the real pipeline (`mind` below), the
  * blank predictor for the random-policy baseline (`blankMind`), or a stand-in in tests. `options.copying`
  * false leaves out practice by watching (§5.11.6), the null model for copying; `options.separation` false
- * keeps every bond and feels nothing (§5.12.6), the null model for the separation drive.
+ * keeps every bond and feels nothing (§5.12.6), the null model for the separation drive; `options.vicarious`
+ * false leaves out injuries seen and pulls (§5.14.7).
  */
 export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: MindOptions = {}): SystemDef {
   // ALIBI: an animal that feels its body, sees around it and does one thing at a time, chosen among what
@@ -86,6 +87,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       declareActs(state);
       declareMemory(state);
       declareLedger(state);
+      declareCopying(state);
       state.addPart(actTally());
     },
     create(sim: Sim) {
@@ -101,7 +103,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       // looks, gives and blows; the separation drive is worked out from it at each look (§5.12.4).
       const ledger = createLedger(sim, options);
       const acts = createActs(sim, perception, tally, ledger);
-      // What it watched while attending a person adds to its own skill (§5.11).
+      // What it watched while attending a person adds to its own skill (§5.11); an injury seen to appear is
+      // learned as pain, and what was seen done pulls toward the same act (§5.14).
       const copying = createCopying(sim, ledger, tally, options);
       const predictor = makePredictor(sim);
       const ticksPerHour = Math.max(1, Math.round(config.time.ticksPerDay / 24));
@@ -156,7 +159,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         ledger.look(slot, look);
         // Separation is felt at looks and holds between them (§5.12.4).
         drives[Channel.SEPARATION] = ledger.felt(slot, look);
-        copying.watched(slot, look);
+        copying.watched(slot, look, predictor);
         // What the hands hold is felt with every look (§4.16.1).
         look.touchN = acts.touchOf(slot, look.touch);
         // The act that just ended is learned from before the next is chosen (§4.10.2).
@@ -172,8 +175,13 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         if (predictor.recall) predictor.recall(slot, look, cands, drives, 0);
         if (mating) averse(slot);
         predictor.begin(slot, look);
+        const dials = predictor.dials ?? DEFAULT_CHOICE_DIALS;
+        // What it saw others do pulls toward the same acts (§5.14.4).
+        copying.pull(slot, cands, dials.explorationTemperature);
         const rng = agents.column<Uint32Array>('rng').data;
-        const i = choose(cands, predictor, drives, 0, prediction, rng, slot * STREAM_WORDS, predictor.dials ?? DEFAULT_CHOICE_DIALS);
+        const i = choose(cands, predictor, drives, 0, prediction, rng, slot * STREAM_WORDS, dials);
+        // What the person to be attended looks like now, to tell an injury that appears while it is watched (§5.14.2).
+        if (cands.act[i] === Act.ATTEND) copying.began(slot, look, cands.ref[i]);
         acts.begin(slot, cands.act[i], cands.cue[i], cands.source[i], cands.ref[i], cands.x[i], cands.y[i], drives, 0, cands.hand[i]);
         tally[ActTally.DECISIONS] += 1;
       }
@@ -256,7 +264,10 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
 /** The mind system of the real pipeline: it learns (§4.10). */
 export const mind: SystemDef = mindSystem(createMemory);
 
-/** The same mind with a predictor that never learns: the random-policy baseline (§4.9, §7.1). */
-export const blankMind: SystemDef = mindSystem(() => BLANK_PREDICTOR);
+/**
+ * The same mind with a predictor that never learns: the random-policy baseline (§4.9, §7.1). It learns
+ * nothing by watching either, and keeps no pulls (§5.14.6).
+ */
+export const blankMind: SystemDef = mindSystem(() => BLANK_PREDICTOR, { vicarious: false });
 
 export { CHOICE };

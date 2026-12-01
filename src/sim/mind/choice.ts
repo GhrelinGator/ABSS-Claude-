@@ -65,6 +65,12 @@ export interface Predictor {
   learn?(slot: number, look: Percepts, drives: Float64Array, offset: number, gutPain?: number): void;
   /** Add remembered things to the candidates, by their worth to drives `drives` (from `offset`) (§4.10.4). */
   recall?(slot: number, look: Percepts, cands: Candidates, drives: Float64Array, offset: number): void;
+  /**
+   * Agent `slot` saw an injury of pain `pain` appear on a person it attended while that person did act `act`
+   * to what it saw as cue `c`, at copying weight `weight` (§5.14.3): move only the pain it predicts for that
+   * act on that cue, and only up. Returns true if it moved. Absent: nothing is learned by watching.
+   */
+  observe?(slot: number, c: number, act: number, pain: number, weight: number): boolean;
   /** A choice is about to be valued by agent `slot`, in the context of this look. */
   begin(slot: number, look: Percepts): void;
   /**

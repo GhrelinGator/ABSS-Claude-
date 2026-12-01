@@ -24,6 +24,7 @@ import {
   ATTACHMENT_STRENGTH,
   SEPARATION_SENSITIVITY,
   CO_REARED_MATE_AVERSION,
+  IMITATION_PULL,
   CURIOSITY,
   EXPLORATION_TEMPERATURE,
   GUT_TRACE_HALF_LIFE,
@@ -66,13 +67,14 @@ export interface GeneDial {
  * (3.7c, §4.15.3, Q14 answered by D-061), then the three copying biases `successBias`,
  * `attendedModelBias` and `conformityBias` (side work 13, §5.11.5, in §5.6's list since Phase 0), then
  * `attachmentStrength` and `separationSensitivity` (4.2's rest, §5.12.5, in §3.7's list since Phase 0), then
- * `coRearedMateAversion` (4.3's last act, §5.13.5, in §3.7's list since Phase 0); each
+ * `coRearedMateAversion` (4.3's last act, §5.13.5, in §3.7's list since Phase 0), then `imitationPull`
+ * (4.4's rest, §5.14.8: the gain of the pull Q19 (b) asks for, answered by D-083); each
  * joins with the mechanism that reads it. A drive, or a bias the design does not already list, still waits for approval
  * (CLAUDE.md). Founders' ranges for the mind's survival-critical dials are viability choices (§0.2),
  * logged; `hiddenCauseBias` starts centred on its neutral value instead (D-005); `gutTraceHalfLife` is
  * drawn wide from its neutral 0 up, as D-056 asks (§4.13.3), and so are 3.7c's two (D-061); the copying
  * biases start centred on their neutral 0, like `hiddenCauseBias` (§0.2, D-005), and so do attachment's
- * two and the aversion, as liabilities like it (§5.12.5, §5.13.5).
+ * two, the aversion and the pull, as liabilities like it (§5.12.5, §5.13.5, §5.14.8).
  */
 export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   { dial: FRAME_SCALE, foundersFrom: 0.75, foundersTo: 1.25, noiseSd: 0.04, mutationSd: 0.05 },
@@ -98,6 +100,8 @@ export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   { dial: SEPARATION_SENSITIVITY, foundersFrom: -2, foundersTo: 2, noiseSd: 0.1, mutationSd: 0.2 },
   // 4.3's last act (§5.13.5): the aversion to mating with those reared beside, a liability centred on 0 (§7.5).
   { dial: CO_REARED_MATE_AVERSION, foundersFrom: -2, foundersTo: 2, noiseSd: 0.1, mutationSd: 0.2 },
+  // 4.4's rest (§5.14.8): the pull toward acts seen done, a liability centred on 0 (D-005).
+  { dial: IMITATION_PULL, foundersFrom: -2, foundersTo: 2, noiseSd: 0.1, mutationSd: 0.2 },
 ]);
 const DIALS = GENE_DIALS.length;
 /** Index of each dial in GENE_DIALS (and in the `alleles` and `fetusDials` columns). */
@@ -119,6 +123,7 @@ export const DialIndex = {
   ATTACHMENT_STRENGTH: 14,
   SEPARATION_SENSITIVITY: 15,
   CO_REARED_MATE_AVERSION: 16,
+  IMITATION_PULL: 17,
 } as const;
 
 /** Every number of genetics, in one place. Estimates unless a source is named (docs/RESEARCH.md, *Genetics*). */
@@ -173,6 +178,7 @@ export const GENETICS_COLUMNS = {
   attachmentStrength: { name: 'attachmentStrength', dtype: 'f64', category: 'body' },
   separationSensitivity: { name: 'separationSensitivity', dtype: 'f64', category: 'body' },
   coRearedMateAversion: { name: 'coRearedMateAversion', dtype: 'f64', category: 'body' },
+  imitationPull: { name: 'imitationPull', dtype: 'f64', category: 'body' },
   /** Age, years, at which a recessive disorder kills the body; 0 if none will. */
   disorderAtYears: { name: 'disorderAtYears', dtype: 'f64', category: 'body' },
   /** The fetus's genome, on its mother's row while she is pregnant: alleles, broken loci, expressed values. */
@@ -200,6 +206,7 @@ const EXPRESSED: readonly string[] = [
   C.attachmentStrength.name,
   C.separationSensitivity.name,
   C.coRearedMateAversion.name,
+  C.imitationPull.name,
 ];
 if (EXPRESSED.length !== GENE_DIALS.length || GENE_DIALS.some((g, d) => g.dial.name !== EXPRESSED[d])) {
   throw new Error('genetics: the expressed columns do not match the dials on the genome.');

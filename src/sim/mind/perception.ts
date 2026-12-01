@@ -191,6 +191,11 @@ export class Percepts {
   readonly doingOn = new Uint32Array(Percepts.CAPACITY);
   readonly holding = new Uint32Array(Percepts.CAPACITY * 2);
   readonly looks = new Uint8Array(Percepts.CAPACITY);
+  /**
+   * 1 if the named person stood near enough for an open wound or burns to show (§5.7.1's ground range), so
+   * that their absence was seen too (§5.14.2); 0 otherwise and for every other percept.
+   */
+  readonly near = new Uint8Array(Percepts.CAPACITY);
 
   push(c: number, dist: number, x: number, y: number, ref: number, source: number): void {
     const n = this.n;
@@ -207,6 +212,7 @@ export class Percepts {
     this.holding[2 * n] = 0;
     this.holding[2 * n + 1] = 0;
     this.looks[n] = 0;
+    this.near[n] = 0;
     this.n = n + 1;
   }
 }
@@ -813,6 +819,7 @@ export function createPerception(sim: Sim): Perception {
     const wound = woundCol;
     if (wound !== null && core !== null && core[s] !== 0) {
       if (d <= R[SightGroup.GROUND] * hide) {
+        out.near[n] = 1;
         if (wound[s] >= OTHERS.woundCm2 || bleedCol[s] >= OTHERS.bleedMlMin) bits |= Looks.WOUND;
         if (burnCol[s] >= OTHERS.burnShare) bits |= Looks.BURN;
       }

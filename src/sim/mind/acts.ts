@@ -311,7 +311,10 @@ export const ActTally = {
   WATCH_PRACTICE_S: 84,
   /** Mating (§5.13): pairs that mated (each pair once; each body's act also counts as done). */
   MATINGS: 85,
-  LENGTH: 86,
+  /** Watching (§5.14): injuries seen to appear that moved a predicted pain, and pulls set. */
+  WATCH_PAINS: 86,
+  WATCH_PULLS: 87,
+  LENGTH: 88,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');

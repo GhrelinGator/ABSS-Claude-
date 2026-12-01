@@ -1345,6 +1345,34 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     out[CHANNELS + 1] = vPain[s];
   }
 
+  // ---- an injury seen on a person watched (§5.14.3)
+
+  function observe(slot: number, c: number, act: number, pain: number, weight: number): boolean {
+    if (!(pain > 0) || !(weight > 0) || c === 0) return false;
+    const tick = state.tick;
+    readDials(slot);
+    const k = keyOf(c, act);
+    let s = find(slot, k);
+    // Only toward more pain: a prediction already at or above what was seen is left as it is.
+    if (s >= 0 && !(now[s * CHANNELS + Channel.PAIN] < pain)) return false;
+    if (s < 0) {
+      if (count[slot] + 1 > K.most) {
+        keep[0] = k;
+        keepN = 1;
+        forgetOne(slot, k, tick);
+        keepN = 0;
+      }
+      s = add(slot, k, tick);
+    }
+    touch(s, k, tick);
+    // The sight counts as `weight` trials' evidence about pain: the noise it brings is R ÷ weight.
+    const v = vNow[s];
+    const g = v / (v + K.outcomeNoise / weight);
+    const p = s * CHANNELS + Channel.PAIN;
+    now[p] += g * (pain - now[p]);
+    return true;
+  }
+
   function entry(slot: number, k: number, out: Float64Array): boolean {
     const s = find(slot, k);
     if (s < 0) return false;
@@ -1365,6 +1393,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     recall,
     begin,
     predict,
+    observe,
     dials,
     readDials,
     // The doors read the agent's dials first; learn() and begin() do so themselves.

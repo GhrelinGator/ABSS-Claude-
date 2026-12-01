@@ -99,6 +99,15 @@ export const SEPARATION_SENSITIVITY: DialDef = defineDial({ name: 'separationSen
 // the ledger marks co-reared by max(0, value) × the mating channel squared; at or below 0 it does nothing.
 export const CO_REARED_MATE_AVERSION: DialDef = defineDial({ name: 'coRearedMateAversion', min: -4, max: 4, neutral: 0 });
 
+// Watching (§5.14.8): a liability centred on its neutral 0, read as max(0, value), like attachment's two.
+
+// ALIBI: an animal that takes up what others of its kind are seen doing to a kind of thing (eating a food,
+// digging, standing by something) tries first what others have tried and go on doing, which is more often
+// worth doing and less often harmful than what no one is seen doing (rats come to prefer a food smelled on
+// another's breath); it needs no lasting tie to the one watched, and only what it chose to watch moves it.
+// Log-odds a full pull adds to the act seen, on things of the kind seen (§5.14.4); at or below 0 none.
+export const IMITATION_PULL: DialDef = defineDial({ name: 'imitationPull', min: -4, max: 4, neutral: 0 });
+
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -122,4 +131,6 @@ export const MIND_DIAL_DEFAULTS = {
   separationSensitivity: 0,
   /** Neutral: a mind without a genome has no aversion to mating with anyone (§5.13.5). */
   coRearedMateAversion: 0,
+  /** Neutral: a mind without a genome feels no pull toward what it saw done (§5.14.8). */
+  imitationPull: 0,
 } as const;
