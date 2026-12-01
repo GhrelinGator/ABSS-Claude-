@@ -1,0 +1,7 @@
+seed 12, 100 founders, 48 days, the Hadza's temperatures, mate on (17.1 s)
+alive by 8 days: 99 / 60 / 47 / 31 / 14 / 10; deaths starvation 21, dehydration 47, hyperthermia 1, shock 5, poisoning 3, animal 11, blows 2
+mate begun 196, done 14, failed 176; matings 7 (female–male 5, female–female 2, male–male 0); pairs 7, of them mating twice or more 0, most by one pair 1
+conceptions 0, births 0, stillbirths 0, lost 0; pregnant at the end 0; born and alive at the end 0 (oldest 0.0 days)
+mating channel (hourly, the living of 18 or more): mean 0.059, at 0.5 or more 2.0% of hours; mean readiness 0.066; woman-hours ready (age, balance and nourishment all above 0) 7.3%
+decisions 60205, interrupts 2254; acts begun on persons: touch 219, follow 163, attend 185, give 242, take 151; blows on persons 195
+eaten 1636 thousand kcal; plants 2139 kg, meat 7 kg, water 231 kg
