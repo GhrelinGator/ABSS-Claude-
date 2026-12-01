@@ -91,6 +91,14 @@ export const ATTACHMENT_STRENGTH: DialDef = defineDial({ name: 'attachmentStreng
 // a bonded other is felt (§5.12.4).
 export const SEPARATION_SENSITIVITY: DialDef = defineDial({ name: 'separationSensitivity', min: -4, max: 4, neutral: 0 });
 
+// Mating (§5.13.5): a liability centred on its neutral 0, read as max(0, value), like attachment's two.
+
+// ALIBI: where close kin are reared together, a disposition against mating with those one was reared beside
+// lowers the share of young carrying two copies of a broken recessive allele; it needs no group beyond those reared
+// together, and inbreeding depression is what can select for it (§7.5). Lowers the value of mate on a person
+// the ledger marks co-reared by max(0, value) × the mating channel squared; at or below 0 it does nothing.
+export const CO_REARED_MATE_AVERSION: DialDef = defineDial({ name: 'coRearedMateAversion', min: -4, max: 4, neutral: 0 });
+
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -112,4 +120,6 @@ export const MIND_DIAL_DEFAULTS = {
   /** Neutral: a mind without a genome forms no bonds and feels no separation (§5.12.5). */
   attachmentStrength: 0,
   separationSensitivity: 0,
+  /** Neutral: a mind without a genome has no aversion to mating with anyone (§5.13.5). */
+  coRearedMateAversion: 0,
 } as const;

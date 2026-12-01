@@ -8,7 +8,7 @@ import { nextFloat } from '../core/rng.ts';
 import { ACTS, Act } from './acts.ts';
 import { CHANNELS, Channel } from './interoception.ts';
 import { ClassKind, CueKind, classKind, cueKind, cuePayload, SELF_CUE } from './cues.ts';
-import { PerceptSource } from './perception.ts';
+import { Looks, PerceptSource } from './perception.ts';
 import type { Percepts } from './perception.ts';
 
 export const CHOICE = {
@@ -17,9 +17,10 @@ export const CHOICE = {
   persons: 4,
   /**
    * Most candidates (§4.9.5; 128 since 4.3, so four persons' acts never push things out, §5.8.8; 136 since
-   * side work 10, when plants and carcasses also offer gathering a portion and held portions offer eating, §5.9.6).
+   * side work 10, when plants and carcasses also offer gathering a portion and held portions offer eating, §5.9.6;
+   * 140 since 4.3's last act, mate on each of four persons, §5.13.6).
    */
-  most: 136,
+  most: 140,
   /** The choosing dials of a mind with no genome, and of the blank predictor (§4.7.10's toy values; 3.4 puts them on the genome) [provisional]. */
   curiosity: 0.3,
   explorationTemperature: 0.01,
@@ -118,10 +119,16 @@ export class Candidates {
   readonly spread = new Float64Array(K.most);
   /** Each candidate's predicted changes, CHANNELS a candidate (§4.15.1's unmet need reads them). */
   readonly predicted = new Float64Array(K.most * CHANNELS);
+  /**
+   * A term the body adds to a candidate's value whatever was learned: 0 but for mate on a person the chooser
+   * was reared beside, which `coRearedMateAversion` lowers (§5.13.5). Set after `gatherCandidates`.
+   */
+  readonly innate = new Float64Array(K.most);
 
   add(act: number, c: number, source: number, ref: number, x: number, y: number, dist: number, place = 0, hand = 0): void {
     if (this.n >= K.most) return;
     const i = this.n++;
+    this.innate[i] = 0;
     this.hand[i] = hand;
     this.act[i] = act;
     this.cue[i] = c;
@@ -140,9 +147,10 @@ export class Candidates {
  * 4.3 a person seen also offers touch, follow and attend, strike when something is held, give for each
  * thing held, and take for each of its hands the look saw holding something (§5.8.8). Since side work 10 a
  * plant or a carcass also offers gathering a portion (pick up) into a free hand, a portion lying offers
- * eating and picking up, and each portion held offers eating (§5.9.6).
+ * eating and picking up, and each portion held offers eating (§5.9.6). Since 4.3's last act, when `mates`
+ * (the chooser's own body is 18 or older, §5.13.4), a person seen at an adult's size offers mate (§5.13.3).
  */
-export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues: Uint32Array, heldN: number, order: Int32Array, out: Candidates): void {
+export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues: Uint32Array, heldN: number, order: Int32Array, out: Candidates, mates = false): void {
   out.n = 0;
   // The nearest percepts first (insertion sort of their indices by distance, ties by index).
   const n = look.n;
@@ -204,6 +212,7 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
         if (heldN > 0) out.add(Act.STRIKE, c, src, ref, x, y, d);
         for (let h = 0; h < heldN; h++) out.add(Act.GIVE, c, src, ref, x, y, d, 0, h);
         for (let h = 0; h < ACTS.hands; h++) if (look.holding[2 * i + h] !== 0) out.add(Act.TAKE, c, src, ref, x, y, d, 0, h);
+        if (mates && (look.looks[i] & (Looks.SIZE_SMALL | Looks.SIZE_MID)) === 0) out.add(Act.MATE, c, src, ref, x, y, d);
         break;
       default:
         break;
@@ -281,7 +290,8 @@ export function choose(
   const restless = dials.restlessness > 0 ? restlessWorth(d, offset, dials.restlessness) : 0;
   let best = -Infinity;
   for (let i = 0; i < n; i++) {
-    let v = cands.value[i] + weight * cands.spread[i];
+    // The innate term is 0 for every candidate but mate on a person reared beside (§5.13.5); x + 0 is x.
+    let v = cands.value[i] + weight * cands.spread[i] + cands.innate[i];
     if (cands.act[i] === Act.EXPLORE) v += restless;
     cands.value[i] = v;
     if (v > best) best = v;

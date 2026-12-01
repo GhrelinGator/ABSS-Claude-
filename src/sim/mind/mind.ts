@@ -8,23 +8,34 @@ import type { SystemDef } from '../core/registry.ts';
 import { STREAM_WORDS, StreamDomain, globalStreamOffset, nextInt } from '../core/rng.ts';
 import type { Sim, SimState, StatePart } from '../sim.ts';
 import { Sex, BODY_COLUMNS } from '../body/metabolism.ts';
+import { GENETICS_COLUMNS } from '../body/genetics.ts';
+import { REPRODUCTION, REPRODUCTION_COLUMNS } from '../body/reproduction.ts';
+import { ticksPerYear } from '../core/clock.ts';
 import { SLEEP, SLEEP_COLUMNS } from '../body/sleep.ts';
 import { OBJECT_STORE } from '../world/materials.ts';
 import { ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, createActs, declareActs } from './acts.ts';
 import { CHOICE, Candidates, DEFAULT_CHOICE_DIALS, PREDICTION_LENGTH, choose, gatherCandidates, interrupts } from './choice.ts';
 import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
-import { CueKind, SELF_CUE, cue } from './cues.ts';
+import { CueKind, SELF_CUE, cue, cueKind } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
 import { Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
 import { createMemory, declareMemory } from './memory.ts';
 import { createLedger, declareLedger } from './ledger.ts';
-import type { LedgerOptions } from './ledger.ts';
+import type { Ledger, LedgerOptions } from './ledger.ts';
 import { createCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
 
-/** How the mind system is built: `copying` false (§5.11.6) and `separation` false (§5.12.6) are null models. */
-export type MindOptions = CopyingOptions & LedgerOptions;
+/** Whether mate is offered (§5.13.6); false is the null model for mating's description. Default true. */
+export interface MatingOptions {
+  mating?: boolean;
+}
+
+/**
+ * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6) and `mating` false
+ * (§5.13.6) are null models.
+ */
+export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions;
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -43,6 +54,20 @@ function actTally(): StatePart {
       counts.set(saved);
     },
   };
+}
+
+/**
+ * coRearedMateAversion (§5.13.5): for agent `slot` with the dial at `dial` and its mating channel at `m`, mate
+ * on a person it names and its ledger marks co-reared is worth max(0, dial) × m² less (the candidate's innate
+ * term). A shape names no one; every other candidate keeps its innate 0.
+ */
+export function mateAversion(ledger: Ledger, slot: number, cands: Candidates, dial: number, m: number): void {
+  if (!(dial > 0) || !(m > 0)) return;
+  for (let i = 0; i < cands.n; i++) {
+    if (cands.act[i] !== Act.MATE || cueKind(cands.cue[i]) !== CueKind.INDIVIDUAL) continue;
+    const e = ledger.find(slot, cands.ref[i]);
+    if (e >= 0 && ledger.coReared(slot, e)) cands.innate[i] = -dial * m * m;
+  }
 }
 
 /**
@@ -92,6 +117,21 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       let pressure: Float64Array | null = null;
       // A sleep begun past the limit carries this as its reference (§4.15.6).
       const UNREFUSED = 1;
+      // Mate (§5.13): offered to bodies 18 or older when the pipeline keeps reproduction (its door and the
+      // mating channel), unless left out; the aversion read from the genome when there is one.
+      const mating = options.mating !== false && agents.hasColumn(REPRODUCTION_COLUMNS.matingPressure.name);
+      const perYear = ticksPerYear(config);
+      const aversionName = GENETICS_COLUMNS.coRearedMateAversion.name;
+
+      /** Is agent `slot`'s own body old enough to mate (§5.13.4)? */
+      function grown(slot: number): boolean {
+        return (state.tick - agents.column<Float64Array>(BODY_COLUMNS.born.name).data[slot]) / perYear >= REPRODUCTION.matingFromYears;
+      }
+
+      function averse(slot: number): void {
+        if (!agents.hasColumn(aversionName)) return;
+        mateAversion(ledger, slot, cands, agents.column<Float64Array>(aversionName).data[slot], drives[Channel.MATING]);
+      }
 
       function heldCuesOf(slot: number): number {
         const n = acts.heldBy(slot, heldIds);
@@ -128,8 +168,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
           return;
         }
         const heldN = heldCuesOf(slot);
-        gatherCandidates(look, heldIds, heldCues, heldN, order, cands);
+        gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot));
         if (predictor.recall) predictor.recall(slot, look, cands, drives, 0);
+        if (mating) averse(slot);
         predictor.begin(slot, look);
         const rng = agents.column<Uint32Array>('rng').data;
         const i = choose(cands, predictor, drives, 0, prediction, rng, slot * STREAM_WORDS, predictor.dials ?? DEFAULT_CHOICE_DIALS);
