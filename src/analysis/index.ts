@@ -19,6 +19,7 @@ export { HABITABLE, summarizeLandscape } from './observers/landscape.ts';
 export type { LandscapeSummary } from './observers/landscape.ts';
 export { Pedigree, pedigreeOf } from './genealogy.ts';
 export type { GenealogyRecord } from './genealogy.ts';
+export * from './detectors/index.ts';
 
 const OBSERVERS: readonly Observer[] = [census, landscape, weather, vegetation, fauna, pathogens, materials, fire, bodies, genetics, minds, ledgers];
 

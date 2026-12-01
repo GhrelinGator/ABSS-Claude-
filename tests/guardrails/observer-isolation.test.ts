@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getObserver, observerNames } from '../../src/analysis/index.ts';
+import { createRecorder, getObserver, observerNames } from '../../src/analysis/index.ts';
 import type { Observer } from '../../src/analysis/index.ts';
 import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
@@ -43,6 +43,21 @@ test('attaching every observer leaves the simulation unchanged', () => {
   const names = observerNames();
   assert.ok(names.length > 0);
   assert.deepEqual(run(names.map(getObserver)), run([]));
+});
+
+test("Phase 4's recorder, reading after every tick, leaves the simulation unchanged", () => {
+  const sim = populated();
+  const view = viewOf(sim);
+  const recorder = createRecorder();
+  const hashes: string[] = [];
+  for (let t = 0; t < 2_000; t++) {
+    stepSim(sim, 1);
+    recorder.afterTick(view);
+    if (sim.state.tick % 500 === 0) hashes.push(hashSim(sim));
+  }
+  assert.deepEqual(hashes, run([]));
+  assert.equal(recorder.records.lives.size, 60);
+  assert.ok(recorder.records.positions.length > 300);
 });
 
 test('the comparison would catch an observer that writes', () => {
