@@ -99,7 +99,7 @@ export const MEMORY_COLUMNS = {
   nodePlace: { name: 'nodePlace', dtype: 'u32', category: 'learned', width: N },
   nodeLight: { name: 'nodeLight', dtype: 'u8', category: 'learned', width: N },
   nodeDay: { name: 'nodeDay', dtype: 'u8', category: 'learned', width: N },
-  nodeActs: { name: 'nodeActs', dtype: 'u16', category: 'learned', width: N },
+  nodeActs: { name: 'nodeActs', dtype: 'u32', category: 'learned', width: N },
   nodeStrength: { name: 'nodeStrength', dtype: 'f32', category: 'learned', width: N },
   nodeLast: { name: 'nodeLast', dtype: 'u32', category: 'learned', width: N },
   nodeSerial: { name: 'nodeSerial', dtype: 'u32', category: 'learned' },
@@ -116,22 +116,45 @@ export function declareMemory(state: SimState): void {
   for (const spec of Object.values(C)) state.agents.ensureColumn(spec);
 }
 
-/** An association key: a cue and an act kind (0: whatever was done). Never 0, because no cue is. */
+/**
+ * Cue kinds a key's top nibble holds as they are (§5.13.1): CueKind 1..10. The nibbles above them (11..15)
+ * were never made by acts 0..15, so acts from 16 up are written there.
+ */
+const KEY_CUE_KINDS = 10;
+/** The act kinds an association key can hold: 0..15 as (cue << 4) | act, and 16..23 in the spare nibbles. */
+export const KEY_ACT_KINDS = 24;
+if (Math.max(...Object.values(CueKind)) > KEY_CUE_KINDS) throw new Error('memory: a cue kind past 10 leaves no room for acts past 15 in a 32-bit key (§5.13.1).');
+if (ACT_KINDS > KEY_ACT_KINDS) throw new Error('memory: an association key holds act kinds 0..23 (§5.13.1).');
+
+/**
+ * An association key: a cue and an act kind (0: whatever was done). Never 0, because no cue is. Acts 0..15
+ * are (cue << 4) | act, as since 3.4; an act a ≥ 16 on a cue of kind κ and payload p is written in the top
+ * nibbles no cue kind uses: j = (κ − 1) + 10 × (a − 16), key = (11 + ⌊j ÷ 16⌋) << 28 | p << 4 | (j mod 16)
+ * (§5.13.1), so no key of an act under 16 changed and no two keys meet.
+ */
 export function keyOf(c: number, act: number): number {
-  return ((c << 4) | act) >>> 0;
+  if (act < 16) return ((c << 4) | act) >>> 0;
+  const j = (c >>> 24) - 1 + KEY_CUE_KINDS * (act - 16);
+  return (((11 + (j >>> 4)) << 28) | ((c & 0xffffff) << 4) | (j & 15)) >>> 0;
 }
-function bitCount16(x: number): number {
+function bitCount32(x: number): number {
   let n = 0;
-  for (let v = x & 0xffff; v !== 0; v &= v - 1) n++;
+  for (let v = x | 0; v !== 0; v &= v - 1) n++;
   return n;
 }
 if (MEMORY.activeNodes !== 2) throw new Error('memory: the buffer keeps two node keys a record.');
 
 export function cueOfKey(k: number): number {
-  return k >>> 4;
+  const top = k >>> 28;
+  if (top <= KEY_CUE_KINDS) return k >>> 4;
+  const j = (top - 11) * 16 + (k & 15);
+  return ((((j % KEY_CUE_KINDS) + 1) << 24) | ((k >>> 4) & 0xffffff)) >>> 0;
 }
 export function actOfKey(k: number): number {
-  return k & 15;
+  const top = k >>> 28;
+  if (top <= KEY_CUE_KINDS) return k & 15;
+  const j = (top - 11) * 16 + (k & 15);
+  return 16 + Math.floor(j / KEY_CUE_KINDS);
 }
 
 /**
@@ -270,7 +293,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   let nPlace: Uint32Array;
   let nLight: Uint8Array;
   let nDay: Uint8Array;
-  let nActs: Uint16Array;
+  let nActs: Uint32Array;
   let nStrength: Float32Array;
   let nLast: Uint32Array;
   let nSerial: Uint32Array;
@@ -314,7 +337,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     nPlace = agents.column<Uint32Array>(C.nodePlace.name).data;
     nLight = agents.column<Uint8Array>(C.nodeLight.name).data;
     nDay = agents.column<Uint8Array>(C.nodeDay.name).data;
-    nActs = agents.column<Uint16Array>(C.nodeActs.name).data;
+    nActs = agents.column<Uint32Array>(C.nodeActs.name).data;
     nStrength = agents.column<Float32Array>(C.nodeStrength.name).data;
     nLast = agents.column<Uint32Array>(C.nodeLast.name).data;
     nSerial = agents.column<Uint32Array>(C.nodeSerial.name).data;
@@ -938,7 +961,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       if (nId[i] === 0) continue;
       const m = matches(i, place, light, day);
       if (m < 2) continue;
-      const o = bitCount16(nActs[i] & recent);
+      const o = bitCount32(nActs[i] & recent);
       const st = effectiveStrength(i, tick);
       if (j < 0 || m > bestM || (m === bestM && (o > bestO || (o === bestO && st > bestS)))) {
         j = i;
