@@ -1,0 +1,6 @@
+seed 12, 100 founders, 20 days, the Hadza's temperatures, vicarious off (6.6 s)
+alive by 5 days: 96 / 92 / 68 / 58; deaths dehydration 34, infection 1, animal 7
+attends begun 172, done 163; watches that gave practice 13 (3.52 h); injuries seen that moved a pain 0; pulls set 0
+living 58, with imitationPull > 0 34, holding a pull of 0.1 or more 0; pulls by act: none
+acts begun: consume 8002, approach 8704, avoid 6129, explore 1274, rest 796, sleep 8066, pick_up 3586, drop 1762, strike 969, manipulate 323, give 175, take 134, touch 134, follow 120, attend 172, mate 145
+decisions 40398; eaten 446 thousand kcal; plants 929 kg, meat 1 kg, water 177 kg; blows on persons 137, given 62

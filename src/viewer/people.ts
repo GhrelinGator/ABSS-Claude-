@@ -3,6 +3,8 @@
 // is kept apart from main.ts, which needs a browser, so that Node's tests can run it.
 
 import {
+  COPYING,
+  COPYING_COLUMNS,
   GUT_COLUMNS,
   LEDGER,
   LEDGER_COLUMNS,
@@ -246,6 +248,40 @@ export function cueWords(c: number): string {
   if (kind === CueKind.INDIVIDUAL) return `person #${payload}`;
   if (kind === CueKind.PLACE) return 'a place it remembers';
   return '';
+}
+
+/** A pull (§5.14.4) in words: the act, and the kind of thing it is toward ("people" for persons). */
+function pullWords(act: number, kind: number): string {
+  const person = cues.cueKind(kind) === CueKind.CLASS && cues.classKind(cues.cuePayload(kind)) === ClassKind.FIGURE;
+  const what = person ? 'people' : cueWords(kind);
+  switch (act) {
+    case Act.CONSUME:
+      return isWater(kind) ? `drinking ${what}` : `eating ${what}`;
+    case Act.PICK_UP:
+      return `taking up ${what}`;
+    case Act.DROP:
+      return `putting down ${what}`;
+    case Act.STRIKE:
+      return `striking ${what}`;
+    case Act.MANIPULATE:
+      return `working ${what}`;
+    case Act.APPROACH:
+      return `going to ${what}`;
+    case Act.GIVE:
+      return `giving to ${what}`;
+    case Act.TAKE:
+      return `taking from ${what}`;
+    case Act.TOUCH:
+      return `touching ${what}`;
+    case Act.FOLLOW:
+      return `following ${what}`;
+    case Act.ATTEND:
+      return `watching ${what}`;
+    case Act.MATE:
+      return `mating with ${what}`;
+    default:
+      return what;
+  }
 }
 
 /** As cueWords, with "the" before a plant, so that "by the nut tree" reads as English. */
@@ -498,7 +534,23 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
       const placeWidth = view.agents.columnWidth(M.placeId.name);
       let known = 0;
       for (let n = 0; n < placeWidth; n++) if (places[slot * placeWidth + n] !== 0) known++;
-      return `${associations} things it expects after doing something; ${known} place${known === 1 ? '' : 's'} where something helped; ${held} hidden cause${held === 1 ? '' : 's'} set aside`;
+      const base = `${associations} things it expects after doing something; ${known} place${known === 1 ? '' : 's'} where something helped; ${held} hidden cause${held === 1 ? '' : 's'} set aside`;
+      // Pulls toward what it saw others do while watching them (§5.14.4), as strong as they are now.
+      const pAct = col(COPYING_COLUMNS.pullAct.name);
+      const pOn = col(COPYING_COLUMNS.pullOn.name);
+      const pS = col(COPYING_COLUMNS.pullS.name);
+      const pAt = col(COPYING_COLUMNS.pullAt.name);
+      const halfLife = COPYING.pullHalfLifeDays * sim.config.time.ticksPerDay;
+      const pulls: Array<[string, number]> = [];
+      for (let q = 0; q < COPYING.pulls; q++) {
+        const i = slot * COPYING.pulls + q;
+        if (!(pS[i] > 0)) continue;
+        const now = pS[i] * Math.pow(0.5, (view.tick - pAt[i]) / halfLife);
+        if (now >= 0.05) pulls.push([pullWords(pAct[i], pOn[i]), now]);
+      }
+      if (pulls.length === 0) return base;
+      pulls.sort((a, b) => b[1] - a[1]);
+      return `${base}; drawn to what it saw others do: ${pulls.map(([w, n]) => `${w} ${n.toFixed(2)}`).join(', ')}`;
     },
 
     known(slot) {
