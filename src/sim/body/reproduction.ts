@@ -83,6 +83,13 @@ export const REPRODUCTION = {
   milkEfficiency: 0.8,
   /** Neither the fetus nor milk takes a mother's fat below this share of her mass. */
   keepsFatShare: 0.01,
+  /**
+   * The mating channel (§5.13.2, §5.13.4): no body under this age, compressed years, has it or can mate (a rule
+   * of this simulation, not a calibration); the pressure rises toward the body's readiness with this time
+   * constant, real days [estimate: a few times a week when young, as remembered].
+   */
+  matingFromYears: 18,
+  matingRiseDays: 2,
 } as const;
 const K = REPRODUCTION;
 const B = BODY_COLUMNS;
@@ -125,7 +132,12 @@ export const REPRODUCTION_COLUMNS = {
   milkTaken: { name: 'milkTaken', dtype: 'f64', category: 'body' },
   /** The rate milk is made at regardless of suckling, kg a day: set at a birth, fading. */
   milkOnset: { name: 'milkOnset', dtype: 'f64', category: 'body' },
-  /** Daily change in the energy of the body's tissues, averaged (kcal a day), and that energy at the last day's start. */
+  /**
+   * The mating channel's pressure, 0..1 (§5.13.2): rises toward the body's readiness (age, energy balance,
+   * nourishment) and falls to 0 when the body mates. Body state; interoception reads it.
+   */
+  matingPressure: { name: 'matingPressure', dtype: 'f64', category: 'body' },
+  /** Daily change in the energy of the body's tissues, averaged (kcal a day; female and, since §5.13.2, male), and that energy at the last day's start. */
   balancePerDay: { name: 'balancePerDay', dtype: 'f64', category: 'body' },
   tissueMark: { name: 'tissueMark', dtype: 'f64', category: 'body' },
   /** Heat of pregnancy and of making milk this tick, W: charged and cleared by body.metabolism. */
@@ -192,6 +204,15 @@ export function balanceFactor(balancePerDay: number): number {
   return f < 0 ? 0 : f > 1 ? 1 : f;
 }
 
+/**
+ * A body's readiness to mate, 0..1 (§5.13.2): its own sex's fecundity by age (0 under 18, §5.13.4) × the
+ * balance factor × nourishment. The mating pressure rises toward it.
+ */
+export function matingReadiness(sex: number, ageYears: number, balancePerDay: number, fatKg: number, massKg: number): number {
+  if (!(ageYears >= K.matingFromYears) || !(massKg > 0)) return 0;
+  return fecundityAtAge(sex, ageYears) * balanceFactor(balancePerDay) * nourishmentOf(fatKg, massKg);
+}
+
 /** The mass, kg, of a newborn of this sex and adult frame at term on its curve. */
 export function birthMassKg(sex: number, adultFrameKg: number): number {
   return (frameShare(sex, 0) * adultFrameKg) / (1 - K.birthFatShare);
@@ -223,9 +244,9 @@ function bodyOf(sim: Sim, slot: number, door: string): void {
 
 /**
  * Two bodies mate: what the acts of Phase 4 call when both have chosen the mate act toward each other
- * (§3.6, §5.5). Nothing here decides who mates. If they are of opposite sex and the female can
- * conceive, she does with a chance set by both ages, her energy balance and her nourishment (§3.13).
- * Minds never learn the outcome from this door.
+ * (§3.6, §5.5, §5.13.3). Nothing here decides who mates. Both bodies' mating pressure falls to 0 (§5.13.2).
+ * If they are of opposite sex and the female can conceive, she does with a chance set by both ages, her
+ * energy balance and her nourishment (§3.13). Minds never learn the outcome from this door.
  */
 export function mate(sim: Sim, a: number, b: number): void {
   bodyOf(sim, a, 'mate');
@@ -233,6 +254,9 @@ export function mate(sim: Sim, a: number, b: number): void {
   if (a === b) throw new Error('mate: a body cannot mate with itself.');
   const { state } = sim;
   const agents = state.agents;
+  const pressureOf = agents.column<Float64Array>(C.matingPressure.name).data;
+  pressureOf[a] = 0;
+  pressureOf[b] = 0;
   const sex = agents.column<Uint8Array>(B.sex.name).data;
   if (sex[a] === sex[b]) return;
   const female = sex[a] === Sex.FEMALE ? a : b;
@@ -310,7 +334,9 @@ export function nurse(sim: Sim, from: number, to: number, kg: number): number {
 
 // ALIBI: a body of either sex can join with one of the other to begin a new body, which grows inside
 // the female at her cost, is born with a risk to her, and is fed on milk her body makes while it is
-// suckled; all of this is how mammals continue at all, whether or not any group ever forms.
+// suckled; all of this is how mammals continue at all, whether or not any group ever forms. An urge to
+// mate that builds in a grown, fed body and falls once it has mated (§5.13.2) is how a body that must
+// find another to breed comes to seek one, with no group needed beyond the two.
 export const reproduction: SystemDef = defineSystem({
   name: 'body.reproduction',
   declare(state: SimState) {
@@ -329,6 +355,7 @@ export const reproduction: SystemDef = defineSystem({
     const gestationTicks = K.gestationYears * perYear;
     const restTicks = K.restYears * perYear;
     const balanceShare = 1 - exp(-1 / K.balanceDays);
+    const matingShare = 1 - exp(-dtDays / K.matingRiseDays);
     const takenShare = 1 - exp(-dtDays / K.milkTakenDays);
     const onsetFade = exp(-dtDays / K.milkOnsetDays);
     const reabsorbShare = 1 - exp(-dtDays / K.milkReabsorbDays);
@@ -453,22 +480,27 @@ export const reproduction: SystemDef = defineSystem({
       const onset = f64(C.milkOnset.name);
       const balance = f64(C.balancePerDay.name);
       const mark = f64(C.tissueMark.name);
+      const matingPressure = f64(C.matingPressure.name);
       const reproW = f64(C.reproW.name);
       const gravid = f64(C.gravidKg.name);
       due.length = 0;
 
       for (let slot = 0; slot < agents.highWater; slot++) {
-        if (alive[slot] !== 1 || sex[slot] !== Sex.FEMALE) continue;
+        if (alive[slot] !== 1 || sex[slot] === Sex.NONE) continue;
         const leanKg = lean[slot];
         let fatKg = fatKgOf(energy[slot], gut[slot], leanKg);
         const mass = leanKg + fatKg;
 
-        // The energy balance fertility reads: the day's change in the tissues' energy.
+        // The energy balance fertility and the mating channel read: the day's change in the tissues' energy.
         if (newDay) {
           const tissue = energy[slot] - gut[slot];
           if (mark[slot] !== 0) balance[slot] += (tissue - mark[slot] - balance[slot]) * balanceShare;
           mark[slot] = tissue;
         }
+        // The mating channel (§5.13.2): toward the body's readiness; a mating sets it to 0 (the door).
+        const ready = matingReadiness(sex[slot], (tick - born[slot]) / perYear, balance[slot], fatKg, mass);
+        matingPressure[slot] += (ready - matingPressure[slot]) * matingShare;
+        if (sex[slot] !== Sex.FEMALE) continue;
         const pregnantNow = pregnant[slot] === 1;
         const lactating = milkRate[slot] > 0 || onset[slot] > 0 || milk[slot] > 0 || taken[slot] > 0;
         if (!pregnantNow && !lactating) continue;

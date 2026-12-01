@@ -17,6 +17,7 @@ import { HEAT_COLUMNS, drink, fullWaterKg } from '../body/heat.ts';
 import { INJURY_COLUMNS, exposeGut, meatDose, strikeBody, waterDose } from '../body/injury.ts';
 import { bodyYears, capacityAtAge, clockFactorOf, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
 import { BODY_COLUMNS, Effort, METABOLISM, ingest } from '../body/metabolism.ts';
+import { REPRODUCTION, REPRODUCTION_COLUMNS, mate } from '../body/reproduction.ts';
 import { SLEEP, SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
 import { SkillAct, SkillKind, animalKind, bySkill, createSkillAccess, materialKind, plantKind } from '../body/skills.ts';
 import { ANIMAL_STORE, CARCASS_LAYER, CARCASS_LOAD_LAYER, MOVED_TICK_COLUMN, bitesOf, strikeAnimal } from '../world/animals.ts';
@@ -47,8 +48,8 @@ import type { Ledger } from './ledger.ts';
 
 /**
  * Act kinds (§5.5). 0 is "whatever was done" in an association key (§4.7.5), never an act. Since 4.3 the
- * acts on persons (§5.8): GIVE to TAKE (strike a person is STRIKE). An association key holds an act in 4
- * bits and a node's signature holds acts as a 16-bit mask, so 16 kinds is the most (§5.8.1).
+ * acts on persons (§5.8): GIVE to TAKE (strike a person is STRIKE), and since 4.3's last act MATE (§5.13).
+ * An association key holds act kinds 0..23 and a node's signature a 32-bit mask of them (§5.13.1).
  */
 export const Act = {
   NONE: 0,
@@ -67,9 +68,10 @@ export const Act = {
   TOUCH: 13,
   FOLLOW: 14,
   ATTEND: 15,
+  MATE: 16,
 } as const;
-export const ACT_KINDS = 16;
-if (ACT_KINDS > 16) throw new Error('acts: an association key holds an act kind in 4 bits (§5.8.1).');
+export const ACT_KINDS = 17;
+if (ACT_KINDS > 24) throw new Error('acts: an association key holds act kinds 0..23 (§5.13.1).');
 
 /** The name of the mind's tally part (`mind.acts`), which acts and memory both write. */
 export const ACT_TALLY_PART = 'mind.acts';
@@ -189,10 +191,15 @@ export const ACTS = {
   blowLandsOnMoving: 0.5,
   gripExponent: 2,
   /**
-   * Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1). Pick up 3
-   * since side work 10, as eating: gathering a portion works for up to 2 hours after a walk (§5.9.2).
+   * Mating (§5.13.3) [estimates]: seconds of moderate work once both are within `touchM` (intravaginal
+   * ejaculation latency, a median of about 5.4 minutes, Waldinger et al. 2005, as remembered).
    */
-  limitHours: [0, 3, 1, 1, 1, 1, 12, 3, 1, 1, 1, 1, 1, 1, 3, 1] as readonly number[],
+  mateS: 300,
+  /**
+   * Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1; §5.13: mate 1).
+   * Pick up 3 since side work 10, as eating: gathering a portion works for up to 2 hours after a walk (§5.9.2).
+   */
+  limitHours: [0, 3, 1, 1, 1, 1, 12, 3, 1, 1, 1, 1, 1, 1, 3, 1, 1] as readonly number[],
 } as const;
 const K = ACTS;
 
@@ -259,47 +266,52 @@ export const ACT_COLUMNS = {
 const C = ACT_COLUMNS;
 const B = BODY_COLUMNS;
 
-/** Running tallies of what acts did, by index (`mind.acts`). */
+/**
+ * Running tallies of what acts did, by index (`mind.acts`). Read them by name: since 4.3's last act made 17
+ * act kinds, every index from DONE on moved by 1, 2 or 3 (§5.13.6).
+ */
 export const ActTally = {
-  /** Acts begun, done and failed, by kind: 0..15, 16..31, 32..47. */
+  /** Acts begun, done and failed, by kind: 0..16, 17..33, 34..50. */
   BEGUN: 0,
-  DONE: 16,
-  FAILED: 32,
-  /** Kg of each plant species eaten: 48..55. */
-  PLANT_KG: 48,
-  MEAT_KG: 56,
-  WATER_KG: 57,
-  KCAL: 58,
-  DECISIONS: 59,
-  AWAKE_TICKS: 60,
-  INTERRUPTS: 61,
-  POISON_UNITS: 62,
-  PIECES: 63,
-  EMBERS: 64,
-  FIRES_LIT: 65,
+  DONE: 17,
+  FAILED: 34,
+  /** Kg of each plant species eaten: 51..58. */
+  PLANT_KG: 51,
+  MEAT_KG: 59,
+  WATER_KG: 60,
+  KCAL: 61,
+  DECISIONS: 62,
+  AWAKE_TICKS: 63,
+  INTERRUPTS: 64,
+  POISON_UNITS: 65,
+  PIECES: 66,
+  EMBERS: 67,
+  FIRES_LIT: 68,
   /** Blows landed on animals, and animals killed by them (§2.17). */
-  BLOWS_ON_ANIMALS: 66,
-  ANIMALS_KILLED: 67,
+  BLOWS_ON_ANIMALS: 69,
+  ANIMALS_KILLED: 70,
   /** Hidden-cause nodes posited and strengthened, and unexplained residuals that were salient (§4.11). */
-  NODES_POSITED: 68,
-  NODES_STRENGTHENED: 69,
-  RESIDUALS_SALIENT: 70,
+  NODES_POSITED: 71,
+  NODES_STRENGTHENED: 72,
+  RESIDUALS_SALIENT: 73,
   /** Kg of plant food dug with a held stick (§4.15.5), and sleeps a body could not refuse (§4.15.6). */
-  STICK_KG: 71,
-  SLEEPS_UNREFUSED: 72,
+  STICK_KG: 74,
+  SLEEPS_UNREFUSED: 75,
   /** Acts on persons (§5.8): things given, contests of grip won and lost, blows landed on persons. */
-  GIVEN: 73,
-  TAKES_WON: 74,
-  TAKES_LOST: 75,
-  BLOWS_ON_PERSONS: 76,
+  GIVEN: 76,
+  TAKES_WON: 77,
+  TAKES_LOST: 78,
+  BLOWS_ON_PERSONS: 79,
   /** Food that can be held (§5.9): portions made, kg gathered into them, kg eaten from them. */
-  PORTIONS: 77,
-  PORTION_KG: 78,
-  PORTION_EATEN_KG: 79,
+  PORTIONS: 80,
+  PORTION_KG: 81,
+  PORTION_EATEN_KG: 82,
   /** Copying (§5.11): looks ending an attend that added practice, and the seconds of practice they added. */
-  WATCHES: 80,
-  WATCH_PRACTICE_S: 81,
-  LENGTH: 82,
+  WATCHES: 83,
+  WATCH_PRACTICE_S: 84,
+  /** Mating (§5.13): pairs that mated (each pair once; each body's act also counts as done). */
+  MATINGS: 85,
+  LENGTH: 86,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
@@ -1331,6 +1343,47 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     if (got[slot] >= K.blows) finish(slot, ActEnd.DONE);
   }
 
+  /** Is agent `t` old enough to mate (§5.13.4)? */
+  function grown(t: number): boolean {
+    return ageOf(t) >= REPRODUCTION.matingFromYears;
+  }
+
+  /** Bodies whose mate act another completed this tick, so they are seen at it (§5.13.3 item 4). */
+  const matedNow: number[] = [];
+
+  /**
+   * Mate (§5.13.3): keep within touch of the person; if its own act is mate on this one and still going,
+   * the two mate (the door, once for the pair) and both acts end done. Otherwise wait until the hour is out.
+   * Both must be 18 or older (§5.13.4).
+   */
+  function mateWith(slot: number, seconds: number, last: boolean): void {
+    const t = sourceOf[slot] === PerceptSource.AGENT ? agents.slotOf(refOf[slot]) : -1;
+    if (t < 0 || t === slot || !grown(slot) || !grown(t)) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    const rest = seconds - walkWithin(slot, K.touchM, seconds);
+    byTarget = distToAim(slot) <= K.touchM;
+    effort[slot] = Effort.STILL;
+    if (byTarget && kind[t] === Act.MATE && end[t] === ActEnd.GOING && sourceOf[t] === PerceptSource.AGENT && refOf[t] === ids[slot]) {
+      workUsed = rest < K.mateS ? rest : K.mateS;
+      if (agents.hasColumn(REPRODUCTION_COLUMNS.milkKg.name)) mate(sim, slot, t);
+      got[slot] += 1;
+      got[t] += 1;
+      workS[slot] += workUsed;
+      workS[t] += workUsed;
+      // Both bodies did the work this tick: the second's own run finds its act done.
+      effort[slot] = workUsed * 2 >= seconds ? Effort.MODERATE : Effort.STILL;
+      effort[t] = Effort.MODERATE;
+      tally[ActTally.MATINGS] += 1;
+      finish(slot, ActEnd.DONE);
+      finish(t, ActEnd.DONE);
+      matedNow.push(t);
+      return;
+    }
+    if (last) finish(slot, ActEnd.FAILED);
+  }
+
   /** Distance from agent `slot` to `aim`. */
   function distToAim(slot: number): number {
     const dx = aim[0] - ax[slot];
@@ -1363,7 +1416,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     seenMotion[slot] = m;
     let a = 0;
     if (workUsed > 0 && (k0 === Act.CONSUME || k0 === Act.PICK_UP || k0 === Act.DROP || k0 === Act.STRIKE || k0 === Act.MANIPULATE || k0 === Act.GIVE || k0 === Act.TAKE)) a = k0;
-    else if (byTarget) a = k0 === Act.APPROACH || k0 === Act.TOUCH || k0 === Act.FOLLOW || k0 === Act.ATTEND ? k0 : Act.APPROACH;
+    else if (byTarget) a = k0 === Act.APPROACH || k0 === Act.TOUCH || k0 === Act.FOLLOW || k0 === Act.ATTEND || k0 === Act.MATE ? k0 : Act.APPROACH;
+    else if (k0 === Act.MATE && matedNow.length > 0 && matedNow.includes(slot)) a = k0;
     seenAct[slot] = a;
     seenCue[slot] = a === 0 ? 0 : cueOf[slot];
     seenWho[slot] = a !== 0 && sourceOf[slot] === PerceptSource.AGENT ? refOf[slot] : 0;
@@ -1512,6 +1566,11 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       load[slot] += heldMass(slot);
       return;
     }
+    if (k0 === Act.MATE) {
+      mateWith(slot, rest, last);
+      load[slot] += heldMass(slot);
+      return;
+    }
     if (rest > 0) {
       switch (k0) {
         case Act.CONSUME: {
@@ -1588,6 +1647,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     refresh() {
       layers();
       skills.refresh();
+      matedNow.length = 0;
       ax = f('x');
       ay = f('y');
       ids = agents.id.data;

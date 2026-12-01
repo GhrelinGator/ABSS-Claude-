@@ -16,6 +16,7 @@ import { HEAT_COLUMNS, fullWaterKg } from '../../src/sim/body/heat.ts';
 import { INJURY_COLUMNS, injure } from '../../src/sim/body/injury.ts';
 import { BODY_COLUMNS, BODY_PARTS, DeathCause, Effort, METABOLISM, Sex, fatKgOf, metabolism } from '../../src/sim/body/metabolism.ts';
 import { SLEEP, SLEEP_COLUMNS, sleep, sleepiness } from '../../src/sim/body/sleep.ts';
+import { REPRODUCTION_COLUMNS } from '../../src/sim/body/reproduction.ts';
 import { GENETICS_COLUMNS } from '../../src/sim/body/genetics.ts';
 import { ACTS, ACT_COLUMNS, Act, ActEnd, ActTally, createActs } from '../../src/sim/mind/acts.ts';
 import type { Acts } from '../../src/sim/mind/acts.ts';
@@ -116,7 +117,9 @@ test('interoception reads the body: hunger by gut and fat, thirst by deficit, co
   f64(sim, SLEEP_COLUMNS.sleepPressure.name)[slot] = 1;
   f64(sim, FITNESS_COLUMNS.acuteLoad.name)[slot] = 0;
   assert.ok(read()[Channel.FATIGUE] > 0.85, `fatigue ${d[Channel.FATIGUE]}`);
-  assert.equal(d[Channel.MATING], 0);
+  // Mating: the pressure the body keeps (§5.13.2).
+  f64(sim, REPRODUCTION_COLUMNS.matingPressure.name)[slot] = 0.4;
+  assert.equal(read()[Channel.MATING], 0.4);
   assert.equal(d[Channel.SEPARATION], 0);
 });
 

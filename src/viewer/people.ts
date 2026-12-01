@@ -407,6 +407,9 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
           return worked === Act.FOLLOW ? `keeping up with ${what}` : `${moving ? going : 'going'} after ${what}`;
         case Act.ATTEND:
           return `watching ${what}`;
+        case Act.MATE:
+          // Mutual (§5.13.3): beside the person, waiting for it to choose the same, or mating once it does.
+          return worked === Act.MATE ? `beside ${what}, to mate` : `${moving ? going : 'going'} to ${what} to mate`;
         default:
           return 'nothing yet';
       }

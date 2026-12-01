@@ -12,6 +12,7 @@ import { INJURY_COLUMNS } from '../body/injury.ts';
 import { bodyYears, capacityAtAge, clockFactorOf } from '../body/lifecourse.ts';
 import { BODY_COLUMNS, METABOLISM, basalKcalPerDay, fatKgOf } from '../body/metabolism.ts';
 import { SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
+import { REPRODUCTION_COLUMNS } from '../body/reproduction.ts';
 
 /** The channels, by index (§4.7.4). */
 export const Channel = { HUNGER: 0, THIRST: 1, COLD: 2, HEAT: 3, PAIN: 4, FATIGUE: 5, MATING: 6, SEPARATION: 7 } as const;
@@ -104,6 +105,8 @@ export function createInteroception(sim: Sim): Interoception {
   let pressure = f(SLEEP_COLUMNS.sleepPressure.name);
   let basalScale: Float64Array | null = agents.hasColumn(basalScaleName) ? f(basalScaleName) : null;
   let sepFelt: Float32Array | null = agents.hasColumn(SEPARATION_COLUMN.name) ? agents.column<Float32Array>(SEPARATION_COLUMN.name).data : null;
+  const matingName = REPRODUCTION_COLUMNS.matingPressure.name;
+  let matingPressure: Float64Array | null = agents.hasColumn(matingName) ? f(matingName) : null;
 
   return {
     refresh() {
@@ -133,6 +136,7 @@ export function createInteroception(sim: Sim): Interoception {
       pressure = f(SLEEP_COLUMNS.sleepPressure.name);
       basalScale = agents.hasColumn(basalScaleName) ? f(basalScaleName) : null;
       sepFelt = agents.hasColumn(SEPARATION_COLUMN.name) ? agents.column<Float32Array>(SEPARATION_COLUMN.name).data : null;
+      matingPressure = agents.hasColumn(matingName) ? f(matingName) : null;
     },
     read(slot, out, offset) {
       const tick = state.tick;
@@ -182,7 +186,8 @@ export function createInteroception(sim: Sim): Interoception {
       const tired = tiredness(acute[slot], cap);
       out[offset + Channel.FATIGUE] = 1 - (1 - sleepy) * (1 - tired);
 
-      out[offset + Channel.MATING] = 0;
+      // Mating: the pressure the body keeps (§5.13.2); 0 without body.reproduction.
+      out[offset + Channel.MATING] = matingPressure !== null ? clamp01(matingPressure[slot]) : 0;
       // Separation: as felt at the last look (§5.12.4); it does not change between looks.
       out[offset + Channel.SEPARATION] = sepFelt !== null ? sepFelt[slot] : 0;
     },
