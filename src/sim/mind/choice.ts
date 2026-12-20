@@ -7,7 +7,7 @@ import { exp } from '../core/dmath.ts';
 import { nextFloat } from '../core/rng.ts';
 import { ACTS, Act } from './acts.ts';
 import { CHANNELS, Channel } from './interoception.ts';
-import { ClassKind, CueKind, classKind, cueKind, cuePayload, SELF_CUE } from './cues.ts';
+import { ClassKind, CueKind, classKind, cue, cueKind, cuePayload, SELF_CUE } from './cues.ts';
 import { Looks, PerceptSource } from './perception.ts';
 import type { Percepts } from './perception.ts';
 
@@ -18,9 +18,10 @@ export const CHOICE = {
   /**
    * Most candidates (§4.9.5; 128 since 4.3, so four persons' acts never push things out, §5.8.8; 136 since
    * side work 10, when plants and carcasses also offer gathering a portion and held portions offer eating, §5.9.6;
-   * 140 since 4.3's last act, mate on each of four persons, §5.13.6).
+   * 140 since 4.3's last act, mate on each of four persons, §5.13.6; 149 since 4.4b, suckling at and lifting each
+   * of four persons and setting down the one carried, §5.15.3).
    */
-  most: 140,
+  most: 149,
   /** The choosing dials of a mind with no genome, and of the blank predictor (§4.7.10's toy values; 3.4 puts them on the genome) [provisional]. */
   curiosity: 0.3,
   explorationTemperature: 0.01,
@@ -155,9 +156,26 @@ export class Candidates {
  * plant or a carcass also offers gathering a portion (pick up) into a free hand, a portion lying offers
  * eating and picking up, and each portion held offers eating (§5.9.6). Since 4.3's last act, when `mates`
  * (the chooser's own body is 18 or older, §5.13.4), a person seen at an adult's size offers mate (§5.13.3).
+ * Since 4.4b (§5.15), when `suckles` (the chooser's body is under weaning age) a person seen offers consume;
+ * when `lifts` (the chooser neither carries nor is carried) a person seen under 35 kg offers pick up into a
+ * free hand; and `carried`, the id of the person the chooser carries (0 for none), takes a hand and offers
+ * drop.
  */
-export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues: Uint32Array, heldN: number, order: Int32Array, out: Candidates, mates = false): void {
+export function gatherCandidates(
+  look: Percepts,
+  heldIds: Float64Array,
+  heldCues: Uint32Array,
+  heldN: number,
+  order: Int32Array,
+  out: Candidates,
+  mates = false,
+  suckles = false,
+  lifts = false,
+  carried = 0,
+): void {
   out.n = 0;
+  // Hands free for things: a person carried takes one (§5.15.2).
+  const free = ACTS.hands - heldN - (carried !== 0 ? 1 : 0);
   // The nearest percepts first (insertion sort of their indices by distance, ties by index).
   const n = look.n;
   for (let i = 0; i < n; i++) {
@@ -192,7 +210,7 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
       case ClassKind.FOOD:
         // Eaten where it is, or (a free hand) a portion gathered from it or the portion lying taken up (§5.9.6).
         out.add(Act.CONSUME, c, src, ref, x, y, d);
-        if (heldN < ACTS.hands) out.add(Act.PICK_UP, c, src, ref, x, y, d);
+        if (free > 0) out.add(Act.PICK_UP, c, src, ref, x, y, d);
         break;
       case ClassKind.WATER:
         out.add(Act.CONSUME, c, src, ref, x, y, d);
@@ -201,7 +219,7 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
       case ClassKind.WOOD:
       case ClassKind.HIDE:
         // A thing can be taken up only into a free hand (3.4: offered with both hands full, it could only fail).
-        if (heldN < ACTS.hands) out.add(Act.PICK_UP, c, src, ref, x, y, d);
+        if (free > 0) out.add(Act.PICK_UP, c, src, ref, x, y, d);
         if (src === PerceptSource.OBJECT && heldN > 0) out.add(Act.STRIKE, c, src, ref, x, y, d);
         break;
       case ClassKind.ANIMAL:
@@ -219,6 +237,9 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
         for (let h = 0; h < heldN; h++) out.add(Act.GIVE, c, src, ref, x, y, d, 0, h);
         for (let h = 0; h < ACTS.hands; h++) if (look.holding[2 * i + h] !== 0) out.add(Act.TAKE, c, src, ref, x, y, d, 0, h);
         if (mates && (look.looks[i] & (Looks.SIZE_SMALL | Looks.SIZE_MID)) === 0) out.add(Act.MATE, c, src, ref, x, y, d);
+        // A young body suckles at a person; a small person can be lifted into a free hand's arm (§5.15).
+        if (suckles) out.add(Act.CONSUME, c, src, ref, x, y, d);
+        if (lifts && free > 0 && ref !== carried && (look.looks[i] & (Looks.SIZE_SMALL | Looks.SIZE_MID)) !== 0) out.add(Act.PICK_UP, c, src, ref, x, y, d);
         break;
       default:
         break;
@@ -233,6 +254,8 @@ export function gatherCandidates(look: Percepts, heldIds: Float64Array, heldCues
     out.add(Act.DROP, hc, PerceptSource.OBJECT, heldIds[h], 0, 0, 0);
   }
   if (heldN >= 2) out.add(Act.MANIPULATE, heldCues[0], PerceptSource.OBJECT, heldIds[0], 0, 0, 0);
+  // The person carried can be set down where the body stands (§5.15.2).
+  if (carried !== 0) out.add(Act.DROP, cue(CueKind.INDIVIDUAL, carried), PerceptSource.AGENT, carried, 0, 0, 0);
   out.add(Act.REST, SELF_CUE, 0, 0, 0, 0, 0);
   out.add(Act.SLEEP, SELF_CUE, 0, 0, 0, 0, 0);
   out.add(Act.EXPLORE, SELF_CUE, 0, 0, 0, 0, 0);
