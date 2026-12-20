@@ -1027,3 +1027,18 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Alternatives considered:** a give or watch record kept in the simulation's state (side item 6's kind of record): it would change every hash and snapshot for the analysis's sake, when the read-only view after each tick sees the same events; candidates as everyone in the giver's ledger (persons a kilometre off or asleep could not have received it); the permutation of acquisition times among acquirers (it ignores who was still at risk).
 - **Owner told:** that the detectors exist and fire on their fixtures; that founders' gives are too few and too isolated for D1 to say anything yet; that nothing in the simulation changed.
 - **Null-model re-run:** not applicable; nothing is claimed.
+
+### D-091: A newborn suckles, and a small person can be carried (the owner's answer to Q21)
+- **Date:** 2026-12-19 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat; recorded by Opus 5.5.
+- **Decision:** Q21's (a). Consume on a person lets a body under weaning age within 0.4 m of a body making milk suckle through the `nurse` door, as its own act; pick up on a person under a weight read at the source holds it in the arms as load, moving with its carrier until put down. Both are §5.5 primitives (consume, and carry "including infants") applied to persons, each a physical act with an alibi any mammal meets; nothing says whom to feed or carry. Not (b), suckling alone, nor (c), neither, under which no newborn lives and Phase 4's persistence cannot pass. Milestone 4.4b.
+
+### D-092: A heritable dial for mating with the other sex (the owner's answer to Q20)
+- **Date:** 2026-12-19 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat; recorded by Opus 5.5.
+- **Decision:** Q20's (b). A dial on the genome adds to the value of mate on a person the look reports as the other sex, drawn for founders from its neutral 0 up (as `gutTraceHalfLife`, D-056), evolvable to zero and ablatable. Alibi: only the other sex brings young. Not (a), keeping it as built, under which evolution has nothing to act on; not (c), mating that fails between bodies of one sex, which would state as physics what bodies do not do. Milestone 4.4c.
+
+### D-093: Ten runs for the week ending 2026-12-23
+- **Date:** 2026-12-19 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat; recorded by Opus 5.5.
+- **Decision:** with the hourly wake-up paused since 2026-12-01 and 41% of his weekly limit used on Saturday evening, about four days before the reset (Wednesday 2026-12-23 at 7:59 pm US Central), he chose a cap of 10 runs for this week (about 4% a run, D-057: near 81%, plus his own use) over 12 or 7. The cap is 21 again from that reset.
