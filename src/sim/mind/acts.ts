@@ -13,7 +13,7 @@ import { STREAM_WORDS, nextFloat } from '../core/rng.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState } from '../sim.ts';
 import { FITNESS_COLUMNS, capacity as capacityFrom, strength as strengthFrom, tiredness } from '../body/fitness.ts';
-import { GUT, GUT_COLUMNS, poison, swallow } from '../body/gut.ts';
+import { GUT, GUT_COLUMNS, gutRateShare, gutVolumeShare, poison, swallow } from '../body/gut.ts';
 import { HEAT_COLUMNS, drink, fullWaterKg } from '../body/heat.ts';
 import { INJURY_COLUMNS, exposeGut, meatDose, strikeBody, waterDose } from '../body/injury.ts';
 import { LIFECOURSE, bodyYears, capacityAtAge, clockFactorOf, solidsAtAge, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
@@ -392,6 +392,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   const widthM = W * cs;
   const heightM = H * cs;
   const hectares = (cs * cs) / 10_000;
+  /** An adult's full gut, kcal (§4.9.1): six hours of absorption; a young body's is on its own scale (§3.13.2). */
   const fullGutKcal = METABOLISM.absorbKcalPerMinute * 60 * 6;
 
   const plantRate = PLANT_SPECIES.map((sp) => {
@@ -594,6 +595,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   function massOf(t: number): number {
     const fat = fatKgOf(energy[t], gut[t], lean[t]);
     return lean[t] + (fat > 0 ? fat : 0);
+  }
+
+  /** Agent `slot`'s gut volume share (§3.13.2): 1 for an adult, its mass's share of an adult's for a young body. */
+  function gutVolumeOf(slot: number): number {
+    const age = ageOf(slot);
+    return age >= GUT.adultFromYears ? 1 : gutVolumeShare(age, massOf(slot));
   }
 
   /** The slot of the person agent `slot` carries, or -1 (§5.15.2). */
@@ -812,8 +819,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const kcalPerKg = sp.kcalPerKg * sp.rawDigestible;
-    const room = GUT.stomachMostKg - stomach[slot];
-    const toFill = (fullGutKcal - gut[slot]) / kcalPerKg;
+    const v = gutVolumeOf(slot);
+    const room = GUT.stomachMostKg * v - stomach[slot];
+    const toFill = (fullGutKcal * gutRateShare(v) - gut[slot]) / kcalPerKg;
     let kg = (rate * seconds) / 3600;
     let full = false;
     if (kg >= stock) kg = stock;
@@ -871,8 +879,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     const kcalPerKg = K.meatKcalPerKg * K.meatDigestible;
-    const room = GUT.stomachMostKg - stomach[slot];
-    const toFill = (fullGutKcal - gut[slot]) / kcalPerKg;
+    const v = gutVolumeOf(slot);
+    const room = GUT.stomachMostKg * v - stomach[slot];
+    const toFill = (fullGutKcal * gutRateShare(v) - gut[slot]) / kcalPerKg;
     let kg = (rate * seconds) / 3600;
     let full = false;
     if (kg >= stock) kg = stock;
@@ -1034,8 +1043,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const s = foodSpecies(material[o]);
     const sp = s >= 0 ? PLANT_SPECIES[s] : null;
     const kcalPerKg = sp !== null ? sp.kcalPerKg * sp.rawDigestible : K.meatKcalPerKg * K.meatDigestible;
-    const room = GUT.stomachMostKg - stomach[slot];
-    const toFill = (fullGutKcal - gut[slot]) / kcalPerKg;
+    const v = gutVolumeOf(slot);
+    const room = GUT.stomachMostKg * v - stomach[slot];
+    const toFill = (fullGutKcal * gutRateShare(v) - gut[slot]) / kcalPerKg;
     const has = objF32('mass')[o];
     // A young body chews at the share of solid food it can take in (T-033).
     const mouth = mouthOf(slot);
@@ -1484,7 +1494,11 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       return;
     }
     if (!(rest > 0)) return;
-    const room = (fullGutKcal - gut[slot]) / REPRODUCTION.milkKcalPerKg;
+    // Up to the room in the stomach and the gut, on the body's own scale (§3.13.2).
+    const v = gutVolumeOf(slot);
+    const roomKcal = (fullGutKcal * gutRateShare(v) - gut[slot]) / REPRODUCTION.milkKcalPerKg;
+    const roomBulk = GUT.stomachMostKg * v - stomach[slot];
+    const room = roomBulk < roomKcal ? roomBulk : roomKcal;
     let want = (K.suckleKgPerMinute * rest) / 60;
     let full = false;
     if (want >= room) {
@@ -1497,6 +1511,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       finish(slot, got[slot] > 0 ? ActEnd.DONE : ActEnd.FAILED);
       return;
     }
+    // Milk is swallowed: its mass fills the stomach as eaten food's does (§3.13.2, T-034).
+    swallow(sim, slot, kg);
     got[slot] += kg;
     tally[ActTally.MILK_KG] += kg;
     workUsed = (kg / K.suckleKgPerMinute) * 60;
