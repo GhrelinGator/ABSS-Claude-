@@ -11,6 +11,7 @@ import { Sex, BODY_COLUMNS } from '../body/metabolism.ts';
 import { GENETICS_COLUMNS } from '../body/genetics.ts';
 import { REPRODUCTION, REPRODUCTION_COLUMNS } from '../body/reproduction.ts';
 import { ticksPerYear } from '../core/clock.ts';
+import { LIFECOURSE, bodyYears, clockFactorOf } from '../body/lifecourse.ts';
 import { SLEEP, SLEEP_COLUMNS } from '../body/sleep.ts';
 import { OBJECT_STORE } from '../world/materials.ts';
 import { ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, createActs, declareActs } from './acts.ts';
@@ -32,10 +33,19 @@ export interface MatingOptions {
 }
 
 /**
- * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
- * (§5.13.6) and `vicarious` false (§5.14.7) are null models.
+ * Whether a young body may suckle at a person and a small person be lifted and carried (§5.15.3); both false
+ * is the null model for their description. Default true.
  */
-export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions;
+export interface RearingActsOptions {
+  suckling?: boolean;
+  carrying?: boolean;
+}
+
+/**
+ * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
+ * (§5.13.6), `vicarious` false (§5.14.7), and `suckling` and `carrying` false (§5.15.3) are null models.
+ */
+export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions;
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -125,10 +135,20 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       const mating = options.mating !== false && agents.hasColumn(REPRODUCTION_COLUMNS.matingPressure.name);
       const perYear = ticksPerYear(config);
       const aversionName = GENETICS_COLUMNS.coRearedMateAversion.name;
+      // Suckling and carrying (§5.15): offered unless left out.
+      const suckling = options.suckling !== false;
+      const carrying = options.carrying !== false;
+      const infantClock = clockFactorOf(config);
 
       /** Is agent `slot`'s own body old enough to mate (§5.13.4)? */
       function grown(slot: number): boolean {
         return (state.tick - agents.column<Float64Array>(BODY_COLUMNS.born.name).data[slot]) / perYear >= REPRODUCTION.matingFromYears;
+      }
+
+      /** Is agent `slot`'s own body under weaning age (§5.15.1)? */
+      function young(slot: number): boolean {
+        const age = (state.tick - agents.column<Float64Array>(BODY_COLUMNS.born.name).data[slot]) / perYear;
+        return bodyYears(age, infantClock) < LIFECOURSE.infantClockEndsYears;
       }
 
       function averse(slot: number): void {
@@ -171,7 +191,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
           return;
         }
         const heldN = heldCuesOf(slot);
-        gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot));
+        const carried = acts.carryingOf(slot);
+        const lifts = carrying && carried === 0 && acts.carriedByOf(slot) === 0;
+        gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckling && young(slot), lifts, carried);
         if (predictor.recall) predictor.recall(slot, look, cands, drives, 0);
         if (mating) averse(slot);
         predictor.begin(slot, look);
@@ -202,13 +224,14 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const refOf = agents.column<Float64Array>(ACT_COLUMNS.actRef.name).data;
         pressure = agents.hasColumn(SLEEP_COLUMNS.sleepPressure.name) ? agents.column<Float64Array>(SLEEP_COLUMNS.sleepPressure.name).data : null;
 
-        // What a dead body held drops where it lay.
+        // What a dead body held drops where it lay; a dead body's burden is set down, and no one carries the dead (§5.15.2).
         if (objects.count > 0) {
           const holder = objects.column<Uint32Array>('holder').data;
           for (let o = 0; o < objects.highWater; o++) {
             if (objects.alive.data[o] === 1 && holder[o] !== 0 && agents.slotOf(holder[o]) < 0) holder[o] = 0;
           }
         }
+        acts.settleCarrying();
 
         // 1. Decide, from the state as the tick began.
         const onTheHour = tick % ticksPerHour === 0;

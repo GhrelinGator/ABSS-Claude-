@@ -4,7 +4,8 @@
 // bodies charge for it in the same tick. Physics decides what an act can do to a thing; the mind's
 // knowledge never does. Since 3.6 an act that works on a thing achieves what the body's skill at it
 // allows, between a novice's and an expert's, and adds the seconds it worked as practice (§4.12).
-// Since side work 10 a portion of food can be gathered into a hand and eaten later (§5.9).
+// Since side work 10 a portion of food can be gathered into a hand and eaten later (§5.9). Since 4.4b a young
+// body suckles at a person, and a small body can be lifted, carried in the arms and set down (§5.15).
 
 import { ticksPerYear } from '../core/clock.ts';
 import { cosTurn, sinTurn } from '../core/dmath.ts';
@@ -15,9 +16,9 @@ import { FITNESS_COLUMNS, capacity as capacityFrom, strength as strengthFrom, ti
 import { GUT, GUT_COLUMNS, poison, swallow } from '../body/gut.ts';
 import { HEAT_COLUMNS, drink, fullWaterKg } from '../body/heat.ts';
 import { INJURY_COLUMNS, exposeGut, meatDose, strikeBody, waterDose } from '../body/injury.ts';
-import { bodyYears, capacityAtAge, clockFactorOf, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
-import { BODY_COLUMNS, Effort, METABOLISM, ingest } from '../body/metabolism.ts';
-import { REPRODUCTION, REPRODUCTION_COLUMNS, mate } from '../body/reproduction.ts';
+import { LIFECOURSE, bodyYears, capacityAtAge, clockFactorOf, solidsAtAge, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
+import { BODY_COLUMNS, Effort, METABOLISM, fatKgOf, ingest } from '../body/metabolism.ts';
+import { REPRODUCTION, REPRODUCTION_COLUMNS, mate, nurse } from '../body/reproduction.ts';
 import { SLEEP, SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
 import { SkillAct, SkillKind, animalKind, bySkill, createSkillAccess, materialKind, plantKind } from '../body/skills.ts';
 import { ANIMAL_STORE, CARCASS_LAYER, CARCASS_LOAD_LAYER, MOVED_TICK_COLUMN, bitesOf, strikeAnimal } from '../world/animals.ts';
@@ -196,6 +197,17 @@ export const ACTS = {
    */
   mateS: 300,
   /**
+   * Suckling (§5.15.1): milk taken, kg a minute [Medela's summary of studies of exclusively breastfed infants,
+   * read 2026-12-19: feeds at 1–3 months averaged 106–126 mL over 29–36 minutes, 3.0–4.3 g a minute].
+   */
+  suckleKgPerMinute: 0.004,
+  /**
+   * Carrying (§5.15.2): the heaviest person that can be lifted into the arms, kg ["foraging mothers carry their
+   * children everywhere from birth to the age of four" (Lee 1972, via Hawkes, O'Connell & Blurton Jones 2018);
+   * a forager boy of 4 on §3.12's frame curve with 14% fat weighs 13.6 kg, rounded up].
+   */
+  carryMostKg: 14,
+  /**
    * Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1; §5.13: mate 1).
    * Pick up 3 since side work 10, as eating: gathering a portion works for up to 2 hours after a walk (§5.9.2).
    */
@@ -262,6 +274,9 @@ export const ACT_COLUMNS = {
   actPortion: { name: 'actPortion', dtype: 'u32', category: 'body' },
   /** Metres walked in the agent's last tick: animals notice a body that moves (§2.17). */
   movedTickM: { name: MOVED_TICK_COLUMN, dtype: 'f64', category: 'body' },
+  /** The id of the person this body carries in its arms, and of the body carrying it; 0 for none (§5.15.2). */
+  carrying: { name: 'carrying', dtype: 'u32', category: 'body' },
+  carriedBy: { name: 'carriedBy', dtype: 'u32', category: 'body' },
 } as const satisfies Record<string, ColumnSpec>;
 const C = ACT_COLUMNS;
 const B = BODY_COLUMNS;
@@ -314,7 +329,11 @@ export const ActTally = {
   /** Watching (§5.14): injuries seen to appear that moved a predicted pain, and pulls set. */
   WATCH_PAINS: 86,
   WATCH_PULLS: 87,
-  LENGTH: 88,
+  /** Suckling and carrying (§5.15): kg of milk taken by suckling, persons lifted and persons set down. */
+  MILK_KG: 88,
+  PERSONS_LIFTED: 89,
+  PERSONS_SET_DOWN: 90,
+  LENGTH: 91,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
@@ -341,6 +360,14 @@ export interface Acts {
   heldBy(slot: number, out: Float64Array): number;
   /** What agent `slot`'s hands hold, as touch cues (§4.16.1), one for each class held; writes into `out`, returns how many. */
   touchOf(slot: number, out: Uint32Array): number;
+  /** The id of the person agent `slot` carries, and of the body carrying it; 0 for none (§5.15.2). */
+  carryingOf(slot: number): number;
+  carriedByOf(slot: number): number;
+  /**
+   * Once a tick, before anyone decides: undo carrying whose other body is gone (dead) or no longer holds it,
+   * so a dead carrier's burden is set down and a carrier holds no dead body (§5.15.2 item 5).
+   */
+  settleCarrying(): void;
 }
 
 function clamp(x: number, lo: number, hi: number): number {
@@ -430,6 +457,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
   let portionOf = agents.column<Uint32Array>(C.actPortion.name).data;
   let movedTick = f(C.movedTickM.name);
+  let carrying = agents.column<Uint32Array>(C.carrying.name).data;
+  let carriedBy = agents.column<Uint32Array>(C.carriedBy.name).data;
   let seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
   let seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
   let seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
@@ -441,6 +470,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let load = f(B.loadKg.name);
   let born = f(B.born.name);
   let lean = f(B.leanKg.name);
+  let energy = f(B.energy.name);
   let gut = f(B.gut.name);
   let water = f(HEAT_COLUMNS.water.name);
   let core = f(HEAT_COLUMNS.coreC.name);
@@ -486,6 +516,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   /** Share of walking speed: mobility (injury, youth) and tiredness. */
   function legsOf(slot: number): number {
     if (bites !== null && bites.n > 0 && bites.holds(ids[slot])) return 0;
+    // A body carried in another's arms walks nowhere itself (§5.15.2).
+    if (carriedBy[slot] !== 0) return 0;
     const walking = walkingAtAge(bodyYears(ageOf(slot), infantClock));
     const m = core[slot] === 0 ? walking : mobility[slot] * walking;
     return m * (1 - 0.5 * tiredOf(slot));
@@ -495,6 +527,14 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   function handsOf(slot: number): number {
     const a = core[slot] === 0 ? 1 : armUse[slot];
     return tiredOf(slot) >= 1 ? a * K.handsPastEndurance : a;
+  }
+
+  /**
+   * Share of its rates at which a body eats or gathers solid food: the share of solid food a body of its body
+   * age digests (§3.13; T-033): none to 0.3 body years, all from 2. A newborn cannot bite, chew or dig.
+   */
+  function mouthOf(slot: number): number {
+    return solidsAtAge(bodyYears(ageOf(slot), infantClock));
   }
 
   function strengthNow(slot: number): number {
@@ -550,8 +590,26 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     return kg;
   }
 
-  /** Move what the agent holds to where it stands. */
-  function carryHeld(slot: number): void {
+  /** A body's mass, kg: lean and fat, as a look sees it (§5.7.1). */
+  function massOf(t: number): number {
+    const fat = fatKgOf(energy[t], gut[t], lean[t]);
+    return lean[t] + (fat > 0 ? fat : 0);
+  }
+
+  /** The slot of the person agent `slot` carries, or -1 (§5.15.2). */
+  function carriedSlot(slot: number): number {
+    const id = carrying[slot];
+    return id === 0 ? -1 : agents.slotOf(id);
+  }
+
+  /** What agent `slot` bears in its hands and arms, kg: the things it holds and the person it carries (§5.15.2). */
+  function bearing(slot: number): number {
+    const c = carriedSlot(slot);
+    return c < 0 ? heldMass(slot) : heldMass(slot) + massOf(c);
+  }
+
+  /** Move what agent `slot`'s hands hold to where it stands. */
+  function moveHeld(slot: number): void {
     const n = heldBy(slot, heldScratch);
     if (n === 0) return;
     const ox = objF64('x');
@@ -560,6 +618,17 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       const o = objects.slotOf(heldScratch[h]);
       ox[o] = ax[slot];
       oy[o] = ay[slot];
+    }
+  }
+
+  /** Move what the agent holds, and the person it carries with what that one holds, to where it stands. */
+  function carryHeld(slot: number): void {
+    moveHeld(slot);
+    const c = carriedSlot(slot);
+    if (c >= 0) {
+      ax[c] = ax[slot];
+      ay[c] = ay[slot];
+      moveHeld(c);
     }
   }
 
@@ -712,7 +781,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const level = skills.level(slot, SkillAct.CONSUME, plantKind(s));
     stickUsed = plantDug[s] && holdsStick(slot);
     const perHour = stickUsed ? bySkill(K.stickKgPerHour * K.stickNoviceShare, K.stickKgPerHour, level) : bySkill(plantNovice[s], plantRate[s], level);
-    return (perHour * density) / (density + K.halfRateKgHa) * handsOf(slot);
+    return (perHour * density) / (density + K.halfRateKgHa) * handsOf(slot) * mouthOf(slot);
   }
 
   /** Kg an hour agent `slot` gets of carcass meat: by hand, or faster with a keen edge held, by skill (§4.9.3, §4.12). */
@@ -724,7 +793,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     for (let h = 0; h < n; h++) if (edge[objects.slotOf(heldScratch[h])] >= K.cuttingEdge) edged = true;
     const expert = edged ? K.meatKgPerHourEdge : K.meatKgPerHourHand;
     const novice = expert * (edged ? K.meatNoviceShareEdge : K.meatNoviceShareHand);
-    return bySkill(novice, expert, skills.level(slot, SkillAct.CONSUME, SkillKind.CARCASS)) * handsOf(slot);
+    return bySkill(novice, expert, skills.level(slot, SkillAct.CONSUME, SkillKind.CARCASS)) * handsOf(slot) * mouthOf(slot);
   }
 
   function eatPlant(slot: number, seconds: number): void {
@@ -858,10 +927,11 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
 
   // ---- food that can be held (§5.9)
 
-  /** Does agent `slot` have a free hand? */
+  /** Does agent `slot` have a free hand? A person carried takes one (§5.15.2). */
   function freeHand(slot: number): boolean {
-    for (let h = 0; h < K.hands; h++) if (inHand(slot, h) === 0) return true;
-    return false;
+    let used = carrying[slot] !== 0 ? 1 : 0;
+    for (let h = 0; h < K.hands; h++) if (inHand(slot, h) !== 0) used++;
+    return used < K.hands;
   }
 
   /** Let go of object id `oid` from agent `slot`'s hands' column (the object itself is dealt with by the caller). */
@@ -907,7 +977,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const has = o >= 0 ? objF32('mass')[o] : 0;
     let room = (meat ? K.meatPortionKg : portionMost[s]) - has;
     // At most 25 kg × strength held in all (§4.9.3).
-    const canHold = K.holdKgPerStrength * strengthNow(slot) - heldMass(slot);
+    const canHold = K.holdKgPerStrength * strengthNow(slot) - bearing(slot);
     if (canHold < room) room = canHold;
     let kg = (rate * seconds) / 3600;
     let full = false;
@@ -967,7 +1037,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const room = GUT.stomachMostKg - stomach[slot];
     const toFill = (fullGutKcal - gut[slot]) / kcalPerKg;
     const has = objF32('mass')[o];
-    let kg = (K.chewKgPerHour * seconds) / 3600;
+    // A young body chews at the share of solid food it can take in (T-033).
+    const mouth = mouthOf(slot);
+    let kg = ((K.chewKgPerHour * seconds) / 3600) * mouth;
     let full = false;
     if (kg >= has) kg = has;
     if (kg >= room) {
@@ -1009,11 +1081,11 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     } else {
       objF32('mass')[o] = left;
     }
-    workUsed = (kg / K.chewKgPerHour) * 3600;
+    workUsed = (kg / (K.chewKgPerHour * mouth)) * 3600;
     if (full || gone || workS[slot] + workUsed >= K.eatMostS) finish(slot, ActEnd.DONE);
   }
 
-  /** Take an object into a free hand if strength allows; false if not. */
+  /** Take an object into a free hand if strength allows; false if not. A person carried takes a hand (§5.15.2). */
   function grasp(slot: number, o: number): boolean {
     let hand = -1;
     for (let h = 0; h < K.hands; h++) {
@@ -1023,9 +1095,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
         break;
       }
     }
-    if (hand < 0) return false;
+    if (hand < 0 || !freeHand(slot)) return false;
     const mass = objF32('mass')[o];
-    if (heldMass(slot) + mass > K.holdKgPerStrength * strengthNow(slot)) return false;
+    if (bearing(slot) + mass > K.holdKgPerStrength * strengthNow(slot)) return false;
     objHolder()[o] = ids[slot];
     held[slot * K.hands + hand] = objects.id.data[o];
     objF64('x')[o] = ax[slot];
@@ -1036,12 +1108,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   function pickUp(slot: number, seconds: number): void {
     workEffort = Effort.LIGHT;
     workUsed = seconds < K.handleS ? seconds : K.handleS;
-    let free = false;
-    for (let h = 0; h < K.hands; h++) {
-      const oid = held[slot * K.hands + h];
-      if (oid === 0 || objects.slotOf(oid) < 0 || objHolder()[objects.slotOf(oid)] !== ids[slot]) free = true;
-    }
-    if (!free) {
+    if (!freeHand(slot)) {
       finish(slot, ActEnd.FAILED);
       return;
     }
@@ -1074,6 +1141,10 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   }
 
   function dropHeld(slot: number): void {
+    if (sourceOf[slot] === PerceptSource.AGENT) {
+      setDown(slot);
+      return;
+    }
     workEffort = Effort.STILL;
     workUsed = 0;
     const o = objects.slotOf(refOf[slot]);
@@ -1276,9 +1347,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     }
     const o = objects.slotOf(oid);
     // A free hand and the strength to hold it, or there is nothing to pull for.
-    let free = false;
-    for (let g = 0; g < K.hands; g++) if (inHand(slot, g) === 0) free = true;
-    if (!free || heldMass(slot) + objF32('mass')[o] > K.holdKgPerStrength * strengthNow(slot)) {
+    if (!freeHand(slot) || bearing(slot) + objF32('mass')[o] > K.holdKgPerStrength * strengthNow(slot)) {
       finish(slot, ActEnd.FAILED);
       return;
     }
@@ -1387,6 +1456,95 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     if (last) finish(slot, ActEnd.FAILED);
   }
 
+  // ---- suckling and carrying (§5.15)
+
+  /** Is agent `t`'s body under weaning age (§5.15.1: body age under the end of infancy's clock, §3.13.1)? */
+  function young(t: number): boolean {
+    return bodyYears(ageOf(t), infantClock) < LIFECOURSE.infantClockEndsYears;
+  }
+
+  /**
+   * Suckle (§5.15.1): keep within touch of the person and take milk through the door `nurse` at
+   * `suckleKgPerMinute`, up to the gut's room. The person is not asked. Done when the breast gives less than
+   * was asked after something came, the gut is full or the work reaches `eatMostS`; failed if nothing came at
+   * the first try, or if the body cannot get there.
+   */
+  function suckle(slot: number, seconds: number, last: boolean): void {
+    const t = agents.slotOf(refOf[slot]);
+    if (t < 0 || t === slot || !young(slot) || !agents.hasColumn(REPRODUCTION_COLUMNS.milkKg.name)) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    const rest = seconds - walkWithin(slot, K.touchM, seconds);
+    byTarget = distToAim(slot) <= K.touchM;
+    effort[slot] = Effort.STILL;
+    if (!byTarget) {
+      // Not there yet: a body that cannot walk, or a shore in the way, cannot get there (§5.15.1 item 2).
+      if (blocked || last) finish(slot, ActEnd.FAILED);
+      return;
+    }
+    if (!(rest > 0)) return;
+    const room = (fullGutKcal - gut[slot]) / REPRODUCTION.milkKcalPerKg;
+    let want = (K.suckleKgPerMinute * rest) / 60;
+    let full = false;
+    if (want >= room) {
+      want = room > 0 ? room : 0;
+      full = true;
+    }
+    const kg = want > 0 ? nurse(sim, t, slot, want) : 0;
+    if (!(kg > 0)) {
+      workUsed = 0;
+      finish(slot, got[slot] > 0 ? ActEnd.DONE : ActEnd.FAILED);
+      return;
+    }
+    got[slot] += kg;
+    tally[ActTally.MILK_KG] += kg;
+    workUsed = (kg / K.suckleKgPerMinute) * 60;
+    workS[slot] += workUsed;
+    if (full || kg < want || workS[slot] >= K.eatMostS) finish(slot, ActEnd.DONE);
+  }
+
+  /**
+   * Lift a person into the arms (§5.15.2): fails if it weighs more than `carryMostKg`, if what is held and it
+   * would be more than strength allows, if there is no free hand, or if either body is already carried or
+   * carrying. Its position becomes the carrier's.
+   */
+  function lift(slot: number, t: number, seconds: number): void {
+    workEffort = Effort.LIGHT;
+    workUsed = seconds < K.handleS ? seconds : K.handleS;
+    if (t < 0 || t === slot || carrying[slot] !== 0 || carriedBy[slot] !== 0 || carrying[t] !== 0 || carriedBy[t] !== 0 || !freeHand(slot)) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    const kg = massOf(t);
+    if (!(kg <= K.carryMostKg) || bearing(slot) + kg > K.holdKgPerStrength * strengthNow(slot)) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    carrying[slot] = ids[t];
+    carriedBy[t] = ids[slot];
+    carryHeld(slot);
+    got[slot] += 1;
+    tally[ActTally.PERSONS_LIFTED] += 1;
+    finish(slot, ActEnd.DONE);
+  }
+
+  /** Set down the person carried (§5.15.2 item 5), where the carrier stands. */
+  function setDown(slot: number): void {
+    workEffort = Effort.STILL;
+    workUsed = 0;
+    if (carrying[slot] === 0 || refOf[slot] !== carrying[slot]) {
+      finish(slot, ActEnd.FAILED);
+      return;
+    }
+    const t = carriedSlot(slot);
+    carrying[slot] = 0;
+    if (t >= 0) carriedBy[t] = 0;
+    workUsed = K.handleS;
+    tally[ActTally.PERSONS_SET_DOWN] += 1;
+    finish(slot, ActEnd.DONE);
+  }
+
   /** Distance from agent `slot` to `aim`. */
   function distToAim(slot: number): number {
     const dx = aim[0] - ax[slot];
@@ -1443,7 +1601,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     workEffort = Effort.STILL;
     workUsed = 0;
     if (k0 === Act.NONE || end[slot] !== ActEnd.GOING) {
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.SLEEP) {
@@ -1452,32 +1610,32 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       } else {
         effort[slot] = Effort.SLEEP;
       }
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.REST) {
       if (tiredOf(slot) < K.restedBelow && state.tick > started[slot]) finish(slot, ActEnd.DONE);
       effort[slot] = Effort.STILL;
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.DROP) {
       dropHeld(slot);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.MANIPULATE) {
       manipulate(slot, rest);
       workS[slot] += workUsed;
       effort[slot] = workUsed * 2 >= rest ? workEffort : Effort.STILL;
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
 
     // Acts with a place to be: walk there first.
     if (!targetNow(slot)) {
       finish(slot, ActEnd.FAILED);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.EXPLORE) {
@@ -1488,7 +1646,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       const dx = gx[slot] - ax[slot];
       const dy = gy[slot] - ay[slot];
       if (blocked || used === 0 || workS[slot] >= K.exploreS - 1e-9 || dx * dx + dy * dy <= 1) finish(slot, ActEnd.DONE);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     const last = state.tick - started[slot] >= limits[k0] - 1;
@@ -1512,14 +1670,14 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
         workS[slot] += walk(slot, tx, ty, rest, runFor > 0 ? runFor : 0);
       }
       if (last) finish(slot, ActEnd.DONE);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.FOLLOW || k0 === Act.ATTEND) {
       // Keep up with the person (follow) or keep eyes on it from here (attend), until it is lost (§5.8.6–7).
       if (distToAim(slot) > K.lostM) {
         finish(slot, ActEnd.FAILED);
-        load[slot] += heldMass(slot);
+        load[slot] += bearing(slot);
         return;
       }
       if (k0 === Act.FOLLOW) {
@@ -1527,7 +1685,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
         workS[slot] += used;
         if (blocked && distToAim(slot) > K.followM) {
           finish(slot, ActEnd.FAILED);
-          load[slot] += heldMass(slot);
+          load[slot] += bearing(slot);
           return;
         }
         byTarget = distToAim(slot) <= K.followM;
@@ -1536,7 +1694,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
         effort[slot] = Effort.STILL;
       }
       if (last) finish(slot, ActEnd.DONE);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (!reached(slot)) {
@@ -1544,7 +1702,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       rest -= used;
       if (!reached(slot)) {
         if (blocked || used === 0) finish(slot, ActEnd.FAILED);
-        load[slot] += heldMass(slot);
+        load[slot] += bearing(slot);
         return;
       }
     }
@@ -1552,26 +1710,32 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       // Stay by it, following it if it moves, until the act's hour is out.
       byTarget = true;
       if (last) finish(slot, ActEnd.DONE);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.TOUCH) {
       // The body against the person's, a hand on it, until the act's hour is out (§5.8.5).
       if (sourceOf[slot] !== PerceptSource.AGENT) {
         finish(slot, ActEnd.FAILED);
-        load[slot] += heldMass(slot);
+        load[slot] += bearing(slot);
         return;
       }
       rest -= walkWithin(slot, K.touchM, rest);
       byTarget = distToAim(slot) <= K.touchM;
       effort[slot] = Effort.STILL;
       if (last) finish(slot, ActEnd.DONE);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
       return;
     }
     if (k0 === Act.MATE) {
       mateWith(slot, rest, last);
-      load[slot] += heldMass(slot);
+      load[slot] += bearing(slot);
+      return;
+    }
+    if (k0 === Act.CONSUME && sourceOf[slot] === PerceptSource.AGENT) {
+      // Suckling at a person: within touch, not within reach (§5.15.1).
+      suckle(slot, rest, last);
+      load[slot] += bearing(slot);
       return;
     }
     if (rest > 0) {
@@ -1589,6 +1753,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
           // On a plant or a carcass, a portion of its food is gathered into a hand (§5.9.2).
           const c = classKind(cuePayload(cueOf[slot]));
           if (sourceOf[slot] === PerceptSource.CELL && (c === ClassKind.PLANT || c === ClassKind.CARCASS)) gather(slot, rest);
+          // On a person, it is lifted into the arms (§5.15.2).
+          else if (sourceOf[slot] === PerceptSource.AGENT) lift(slot, agents.slotOf(refOf[slot]), rest);
           else pickUp(slot, rest);
           break;
         }
@@ -1610,7 +1776,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       workS[slot] += workUsed;
       effort[slot] = workUsed * 2 >= rest ? workEffort : Effort.STILL;
     }
-    load[slot] += heldMass(slot);
+    load[slot] += bearing(slot);
   }
 
   function begin(slot: number, k: number, cueId: number, source: number, ref: number, x: number, y: number, drives: Float64Array, offset: number, hand = 0): void {
@@ -1671,6 +1837,8 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       touchAt = agents.column<Uint32Array>(C.actTouch.name).data;
       portionOf = agents.column<Uint32Array>(C.actPortion.name).data;
       movedTick = f(C.movedTickM.name);
+      carrying = agents.column<Uint32Array>(C.carrying.name).data;
+      carriedBy = agents.column<Uint32Array>(C.carriedBy.name).data;
       seenMotion = agents.column<Uint8Array>(SEEN_COLUMNS.seenMotion.name).data;
       seenAct = agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data;
       seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
@@ -1682,6 +1850,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       load = f(B.loadKg.name);
       born = f(B.born.name);
       lean = f(B.leanKg.name);
+      energy = f(B.energy.name);
       gut = f(B.gut.name);
       water = f(HEAT_COLUMNS.water.name);
       core = f(HEAT_COLUMNS.coreC.name);
@@ -1699,5 +1868,21 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     limitTicks: (k) => limits[k],
     heldBy,
     touchOf,
+    carryingOf: (slot) => carrying[slot],
+    carriedByOf: (slot) => carriedBy[slot],
+    settleCarrying() {
+      const alive = agents.alive.data;
+      for (let slot = 0; slot < agents.highWater; slot++) {
+        if (alive[slot] !== 1) continue;
+        if (carrying[slot] !== 0) {
+          const t = agents.slotOf(carrying[slot]);
+          if (t < 0 || carriedBy[t] !== ids[slot]) carrying[slot] = 0;
+        }
+        if (carriedBy[slot] !== 0) {
+          const c = agents.slotOf(carriedBy[slot]);
+          if (c < 0 || carrying[c] !== ids[slot]) carriedBy[slot] = 0;
+        }
+      }
+    },
   };
 }

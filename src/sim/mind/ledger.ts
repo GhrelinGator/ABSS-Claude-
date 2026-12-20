@@ -171,6 +171,9 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   let sepFelt = agents.column<Float32Array>(SEPARATION_COLUMN.name).data;
   let seenAct: Uint8Array | null = null;
   let seenWho: Uint32Array | null = null;
+  // Who a body carries and who carries it (§5.15.2): bodies in contact the whole time.
+  let carrying: Uint32Array | null = null;
+  let carriedBy: Uint32Array | null = null;
   let born: Float64Array | null = null;
   let formed: Uint8Array | null = null;
   let attachment: Float64Array | null = null;
@@ -258,6 +261,8 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       sepFelt = agents.column<Float32Array>(SEPARATION_COLUMN.name).data;
       seenAct = agents.hasColumn(SEEN_COLUMNS.seenAct.name) ? agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data : null;
       seenWho = agents.hasColumn(SEEN_COLUMNS.seenWho.name) ? agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data : null;
+      carrying = agents.hasColumn(ACT_COLUMNS.carrying.name) ? agents.column<Uint32Array>(ACT_COLUMNS.carrying.name).data : null;
+      carriedBy = agents.hasColumn(ACT_COLUMNS.carriedBy.name) ? agents.column<Uint32Array>(ACT_COLUMNS.carriedBy.name).data : null;
       born = bodies ? agents.column<Float64Array>(BODY_COLUMNS.born.name).data : null;
       if (genomes) {
         const G = GENETICS_COLUMNS;
@@ -279,7 +284,11 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       // Its own early childhood, from its own body (§5.12.1); its own touch in its last tick (§5.7.2).
       const young = born !== null && bodyYears((tick - born[slot]) / perYear, infantClock) < LEDGER.earlyChildhoodYears;
       const meCue = cue(CueKind.INDIVIDUAL, me);
-      const touching = seenAct !== null && seenWho !== null && seenAct[slot] === Act.TOUCH ? seenWho[slot] : 0;
+      // Touch, and since 4.4b suckling at a person, are the bodies in contact (§5.15.1 item 7); so is carrying (§5.15.2 item 8).
+      const own = seenAct !== null ? seenAct[slot] : 0;
+      const touching = seenWho !== null && (own === Act.TOUCH || own === Act.CONSUME) ? seenWho[slot] : 0;
+      const inArms = carrying !== null ? carrying[slot] : 0;
+      const armsOf = carriedBy !== null ? carriedBy[slot] : 0;
       const a = liability(attachment, slot, MIND_DIAL_DEFAULTS.attachmentStrength);
       for (let n = 0; n < look.n; n++) {
         if (look.source[n] !== PerceptSource.AGENT || look.cue[n] >>> 24 !== CueKind.INDIVIDUAL) continue;
@@ -289,7 +298,8 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
         perceivedNow(e, tick, since);
         seenH[e] += hours;
         // Contact, and the younger one's early childhood, as the looker can know them (§5.12.1).
-        const contact = touching === id || (look.doing[n] === Act.TOUCH && look.doingOn[n] === meCue);
+        const other = look.doing[n];
+        const contact = touching === id || inArms === id || armsOf === id || ((other === Act.TOUCH || other === Act.CONSUME) && look.doingOn[n] === meCue);
         const rearing = young || (look.looks[n] & Looks.SIZE_SMALL) !== 0;
         if (contact) touchH[e] += hours;
         if (rearing) rearH[e] += hours;
