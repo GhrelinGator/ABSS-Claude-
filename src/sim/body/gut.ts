@@ -1,8 +1,11 @@
 // The stomach and plant poisons (docs/DESIGN.md §4.9.2). The stomach holds the bulk of what was
-// swallowed until it passes on; its energy is already in the body's gut (§3.8). A poison eaten waits
-// for its delay, then acts: it hurts, makes the body vomit at one strength and kills at another, and is
-// cleared over hours. Runs before body.metabolism, so food vomited this tick is never absorbed.
+// swallowed until it passes on; its energy is already in the body's gut (§3.8). A young body's stomach is
+// on its own scale (§3.13.2): it holds in proportion to the body's mass and passes on in proportion to
+// mass raised to 0.75. A poison eaten waits for its delay, then acts: it hurts, makes the body vomit at one
+// strength and kills at another, and is cleared over hours. Runs before body.metabolism, so food vomited
+// this tick is never absorbed.
 
+import { ticksPerYear } from '../core/clock.ts';
 import { exp } from '../core/dmath.ts';
 import { defineSystem } from '../core/registry.ts';
 import type { SystemDef } from '../core/registry.ts';
@@ -11,9 +14,18 @@ import type { Sim, SimState } from '../sim.ts';
 import { BODY_COLUMNS, DeathCause, Sex, deathDoor, fatKgOf } from './metabolism.ts';
 
 export const GUT = {
-  /** Most food mass the stomach holds, kg, and how fast it passes on, kg an hour [estimates]. */
+  /** Most food mass an adult's stomach holds, kg, and how fast it passes on, kg an hour [estimates]. */
   stomachMostKg: 2,
   stomachPassKgPerHour: 0.3,
+  /**
+   * A young body's gut on its own scale (§3.13.2, T-034): from this age, years, a body's gut is an adult's;
+   * under it, the gut's volume is its mass ÷ `scaleAtKg` of an adult's (at most all of it), in proportion as
+   * children's gastric volume is at every age (0.56 mL a kg from birth to 17, PMC5256604 Table I), and its
+   * rates are that share raised to 0.75 [allometry: physiological times lengthen as mass raised to 0.25].
+   * `scaleAtKg` is the adult `strengthAtKg` names.
+   */
+  adultFromYears: 18,
+  scaleAtKg: 50,
   /** A dose's strength is units × this ÷ body mass: one unit is one unit in a body of this many kg. */
   strengthAtKg: 50,
   /** Hours a dose can wait; longer delays wait this long. */
@@ -52,10 +64,47 @@ function bodySlot(sim: Sim, slot: number, door: string): void {
   }
 }
 
+/**
+ * A body's gut volume share (§3.13.2): 1 from `adultFromYears` of age; under it, its mass ÷ `scaleAtKg`, at
+ * most 1. The stomach holds `stomachMostKg` × this.
+ */
+export function gutVolumeShare(ageYears: number, massKg: number): number {
+  if (ageYears >= K.adultFromYears) return 1;
+  const v = massKg / K.scaleAtKg;
+  return v >= 1 ? 1 : v > 0 ? v : 0;
+}
+
+/**
+ * A body's gut rate share (§3.13.2): its volume share raised to 0.75 (√v × ⁴√v, exact on every
+ * engine). The stomach passes on `stomachPassKgPerHour` × this, and a full gut is this × an adult's.
+ */
+export function gutRateShare(volumeShare: number): number {
+  if (volumeShare >= 1) return 1;
+  const root = Math.sqrt(volumeShare);
+  return root * Math.sqrt(root);
+}
+
+/** A body's age, compressed years, and mass, kg (lean and fat), as the gut's scale reads them. */
+function scaleOf(sim: Sim, slot: number): number {
+  const agents = sim.state.agents;
+  const f64 = (name: string) => agents.column<Float64Array>(name).data;
+  const age = (sim.state.tick - f64(B.born.name)[slot]) / ticksPerYear(sim.config);
+  if (age >= K.adultFromYears) return 1;
+  const leanKg = f64(B.leanKg.name)[slot];
+  const fatKg = fatKgOf(f64(B.energy.name)[slot], f64(B.gut.name)[slot], leanKg);
+  return gutVolumeShare(age, leanKg + (fatKg > 0 ? fatKg : 0));
+}
+
+/** The most this body's stomach holds, kg (§4.9.2, §3.13.2). */
+export function stomachMostKgOf(sim: Sim, slot: number): number {
+  bodySlot(sim, slot, 'stomachMostKgOf');
+  return K.stomachMostKg * scaleOf(sim, slot);
+}
+
 /** Room left in the stomach, kg. */
 export function stomachRoomKg(sim: Sim, slot: number): number {
   bodySlot(sim, slot, 'stomachRoomKg');
-  const room = K.stomachMostKg - sim.state.agents.column<Float64Array>(C.stomachKg.name).data[slot];
+  const room = K.stomachMostKg * scaleOf(sim, slot) - sim.state.agents.column<Float64Array>(C.stomachKg.name).data[slot];
   return room > 0 ? room : 0;
 }
 
@@ -80,8 +129,9 @@ export function poison(sim: Sim, slot: number, dose: number, delayHours: number)
   sim.state.agents.column<Float32Array>(C.poisonDue.name).data[slot * K.ringHours + (hour % K.ringHours)] += dose;
 }
 
-// ALIBI: a stomach holds only so much and passes it on over hours, and plants defend themselves with
-// poisons that sicken whatever eats them, whether or not anyone else exists.
+// ALIBI: a stomach holds only so much and passes it on over hours, it grows with the body it is part of,
+// and plants defend themselves with poisons that sicken whatever eats them, whether or not anyone else
+// exists.
 export const gut: SystemDef = defineSystem({
   name: 'body.gut',
   declare(state: SimState) {
@@ -94,6 +144,7 @@ export const gut: SystemDef = defineSystem({
     const dt = 86_400 / config.time.ticksPerDay;
     const ticksPerHour = config.time.ticksPerDay / 24;
     const passPerTick = (K.stomachPassKgPerHour * dt) / 3600;
+    const perYear = ticksPerYear(config);
     const keepActive = exp((-dt / (K.clearHalfLifeHours * 3600)) * Math.LN2);
     const dies = deathDoor(sim, 'body.gut');
     const R = K.ringHours;
@@ -108,13 +159,23 @@ export const gut: SystemDef = defineSystem({
       const stomach = agents.column<Float64Array>(C.stomachKg.name).data;
       const due = agents.column<Float32Array>(C.poisonDue.name).data;
       const active = agents.column<Float64Array>(C.poisonActive.name).data;
+      const born = agents.column<Float64Array>(B.born.name).data;
       const index = Math.floor(state.tick / ticksPerHour) % R;
 
       for (let slot = 0; slot < agents.highWater; slot++) {
         if (alive[slot] !== 1 || sex[slot] === Sex.NONE) continue;
-        // The stomach passes its bulk on.
+        // The stomach passes its bulk on: a young body's at its own rate (§3.13.2).
         const s = stomach[slot];
-        stomach[slot] = s > passPerTick ? s - passPerTick : 0;
+        let pass = passPerTick;
+        if (s > 0) {
+          const age = (state.tick - born[slot]) / perYear;
+          if (age < K.adultFromYears) {
+            const leanKg = lean[slot];
+            const fatKg = fatKgOf(energy[slot], gutKcal[slot], leanKg);
+            pass *= gutRateShare(gutVolumeShare(age, leanKg + (fatKg > 0 ? fatKg : 0)));
+          }
+        }
+        stomach[slot] = s > pass ? s - pass : 0;
         // Poison: what is due this hour begins to act; what acts is cleared.
         const k = slot * R + index;
         let a = active[slot] * keepActive;

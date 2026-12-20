@@ -6,7 +6,7 @@ import { ticksPerYear } from '../core/clock.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim } from '../sim.ts';
 import { capacity as capacityFrom, FITNESS_COLUMNS, tiredness } from '../body/fitness.ts';
-import { GUT, GUT_COLUMNS, poisonStrength } from '../body/gut.ts';
+import { GUT, GUT_COLUMNS, gutRateShare, gutVolumeShare, poisonStrength } from '../body/gut.ts';
 import { HEAT, HEAT_COLUMNS, fullWaterKg } from '../body/heat.ts';
 import { INJURY_COLUMNS } from '../body/injury.ts';
 import { bodyYears, capacityAtAge, clockFactorOf } from '../body/lifecourse.ts';
@@ -19,7 +19,10 @@ export const Channel = { HUNGER: 0, THIRST: 1, COLD: 2, HEAT: 3, PAIN: 4, FATIGU
 export const CHANNELS = 8;
 
 export const INTEROCEPTION = {
-  /** Hours of absorption a full gut holds (§3.8's rate): 1,080 kcal at 3 kcal a minute. */
+  /**
+   * Hours of absorption a full gut holds (§3.8's rate): an adult's 1,080 kcal at 3 kcal a minute; a young
+   * body's × its gut rate share (§3.13.2).
+   */
   fullGutHours: 6,
   /** Fat-days (fat's energy ÷ basal kcal a day) at which depletion is 0 [estimate]. */
   fatDaysFull: 40,
@@ -145,9 +148,16 @@ export function createInteroception(sim: Sim): Interoception {
       const mass = leanKg + (fatKg > 0 ? fatKg : 0);
       const age = (tick - born[slot]) / perYear;
 
-      // Hunger: the gut's fill and the fat's depletion, half each.
-      const fillKcal = gut[slot] / fullGutKcal;
-      const fillBulk = stomach[slot] / GUT.stomachMostKg;
+      // Hunger: the gut's fill and the fat's depletion, half each; a young body's gut on its own scale (§3.13.2).
+      let fullKcal = fullGutKcal;
+      let mostKg: number = GUT.stomachMostKg;
+      if (age < GUT.adultFromYears) {
+        const v = gutVolumeShare(age, mass);
+        fullKcal *= gutRateShare(v);
+        mostKg *= v;
+      }
+      const fillKcal = gut[slot] / fullKcal;
+      const fillBulk = stomach[slot] / mostKg;
       const fill = clamp01(fillKcal > fillBulk ? fillKcal : fillBulk);
       let basal = basalKcalPerDay(sex[slot], bodyYears(age, infantClock), mass);
       if (basalScale && basalScale[slot] > 0) basal *= basalScale[slot];
