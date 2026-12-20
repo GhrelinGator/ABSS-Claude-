@@ -1,7 +1,7 @@
 // Milestone 4.2a (DESIGN.md §3.13.1, D-086): what infancy's own clock costs, measured, not tuned.
 //
 //   node experiments/P4-infant-clock/costs.ts ibi [clockFactor|-] [years=16] [seed=1]
-//   node experiments/P4-infant-clock/costs.ts lifetime [clockFactor|-] [mothers=8] [seed=1] [forager|fed|nosurplus]
+//   node experiments/P4-infant-clock/costs.ts lifetime [clockFactor|-] [mothers=8] [seed=1] [forager|fed|nosurplus|cambridge|wellnourished]
 //
 // ibi: D-046's scripted mothers re-run (tests/unit/reproduction.test.ts's `intervals`): eight Hadza-like
 // mothers of 20 and one man, mated every two days, on three regimes of tests/fixtures/rearing.ts (the
@@ -27,7 +27,7 @@ import { fitness } from '../../src/sim/body/fitness.ts';
 import { heat } from '../../src/sim/body/heat.ts';
 import { injury } from '../../src/sim/body/injury.ts';
 import { bodyYears, clockFactorOf, frameShare } from '../../src/sim/body/lifecourse.ts';
-import { BODY_COLUMNS, BODY_PARTS, DeathCause, Sex, metabolism } from '../../src/sim/body/metabolism.ts';
+import { BODY_COLUMNS, BODY_PARTS, DeathCause, Sex, fatKgOf, metabolism } from '../../src/sim/body/metabolism.ts';
 import { REPRODUCTION, REPRODUCTION_COLUMNS, mate, reproduction } from '../../src/sim/body/reproduction.ts';
 import { HADZA_MAN, HADZA_WOMAN, spawnWithBody } from '../../tests/fixtures/bodies.ts';
 import { fxSurroundings, still } from '../../tests/fixtures/surroundings.ts';
@@ -118,6 +118,9 @@ if (mode === 'ibi') {
     forager: FORAGER_REARING,
     fed: { ...FORAGER_REARING, extraPerDay: 0, refeedYoung: true },
     nosurplus: { ...FORAGER_REARING, extraPerDay: 0 },
+    // Side work 17 (D-097): the forager schedule with a nursing mother also fed a share of her milk's energy.
+    cambridge: { ...FORAGER_REARING, milkFedShare: 0.3 },
+    wellnourished: { ...FORAGER_REARING, milkFedShare: 0.66 },
   };
   const regime = regimeArg ?? 'forager';
   const sim = bodySim(seed, [fxRearing({ ...regimes[regime], mateEveryDays: 0 })]);
@@ -142,6 +145,16 @@ if (mode === 'ibi') {
   const milkDays = new Map<number, number>(ids.map((id) => [id, 0]));
   const madeMark = new Map<number, number>(ids.map((id) => [id, 0]));
   let madeKg = 0;
+  // Side work 17 (D-097): each mother's fat share and averaged energy balance at every conception, and
+  // her fat share at every birth, read the tick the pregnancy began or ended.
+  const wasPregnant = new Map<number, number>(ids.map((id) => [id, 0]));
+  const atConception: Array<{ fat: number; balance: number; nursing: boolean }> = [];
+  const fatAtBirth: number[] = [];
+  const fatShare = (w: number) => {
+    const lean = f64(sim, BODY_COLUMNS.leanKg.name)[w];
+    const fat = fatKgOf(f64(sim, BODY_COLUMNS.energy.name)[w], f64(sim, BODY_COLUMNS.gut.name)[w], lean);
+    return fat / (lean + fat);
+  };
   for (let d = 0; d < 35 * sim.config.time.daysPerYear; d++) {
     for (let t = 0; t < TPD; t++) {
       if (t === TPD / 2 && d % 2 === 0) {
@@ -152,6 +165,15 @@ if (mode === 'ibi') {
         }
       }
       stepSim(sim, 1);
+      for (const id of ids) {
+        const w = a.slotOf(id);
+        if (w < 0) continue;
+        const p = u8(sim, R.pregnant.name)[w];
+        if (p === 1 && wasPregnant.get(id) === 0) {
+          atConception.push({ fat: fatShare(w), balance: f64(sim, R.balancePerDay.name)[w], nursing: f64(sim, R.milkRate.name)[w] >= REPRODUCTION.milkEndsBelowPerDay });
+        } else if (p === 0 && wasPregnant.get(id) === 1) fatAtBirth.push(fatShare(w));
+        wasPregnant.set(id, p);
+      }
     }
     spare(sim);
     for (const id of ids) {
@@ -195,6 +217,15 @@ if (mode === 'ibi') {
   console.log(`births per woman ${mean(perWoman).toFixed(2)} (${perWoman.join(', ')}); ${alive} of ${N} mothers alive at 50; deaths of anyone by starvation ${deaths[DeathCause.STARVATION]}, shock ${deaths[DeathCause.SHOCK]}`);
   console.log(`age at first birth ${mean(first).toFixed(1)}, at last ${mean(last).toFixed(1)}; mean interval ${mean(gaps).toFixed(2)} years (${gaps.length})`);
   console.log(`share of 15–50 pregnant ${(mean([...pregDays.values()]) / days).toFixed(2)}, making milk ${(mean([...milkDays.values()]) / days).toFixed(2)}; mean cost of milk on a day making it ${((madeKg * REPRODUCTION.milkKcalPerKg) / REPRODUCTION.milkEfficiency / milkDayTotal).toFixed(0)} kcal, ${(madeKg / milkDayTotal).toFixed(2)} kg`);
+  const pct = (xs: number[]) => {
+    const q = [...xs].sort((p, r) => p - r);
+    return q.length ? `${(100 * q[0]).toFixed(1)}–${(100 * q[q.length - 1]).toFixed(1)}%, median ${(100 * q[Math.floor(q.length / 2)]).toFixed(1)}%` : '–';
+  };
+  console.log(
+    `fat at conception ${pct(atConception.map((c) => c.fat))} (${atConception.length}; ${atConception.filter((c) => c.nursing).length} while still making milk; ` +
+      `balance ${Math.min(...atConception.map((c) => c.balance)).toFixed(0)} to ${Math.max(...atConception.map((c) => c.balance)).toFixed(0)} kcal a day); ` +
+      `fat at the end of a pregnancy ${pct(fatAtBirth)} (${fatAtBirth.length})`,
+  );
   console.log(`audit problems ${auditConserved(a).length}`);
 } else {
   console.log('usage: costs.ts ibi|lifetime [clockFactor|-] [years|mothers] [seed]');

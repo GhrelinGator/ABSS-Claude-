@@ -942,6 +942,18 @@ Written 2026-12-19 before the code (side work 18, [O], unattended, while Q22 wai
 
 **Not in this version.** §3.8's absorption on the body's scale (a newborn absorbs any feed within its tick, so its fill is its stomach's); a newborn's first days, when its stomach holds about 20 mL and grows over a week (Bergman 2013, abstract); liquids leaving faster the fuller the stomach is (it passes at a steady rate); the step at 18 for a body under 50 kg (a girl of 42 kg's stomach grows by a fifth on her 18th birthday); a child's hand and eating rates by its size (T-033 scales them only by what it digests).
 
+#### 3.13.3 A nursing mother's reserves and her fertility (side work 17): read and kept
+
+Written 2026-12-19 (side work 17, [F] on Opus, unattended, while Q22 waits; T-035, D-097). Nothing in the body changed; this records why.
+
+**The question.** Fertility reads energy balance (the metabolic-load model) and §3.10's nourishment gate (0 at 1% fat, 1 at 6%), so a mother in positive balance conceives at fat far below a living forager's, and D-046's scripted mothers all starve within a compressed lifetime (§3.13.1). Does ovulation depend on fat stores as well as balance?
+
+**What was read** (T-035 quotes it): in natural populations a critical fat level has no support (Bronson 1998), and nursing Toba mothers' resumption was not predicted by BMI or static condition but by energy availability and its month-to-month change (Valeggia & Ellison 2004, 2009); Frisch & McArthur (1974) hold that a minimum of stored energy is needed, and leptin carries both fat stores and acute intake (Chou et al. 2011), but neither gives a level. Hadza women measure 12.4–27.7% fat (Pontzer et al. 2012). **So the body is kept:** no fat threshold is added without a number to set it by (T4).
+
+**What scripted mothers show** (`experiments/P4-mother-reserves/`; `costs.ts lifetime` now reports fat at each conception): on D-046's forager script they conceive at 8.2–23.4% fat, half the time while still making milk. Fed a nursing mother's measured rise in intake as well (`milkFedShare`: Cambridge's 0.44 of milk's cost, Butte & King's 0.725), they bear 3.4–4.3 and 10.1–11.6 children and still run their fat down child by child, conceiving while nursing more often the better they are fed. Every regime short of feeding her everything she gives ends with most mothers dead before 50. In real runs, what a nursing mother eats is for her acts to decide.
+
+**Not in this version** (Known risks): a fat-store term in fertility; energy sparing in lactation (milk is outside D-071's deficit ramp); a longer average of the balance than 4 days; a suckling term.
+
 ### 3.14 Genetics (Phase 2.7)
 What §3.7 became when it was built (D-047). `src/sim/body/genetics.ts`: the heritable dials, the door `formGenome` for founders, the two steps reproduction calls (`conceiveGenome` at conception, `bearGenome` at birth), the genealogy, and the system `body.genetics`, which runs last, after `body.aging`, and kills bodies of recessive disorders. Its draws come from a run-wide stream of its own, `GENETICS`, so adding it changed no other draw. Every number is an estimate unless a source is named (`RESEARCH.md`, *Genetics*).
 
