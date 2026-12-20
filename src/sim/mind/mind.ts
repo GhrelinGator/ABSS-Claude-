@@ -20,16 +20,20 @@ import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
 import { CueKind, SELF_CUE, cue, cueKind } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
-import { Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
+import { Looks, PerceptSource, Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
 import { createMemory, declareMemory } from './memory.ts';
 import { createLedger, declareLedger } from './ledger.ts';
 import type { Ledger, LedgerOptions } from './ledger.ts';
 import { createCopying, declareCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
 
-/** Whether mate is offered (§5.13.6); false is the null model for mating's description. Default true. */
+/**
+ * Whether mate is offered (§5.13.6); false is the null model for mating's description. `otherSex` false leaves
+ * out the other-sex dial's term (§5.16.3), its null model. Both default true.
+ */
 export interface MatingOptions {
   mating?: boolean;
+  otherSex?: boolean;
 }
 
 /**
@@ -43,7 +47,8 @@ export interface RearingActsOptions {
 
 /**
  * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
- * (§5.13.6), `vicarious` false (§5.14.7), and `suckling` and `carrying` false (§5.15.3) are null models.
+ * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), and `otherSex` false
+ * (§5.16.3) are null models.
  */
 export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions;
 
@@ -77,6 +82,26 @@ export function mateAversion(ledger: Ledger, slot: number, cands: Candidates, di
     if (cands.act[i] !== Act.MATE || cueKind(cands.cue[i]) !== CueKind.INDIVIDUAL) continue;
     const e = ledger.find(slot, cands.ref[i]);
     if (e >= 0 && ledger.coReared(slot, e)) cands.innate[i] = -dial * m * m;
+  }
+}
+
+/**
+ * otherSexBias (§5.16.2): for a chooser whose own body is female when `female`, with the dial at `dial` and its
+ * mating channel at `m`, mate on a person the look names and shows as the other sex gains max(0, dial) × m² on
+ * the candidate's innate term (added to whatever the aversion set). A shape shows no sex; mate on a person of the
+ * chooser's own sex, and every other candidate, gains nothing.
+ */
+export function otherSexTerm(look: Percepts, female: boolean, cands: Candidates, dial: number, m: number): void {
+  if (!(dial > 0) || !(m > 0)) return;
+  const gain = dial * m * m;
+  for (let i = 0; i < cands.n; i++) {
+    if (cands.act[i] !== Act.MATE || cueKind(cands.cue[i]) !== CueKind.INDIVIDUAL) continue;
+    const who = cands.ref[i];
+    for (let j = 0; j < look.n; j++) {
+      if (look.source[j] !== PerceptSource.AGENT || look.ref[j] !== who || cueKind(look.cue[j]) !== CueKind.INDIVIDUAL) continue;
+      if (((look.looks[j] & Looks.FEMALE) !== 0) !== female) cands.innate[i] += gain;
+      break;
+    }
   }
 }
 
@@ -135,6 +160,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       const mating = options.mating !== false && agents.hasColumn(REPRODUCTION_COLUMNS.matingPressure.name);
       const perYear = ticksPerYear(config);
       const aversionName = GENETICS_COLUMNS.coRearedMateAversion.name;
+      // The other-sex dial's term (§5.16), unless left out; read from the genome when there is one.
+      const otherSex = mating && options.otherSex !== false;
+      const otherSexName = GENETICS_COLUMNS.otherSexBias.name;
       // Suckling and carrying (§5.15): offered unless left out.
       const suckling = options.suckling !== false;
       const carrying = options.carrying !== false;
@@ -154,6 +182,12 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       function averse(slot: number): void {
         if (!agents.hasColumn(aversionName)) return;
         mateAversion(ledger, slot, cands, agents.column<Float64Array>(aversionName).data[slot], drives[Channel.MATING]);
+      }
+
+      function drawn(slot: number): void {
+        if (!agents.hasColumn(otherSexName)) return;
+        const female = agents.column<Uint8Array>(BODY_COLUMNS.sex.name).data[slot] === Sex.FEMALE;
+        otherSexTerm(look, female, cands, agents.column<Float64Array>(otherSexName).data[slot], drives[Channel.MATING]);
       }
 
       function heldCuesOf(slot: number): number {
@@ -196,6 +230,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckling && young(slot), lifts, carried);
         if (predictor.recall) predictor.recall(slot, look, cands, drives, 0);
         if (mating) averse(slot);
+        if (otherSex) drawn(slot);
         predictor.begin(slot, look);
         const dials = predictor.dials ?? DEFAULT_CHOICE_DIALS;
         // What it saw others do pulls toward the same acts (§5.14.4).

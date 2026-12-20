@@ -128,7 +128,8 @@ export class Candidates {
   readonly predicted = new Float64Array(K.most * CHANNELS);
   /**
    * A term the body adds to a candidate's value whatever was learned: 0 but for mate on a person the chooser
-   * was reared beside, which `coRearedMateAversion` lowers (§5.13.5). Set after `gatherCandidates`.
+   * was reared beside, which `coRearedMateAversion` lowers (§5.13.5), and mate on a person seen as the other
+   * sex, which `otherSexBias` raises (§5.16.2). Set after `gatherCandidates`.
    */
   readonly innate = new Float64Array(K.most);
 
@@ -319,7 +320,8 @@ export function choose(
   const restless = dials.restlessness > 0 ? restlessWorth(d, offset, dials.restlessness) : 0;
   let best = -Infinity;
   for (let i = 0; i < n; i++) {
-    // The innate term is 0 for every candidate but mate on a person reared beside (§5.13.5); x + 0 is x.
+    // The innate term is 0 for every candidate but mate on a person reared beside (§5.13.5) or seen as the
+    // other sex (§5.16.2); x + 0 is x.
     let v = cands.value[i] + weight * cands.spread[i] + cands.innate[i];
     if (cands.act[i] === Act.EXPLORE) v += restless;
     cands.value[i] = v;

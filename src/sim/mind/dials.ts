@@ -1,7 +1,7 @@
 // The mind's heritable dials (docs/DESIGN.md §4.7, §4.10.6): parameters of the faculties that learn and
 // choose, carried on the genome like the body's dials (body/genetics.ts, D-047). Each can be taken by
-// evolution to the value at which it does nothing. None is a drive, and none favours anything done
-// with or to another agent.
+// evolution to the value at which it does nothing. None is a drive. Those that weigh what is done with or to
+// another agent (§5.11–§5.16) are each one disposition with its own alibi, and say nothing of whom.
 
 import { defineDial } from '../core/registry.ts';
 import type { DialDef } from '../core/registry.ts';
@@ -108,6 +108,13 @@ export const CO_REARED_MATE_AVERSION: DialDef = defineDial({ name: 'coRearedMate
 // Log-odds a full pull adds to the act seen, on things of the kind seen (§5.14.4); at or below 0 none.
 export const IMITATION_PULL: DialDef = defineDial({ name: 'imitationPull', min: -4, max: 4, neutral: 0 });
 
+// The other sex (§5.16.1, Q20 answered by D-092): floored at its neutral 0, like gutTraceHalfLife.
+
+// ALIBI: only a female and a male conceive, so in a world where no group ever forms a body that joins one of the
+// other sex leaves young where one that joins either at random leaves about half as many. Adds to the value of
+// mate on a person the look names and shows as the other sex, × the mating channel squared; at 0 it adds nothing.
+export const OTHER_SEX_BIAS: DialDef = defineDial({ name: 'otherSexBias', min: 0, max: 4, neutral: 0 });
+
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -133,4 +140,6 @@ export const MIND_DIAL_DEFAULTS = {
   coRearedMateAversion: 0,
   /** Neutral: a mind without a genome feels no pull toward what it saw done (§5.14.8). */
   imitationPull: 0,
+  /** Neutral: a mind without a genome values mate on either sex alike (§5.16.1). */
+  otherSexBias: 0,
 } as const;
