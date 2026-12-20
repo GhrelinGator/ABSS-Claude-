@@ -16,7 +16,7 @@ import { FITNESS_COLUMNS, capacity as capacityFrom, strength as strengthFrom, ti
 import { GUT, GUT_COLUMNS, poison, swallow } from '../body/gut.ts';
 import { HEAT_COLUMNS, drink, fullWaterKg } from '../body/heat.ts';
 import { INJURY_COLUMNS, exposeGut, meatDose, strikeBody, waterDose } from '../body/injury.ts';
-import { LIFECOURSE, bodyYears, capacityAtAge, clockFactorOf, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
+import { LIFECOURSE, bodyYears, capacityAtAge, clockFactorOf, solidsAtAge, strengthAtAge, walkingAtAge } from '../body/lifecourse.ts';
 import { BODY_COLUMNS, Effort, METABOLISM, fatKgOf, ingest } from '../body/metabolism.ts';
 import { REPRODUCTION, REPRODUCTION_COLUMNS, mate, nurse } from '../body/reproduction.ts';
 import { SLEEP, SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
@@ -529,6 +529,14 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     return tiredOf(slot) >= 1 ? a * K.handsPastEndurance : a;
   }
 
+  /**
+   * Share of its rates at which a body eats or gathers solid food: the share of solid food a body of its body
+   * age digests (§3.13; T-033): none to 0.3 body years, all from 2. A newborn cannot bite, chew or dig.
+   */
+  function mouthOf(slot: number): number {
+    return solidsAtAge(bodyYears(ageOf(slot), infantClock));
+  }
+
   function strengthNow(slot: number): number {
     return strengthFrom(lean[slot], strain[slot]) * strengthAtAge(ageOf(slot));
   }
@@ -773,7 +781,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const level = skills.level(slot, SkillAct.CONSUME, plantKind(s));
     stickUsed = plantDug[s] && holdsStick(slot);
     const perHour = stickUsed ? bySkill(K.stickKgPerHour * K.stickNoviceShare, K.stickKgPerHour, level) : bySkill(plantNovice[s], plantRate[s], level);
-    return (perHour * density) / (density + K.halfRateKgHa) * handsOf(slot);
+    return (perHour * density) / (density + K.halfRateKgHa) * handsOf(slot) * mouthOf(slot);
   }
 
   /** Kg an hour agent `slot` gets of carcass meat: by hand, or faster with a keen edge held, by skill (§4.9.3, §4.12). */
@@ -785,7 +793,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     for (let h = 0; h < n; h++) if (edge[objects.slotOf(heldScratch[h])] >= K.cuttingEdge) edged = true;
     const expert = edged ? K.meatKgPerHourEdge : K.meatKgPerHourHand;
     const novice = expert * (edged ? K.meatNoviceShareEdge : K.meatNoviceShareHand);
-    return bySkill(novice, expert, skills.level(slot, SkillAct.CONSUME, SkillKind.CARCASS)) * handsOf(slot);
+    return bySkill(novice, expert, skills.level(slot, SkillAct.CONSUME, SkillKind.CARCASS)) * handsOf(slot) * mouthOf(slot);
   }
 
   function eatPlant(slot: number, seconds: number): void {
@@ -1029,7 +1037,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     const room = GUT.stomachMostKg - stomach[slot];
     const toFill = (fullGutKcal - gut[slot]) / kcalPerKg;
     const has = objF32('mass')[o];
-    let kg = (K.chewKgPerHour * seconds) / 3600;
+    // A young body chews at the share of solid food it can take in (T-033).
+    const mouth = mouthOf(slot);
+    let kg = ((K.chewKgPerHour * seconds) / 3600) * mouth;
     let full = false;
     if (kg >= has) kg = has;
     if (kg >= room) {
@@ -1071,7 +1081,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     } else {
       objF32('mass')[o] = left;
     }
-    workUsed = (kg / K.chewKgPerHour) * 3600;
+    workUsed = (kg / (K.chewKgPerHour * mouth)) * 3600;
     if (full || gone || workS[slot] + workUsed >= K.eatMostS) finish(slot, ActEnd.DONE);
   }
 

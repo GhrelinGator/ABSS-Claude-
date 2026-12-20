@@ -31,7 +31,7 @@ import type { Sim } from '../../src/sim/sim.ts';
 import { ANIMAL_STORE } from '../../src/sim/world/animals.ts';
 import { TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
 import { HADZA_MAN, HADZA_WOMAN, spawnWithBody, withoutMinds } from '../fixtures/bodies.ts';
-import type { BodySpec } from '../fixtures/bodies.ts';
+import type { BodySpec } from '../../src/sim/body/metabolism.ts';
 
 const NO_DRIVES = new Float64Array(CHANNELS);
 const NEWBORN: BodySpec = { sex: Sex.MALE, ageYears: 0, leanKg: 2.85, fatKg: 0.45 };
