@@ -360,7 +360,9 @@ test('with the drive off, every bond is kept and nothing is felt', () => {
 test('founders in the real pipeline: bonds in range and only where attachment is above 0, separation in range and only where both are, none with the drive off', () => {
   for (const separation of [true, false]) {
     const raw = JSON.parse(JSON.stringify(defaultConfig(11)));
-    raw.founders = { count: 20, radiusM: 150 };
+    // 30 founders: bonds need founders who meet, and once 4.4c appended a dial to the genome the 20 of this seed
+    // met almost never in two days (no ledger entry), so nothing here could be checked.
+    raw.founders = { count: 30, radiusM: 150 };
     const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem(createMemory, { separation }) : s));
     const sim = createSim(validateConfig(raw), pipeline);
     stepSim(sim, 2 * 144);

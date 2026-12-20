@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
-import { GENETICS_COLUMNS, GENE_DIALS } from '../../src/sim/body/genetics.ts';
+import { DialIndex, GENETICS_COLUMNS, GENE_DIALS } from '../../src/sim/body/genetics.ts';
 import { ACT_COLUMNS, Act, ActEnd, ActTally } from '../../src/sim/mind/acts.ts';
 import { BLANK_PREDICTOR, Candidates } from '../../src/sim/mind/choice.ts';
 import { COPYING, SEEN_PAIN, WatchSeen, createCopying, kindOf } from '../../src/sim/mind/copying.ts';
@@ -111,7 +111,8 @@ test('imitationPull is on the genome as a liability centred on its neutral 0', (
   assert.ok(IMITATION_PULL.min < 0 && IMITATION_PULL.max > 0, 'mutation moves it up and down alike');
   assert.equal(g.foundersFrom, -g.foundersTo, 'founders centred on the neutral value');
   assert.equal(MIND_DIAL_DEFAULTS.imitationPull, 0);
-  assert.equal(GENE_DIALS[GENE_DIALS.length - 1].dial, IMITATION_PULL, 'appended last');
+  assert.equal(GENE_DIALS[DialIndex.IMITATION_PULL].dial, IMITATION_PULL, 'appended after the aversion; otherSexBias came after it (4.4c)');
+  assert.equal(DialIndex.IMITATION_PULL, 17);
 });
 
 test('the pain of the least injury of each kind that shows', () => {
