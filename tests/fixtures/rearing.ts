@@ -23,6 +23,13 @@ export interface Rearing {
    */
   extraPerDay: number;
   refeedYoung: boolean;
+  /**
+   * Side work 17 (D-097): when not `refeedYoung`, the share of the milk's own energy she gave that she is
+   * also fed back (making it's overhead, a quarter of that energy, is already in the heat she spent). Left
+   * out, 0: D-046's script, unchanged. 0.30 feeds a nursing mother Cambridge mothers' rise in intake (0.44
+   * of milk's cost); 0.66 the rise Butte & King (2005) give for well-nourished women (0.725 of it).
+   */
+  milkFedShare?: number;
   /** Share of a child's needs given as milk, by body age (§3.13.1): 1 to `solidsFrom`, then falling linearly to 0 at `weanAt`. */
   solidsFrom: number;
   weanAt: number;
@@ -61,6 +68,7 @@ export function fxRearing(r: Rearing): SystemDef {
     declare: (state) => {
       state.agents.ensureColumn({ name: 'rearMark', dtype: 'f64', category: 'body' });
       state.agents.ensureColumn({ name: 'rearYoungMark', dtype: 'f64', category: 'body' });
+      if (r.milkFedShare) state.agents.ensureColumn({ name: 'rearMilkMark', dtype: 'f64', category: 'body' });
     },
     create(sim: Sim) {
       const agents = sim.state.agents;
@@ -125,6 +133,12 @@ export function fxRearing(r: Rearing): SystemDef {
                 f64(sim, REPRODUCTION_COLUMNS.milkMadeKg.name)[slot] * REPRODUCTION.milkKcalPerKg;
               if (!r.refeedYoung) meal -= young - youngMark[slot];
               youngMark[slot] = young;
+              if (!r.refeedYoung && r.milkFedShare) {
+                const milkMark = f64(sim, 'rearMilkMark');
+                const milk = f64(sim, REPRODUCTION_COLUMNS.milkMadeKg.name)[slot] * REPRODUCTION.milkKcalPerKg;
+                meal += r.milkFedShare * (milk - milkMark[slot]);
+                milkMark[slot] = milk;
+              }
               meal += r.extraPerDay / 4;
             }
             if (meal > 0) ingest(sim, slot, meal);
