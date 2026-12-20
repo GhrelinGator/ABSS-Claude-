@@ -1,7 +1,7 @@
 // The stomach and plant poisons (docs/DESIGN.md §4.9.2). The stomach holds the bulk of what was
 // swallowed until it passes on; its energy is already in the body's gut (§3.8). A young body's stomach is
-// on its own scale (§3.13.2): it holds in proportion to the body's mass and passes on at the three-quarter
-// power of it. A poison eaten waits for its delay, then acts: it hurts, makes the body vomit at one
+// on its own scale (§3.13.2): it holds in proportion to the body's mass and passes on in proportion to
+// mass raised to 0.75. A poison eaten waits for its delay, then acts: it hurts, makes the body vomit at one
 // strength and kills at another, and is cleared over hours. Runs before body.metabolism, so food vomited
 // this tick is never absorbed.
 
@@ -21,8 +21,8 @@ export const GUT = {
    * A young body's gut on its own scale (§3.13.2, T-034): from this age, years, a body's gut is an adult's;
    * under it, the gut's volume is its mass ÷ `scaleAtKg` of an adult's (at most all of it), in proportion as
    * children's gastric volume is at every age (0.56 mL a kg from birth to 17, PMC5256604 Table I), and its
-   * rates are that share to the three-quarter power [allometry: physiological times lengthen as the quarter
-   * power of mass]. `scaleAtKg` is the adult `strengthAtKg` names.
+   * rates are that share raised to 0.75 [allometry: physiological times lengthen as mass raised to 0.25].
+   * `scaleAtKg` is the adult `strengthAtKg` names.
    */
   adultFromYears: 18,
   scaleAtKg: 50,
@@ -75,7 +75,7 @@ export function gutVolumeShare(ageYears: number, massKg: number): number {
 }
 
 /**
- * A body's gut rate share (§3.13.2): its volume share to the three-quarter power (√v × ⁴√v, exact on every
+ * A body's gut rate share (§3.13.2): its volume share raised to 0.75 (√v × ⁴√v, exact on every
  * engine). The stomach passes on `stomachPassKgPerHour` × this, and a full gut is this × an adult's.
  */
 export function gutRateShare(volumeShare: number): number {
