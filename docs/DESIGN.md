@@ -2251,7 +2251,10 @@ When a mind values **mate on a person its look names** (an individual cue, §5.7
 A dial for each sex (one allele set in both: a body expresses the same value whichever its sex, and the term is read against its own sex); anything about the other's age, size past an adult's, wounds or anything else seen; a preference among persons of the other sex; anything a body feels of another's readiness (§5.13.7).
 
 #### 5.16.5 Checked
-*(filled in once the tests and the description have run)*
+- **Tests** (`tests/unit/other-sex.test.ts`): the dial on the genome, 0 to 4, neutral 0, founders 0 to 2, appended last, 0 without a genome; for a man, mate on a named woman gaining the dial × the channel² and nothing for mate on a man, on a shape, on someone the look does not name, or for touch; the same for a woman with the sexes reversed; nothing at a dial of 0 or a channel of 0; the term added to what the aversion set; in choice, at the default temperature, a term of 0.25 drawing the woman every time and a term of 0 drawing both about alike; founders in the real pipeline with dials from about 0 to 2 (mean near 1), deterministic, a run with the term differing from one without, and with every body's dial at 0 the run with the term the same, hash for hash, as the run without it. `tests/unit/attachment.test.ts` now places 30 founders (its 20 on seed 11 met almost never in two days once the genome had a 19th dial), and `tests/unit/vicarious.test.ts` checks `imitationPull`'s index rather than that it is last. Node and Bun print the same digests.
+- **Founders' runs differ from `main` from tick 0**: appending a dial changes every founder's draws after the first (as D-087's did).
+- **Described** (`experiments/P4-other-sex/results.md`; seeds 11–18, 100 founders, 48 days, the Hadza's temperatures, against the term left out on the same founders): **matings 121 against 26, of one sex 19% against 40%**; of mate acts begun on named persons, 64% on the other sex against 52%; **5 conceptions and 2 births against none** (both newborns died, as in §5.15.5); alive at day 48, 105 against 106. The share of one sex does not reach 0 because the term follows the channel², which averages 0.05–0.1 in founders. Nothing was tuned.
+- **Cost:** runs took the same time in each arm (16–20 s for 48 days); the term scans the look for at most four candidates a choice.
 
 ---
 
