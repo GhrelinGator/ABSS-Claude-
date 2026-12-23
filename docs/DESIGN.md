@@ -2258,6 +2258,8 @@ Written in 4.4b (2026-12-19, [O], unattended) before the code. It builds the own
 A choice gains at most four suckling candidates (for a young chooser) and four lifting candidates (for small persons seen), and one drop for the person carried, so the most it holds rises from 140 to 149. The tally adds the milk taken by suckling (kg), persons lifted and persons set down (read by name). `mindSystem(…, { suckling: false })` offers no consume on a person and `{ carrying: false }` no pick up on a person; **both off is the null model** for this section's description (Q21's (c)), suckling alone its (b). The ledger's contact from suckling and carrying holds only when they happen, so the null model needs nothing else. Founders are adults: before anyone is born, nothing here is offered, and founders' runs behave exactly as `main`'s.
 
 #### 5.15.4 Not in this version
+
+> *Q22 answered 2026-12-19 (D-098): (b), a newborn's pull toward suckling and a bonding window after a birth, each a heritable dial; milestone 4.4d writes them into a section of their own first.*
 A carried body getting down by itself (a child that wriggles free); taking a carried body from another's arms, or giving it into them (take and give move things); a look reporting who carries whom; a sling or anything carried in; the extra cost of holding a child in the arms over carrying a load on the back (§3.8's load cost is one, whatever is carried); a carried body that grows past what can be carried while carried (checked only at the lift); two persons carried at once; anything a body making milk feels of a full breast; ~~the young body's hunger and the gut's fill read on an adult's scale~~ (done in side work 18, §3.13.2).
 
 #### 5.15.5 Checked
