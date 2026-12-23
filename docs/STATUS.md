@@ -12,29 +12,27 @@ What a session needs now, and nothing else. **Replace what is out of date; don't
 
 ## Where the project is
 
-Phases 0–3 are done. Phase 1 exited with the fire criterion failed (D-037), and Phase 3 with viability and three of its checks failed (D-066, D-068), all accepted by the owner as known limits. **Phase 4 (interaction) is nearly built:** 4.1, 4.2, 4.2a, 4.3, 4.4, 4.4b and 4.4c are merged.
+Phases 0–3 are done. Phase 1 exited with the fire criterion failed (D-037), and Phase 3 with viability and three of its checks failed (D-066, D-068), all accepted by the owner as known limits. **Phase 4 (interaction) is nearly built:** 4.1, 4.2, 4.2a, 4.3, 4.4, 4.4b and 4.4c are merged, and 4.4e has measured why no population lasts.
 
 The world has land, water, weather, plants, animals, pathogens, materials and fire. Bodies burn food, get hurt, age, mate, bear young and pass on 19 heritable dials. Minds start blank, feel their drives, learn what acts do, remember places and persons, set aside hidden causes, bond, copy, give, take, strike, mate, suckle and carry. No signals exist yet (Phase 5). **Nothing social has been shown to emerge, and no population lasts yet.**
 
-**What stands in the way of Phase 4's exit** (`experiments/P4-persistence/PROBE.md`, 2026-12-23; a description, seeds 11–18, five compressed years):
-- 105 of 800 founders live through the first year (48 days) and 13 of 800 live five. Starvation kills most (439), then animals (146) and thirst (136).
-- Those who live through the first year do better each year after. Why is not known: learning, luckier dials or a better place.
-- Crowding is not the cause: spread eleven times thinner, as many live and as many starve.
-- Five conceptions and two births, all in the first year, and no newborn has lived (D-094). 4.4d is for that.
-
-Phase 4's exit needs five generations, and infancy alone takes 4.17 compressed years. So 4.4d cannot be enough by itself, and three of 4.5's four checks (sustained dyads, the offspring of skilled foragers, Westermarck) need children who grow up.
+**What stands in the way of Phase 4's exit** (4.4e, `experiments/P4-persistence/results.md`, D-101; seeds 11–18, five compressed years, nothing in `src/` changed):
+- 105 of 800 founders live through the first year and 13 live five; starvation kills most in year 1 (403), then thirst (116) and animals (115).
+- **The first broken link is founders' intake in their first weeks.** Every founder eats about a tenth of what it spends for three weeks, though food is in reach (a stand it could dig at about 850 kcal an hour with a stick); it walks 8–9 hours a day and eats in 2. Survivors learn: intake over spending 0.19 → 0.99 from days 1–10 to days 39–48.
+- **Who outlasts that is decided mostly by sex,** not by dials (none differs; survivors' dials given to new founders: 1.21 times as many alive at day 48 as random dials, under the 1.5 bar) or place (no difference): women carry 9 kg of fat and spend about 2,500 kcal a day, men 6.9 kg and 3,100. 90 of 407 women and 15 of 393 men live a year.
+- **So no one conceives after the first year:** women are fertile in 72–84% of their hours, but a fertile man is within 600 m in under 1% of those hours. A woman leaves no daughters, and no single factor at a forager's value fixes that alone.
+- Blank minds throughout: 8 of 800 alive at day 48, none at 96.
 
 ## Next action
 
-The plan made with the owner on 2026-12-23 (D-100). Take the first item not done. Specs for the milestones are in `ROADMAP.md`, Phase 4.
+The plan made with the owner on 2026-12-23 (D-100). Take the first item not done. Specs for the milestones are in `ROADMAP.md`, Phase 4. 4.4e is done (D-101); Q23 is asked.
 
-1. **4.4e [F], can a population last?** Branch `milestone-4.4e`. Measurement only; nothing in `src/` changes. It comes before 4.4d because it needs the least usage, loses nothing if a limit cuts it off, and puts Q23 to the owner early.
-2. **4.4d [O], two dispositions from the birth** (D-098). Branch `milestone-4.4d`.
-3. **What Q23's answer asks for** (milestone 4.4f), as soon as he has answered. Any part of 4.4e's diagnosis that is a bug, or a number of the world or of bodies out of line with its source, needs no answer (D-034): do it here without waiting.
-4. **While Q23 waits:** the side work below, in order.
-5. **4.5 [F], Phase 4's checks,** only once 4.4e's measures, run again, show a population that could last, or once the owner has decided to go on without one. Its preregistrations count a mother's care for her own newborn as given by 4.4d, not found. Run before that, its checks would mostly read "not testable at this size".
+1. **4.4d [O], two dispositions from the birth** (D-098). Branch `milestone-4.4d`. It does not depend on Q23.
+2. **What Q23's answer asks for** (milestone 4.4f), as soon as he has answered; then re-run `experiments/P4-persistence/persist.ts` (conditions A, and B, C, C0 if the answer touches them) and `analyse.ts` against 4.4e's numbers. 4.4e found no bug and no number out of line with its source; item 21 below checks the one lead.
+3. **While Q23 waits:** the side work below, in order.
+4. **4.5 [F], Phase 4's checks,** only once 4.4e's measures, run again, show a population that could last, or once the owner has decided to go on without one. Its preregistrations count a mother's care for her own newborn as given by 4.4d, not found. Run before that, its checks would mostly read "not testable at this size".
 
-**Runs:** one more before the reset on Wednesday 2026-12-23 at 7:59 pm US Central (a cap of 5 for that week), then 7 a week (D-099, D-100).
+**Runs:** the week ending Wednesday 2026-12-23 at 7:59 pm US Central used its cap of 5 with 4.4e; from that reset, 7 a week (D-099, D-100).
 
 **Blocked on:** nothing.
 
@@ -42,11 +40,11 @@ Standing facts for experiments: founders' runs take the Hadza's temperatures (`L
 
 ## Decisions needed from the owner
 
-Nothing is blocking. Q1 to Q22 are answered, except the two below that wait on nothing (`HISTORY.md` has every question and answer).
+Q23 holds only 4.4f; 4.4d and the side work go on (D-065). Q1 to Q22 are answered, except the two below that wait on nothing (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
-| Q23 | **Foreseen, to be asked by 4.4e with its numbers:** if blank founders cannot carry a population even with 4.4d, what then? The options to weigh there, and any better one it finds: (a) Q18's (b), learning what an act does by how strong the drive was, which D-084 says comes back to him if thirst is among the first causes of a population's failure (it is third now); (b) founding rounds: later founders take their dials, never anything learned, from those who lived through earlier runs, so selection does its work before the long runs start; worth asking only if 4.4e finds that dials decide who lives; (c) exit Phase 4 with persistence and Westermarck failed as known limits, which leaves Phase 7's experiments over generations with nothing to run on. | After 4.4e |
+| Q23 | **Asked 2026-12-23 by 4.4e (D-101).** Blank founders cannot carry a population: every founder eats about a tenth of what it spends for its first three weeks, those who outlast that are mostly women (90 of 407 against 15 of 393 men alive at one year), and after the first year no fertile man is near a fertile woman, so no one conceives. Dials and place hardly matter. Which do you want? **(a)** Q18's (b): a mind learns more from what an act did the stronger the drive it eased (hungry animals learn about food faster), aimed at the link that fails, how long a blank mind takes to eat what it spends; D-084 said this comes back to you if thirst is among the first causes, and it is (116 deaths in year 1, with animals' 115, after starvation's 403). A mechanism in minds. **(b)** Founding rounds (later founders take survivors' dials): not supported, since survivors' dials raise one-year survival only 1.21 times. **(c)** Exit Phase 4 with persistence and Westermarck failed as known limits (Phase 7 then has nothing to run on). **(d)** Founders only: draw founders' fat across the measured forager range instead of at its mean (Hadza women 12.4–27.7%, D-097; men's range to read), a viability choice for the first generation alone that seeds no knowledge; it buys founders time to learn, and children born later learn while nursed. **Recommended: (a), measured with 4.4e's scripts; then (d) if (a) is not enough.** | Now (holds 4.4f only) |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
@@ -56,10 +54,11 @@ Q7 (his Windows PC for long batches: install Node, link the Claude desktop app, 
 
 Take the first that doesn't depend on the answer (D-065); delete it from here when it is done (`RUNS.md` and `DECISIONS.md` keep the record). Add what a milestone leaves behind.
 
-- **15. Phase 5.1's design in writing** [F] (`ROADMAP.md` 5.1, `DESIGN.md` §6): Floor 1's signals, written into §6 before any code, as 3.1 did for learning: what `signal` is as a physical act (§5.5) and what a listener perceives of it (§5.7's ranges); deictic and coined tokens (what a token is in the state, how one is coined, the coining dial); the listener's cross-situational inference and each agent's lexicon; credibility weighed by the ledger (§5.10); §6.4's motives as consequences of learning, not drives; the cost against §4.7.12's budget; the checks of 5.5. Writing only. Any mechanism between agents not already in §6 goes to the owner as a question as soon as it is written, with options and a recommendation.
-- **20. Water turnover, read at the source** [O] (`RISKS.md`, D-073): founders lose 1.0–1.8 kg of water a day, never compared with foragers' measured turnover in warm climates. Thirst is the third cause of death, so the number matters whichever way it moves. A body calibration, no owner wait (D-034): read, log in `TUNING_LOG.md` before any change, and re-run `experiments/P4-persistence`'s measures after one.
+- **20. Water turnover, read at the source** [O] (`RISKS.md`, D-073): founders lose 1.0–1.8 kg of water a day, never compared with foragers' measured turnover in warm climates. Thirst kills at about 0.22 a person-year through the first three years, while starvation's rate falls (4.4e), so the number matters whichever way it moves. A body calibration, no owner wait (D-034): read, log in `TUNING_LOG.md` before any change, and re-run `experiments/P4-persistence`'s measures after one.
+- **21. What founders spend, against measured spending** [O] (D-101): in their first ten days founders spend about 3,100 (men) and 2,500 (women) kcal a day, above the Hadza's measured daily spending as remembered (Pontzer et al. 2012: about 2,650 and 1,880), while walking 8–9 hours a day (approach and avoid). Read the measured costs of walking (per kg and km) and of digging, and compare a founder's charged cost per hour of each. A body calibration, no owner wait (D-034): log in `TUNING_LOG.md` before any change, and re-run `experiments/P4-persistence` after one. Most likely the costs are in line and the hours walking are behaviour; then say so and delete this item.
 - **19. Energy sparing while nursing** [F] (T-035, D-071; `DESIGN.md` §3.8, §3.13.3): D-071's adaptive thermogenesis reads the tissues' balance without milk, so a nursing mother spends her full basal rate however much milk draws on her fat. Read what happens to nursing women's basal rate and spending (Prentice & Prentice 1988; Butte & King 2005; the Gambian studies; Pontzer et al. 2012) and whether it answers milk's draw or only hunger. A body calibration, no owner wait. Re-run `experiments/P4-infant-clock/costs.ts lifetime` (every regime) after any change.
-- **6. A death record in the state** [O], only when an analysis needs it (4.4e or 4.5 may): one record per death (id, tick, cause, age, place), like the genealogy, never read by bodies.
+- **15. Phase 5.1's design in writing** [F] (`ROADMAP.md` 5.1, `DESIGN.md` §6): Floor 1's signals, written into §6 before any code, as 3.1 did for learning: what `signal` is as a physical act (§5.5) and what a listener perceives of it (§5.7's ranges); deictic and coined tokens (what a token is in the state, how one is coined, the coining dial); the listener's cross-situational inference and each agent's lexicon; credibility weighed by the ledger (§5.10); §6.4's motives as consequences of learning, not drives; the cost against §4.7.12's budget; the checks of 5.5. Writing only. Any mechanism between agents not already in §6 goes to the owner as a question as soon as it is written, with options and a recommendation.
+- **6. A death record in the state** [O], only when an analysis needs it (4.5 may; 4.4e read each death at the death door with a wrapper in its script instead): one record per death (id, tick, cause, age, place), like the genealogy, never read by bodies.
 
 ## Risks that bear on the work in hand
 
