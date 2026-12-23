@@ -1,0 +1,1 @@
+C0 seed 18, 240 days (56.6 s, 100 founders given pooled dials): alive at days 48/96/240 17/4/1; conceptions 0, births 0; founders' deaths starvation 73, blows 3, dehydration 9, animal 10, poisoning 4

@@ -1,0 +1,1 @@
+B seed 13, 240 days (35.5 s): alive at days 48/96/240 1/0/0; conceptions 2, births 1; founders' deaths starvation 68, dehydration 3, animal 23, blows 5, infection 1
