@@ -16,7 +16,7 @@ Social outcomes (religion, leadership, marriage, trade, law, war, states) are th
 
 ## Read before you write any code
 
-1. `docs/STATUS.md`: where the project is and what's next.
+1. `docs/STATUS.md`: where the project is and what's next. It points to `docs/MAP.md` (where things are in the code), `docs/RISKS.md`, `docs/SECOND_LOOK.md` and `docs/HISTORY.md`: grep those, don't read them whole.
 2. `docs/GUARDRAILS.md`: the full rules against my own shortcuts. Re-read it every session that touches `src/sim/`. I know I drift.
 3. The current phase in `docs/ROADMAP.md`, including its exit criteria and recommended model.
 4. `docs/DESIGN.md`: the sections for the systems you're touching.
@@ -54,7 +54,7 @@ docs/          design, roadmap, status, decisions, research, tuning log.
 **During:** keep changes inside the current milestone. If you discover design work that isn't in `DESIGN.md`, write it there before coding it. Run guardrail tests before every commit.
 
 **End (non-negotiable):**
-- Update `docs/STATUS.md`: what changed, what's next, open questions.
+- Update `docs/STATUS.md`: what changed, what's next, open questions. Replace what is out of date instead of adding to it, and keep it under 20 KB (D-099). New files get a row in `docs/MAP.md`, new risks a line in `docs/RISKS.md`.
 - Append any design decision to `docs/DECISIONS.md` (append-only; supersede, never delete).
 - Append any parameter or mechanism change made for tuning reasons to `docs/TUNING_LOG.md`.
 - Run `npm test` and the type checks.
@@ -72,21 +72,21 @@ docs/          design, roadmap, status, decisions, research, tuning log.
 ## Unattended runs (D-025, D-030, D-034)
 
 Scheduled sessions build the project while the owner is away; he doesn't code. A scheduled task wakes a fresh session every hour (D-040; the owner set it hourly on 2026-11-19, the closest the app offered to 2 hours), and each run that merges a milestone starts the next one about 5 minutes later (a chain). In any such run:
-1. **Check the weekly cap, then claim before building.** If `docs/RUNS.md` already shows the week's cap of runs since the last weekly reset (7 a week from the reset on Wednesday 2026-12-23, D-099) ("Chained runs"), stop at once: the rest of the week is the owner's (D-034). Otherwise: the milestone's branch is `milestone-<number>` (for example `milestone-1.8`), unless `STATUS.md` names an existing branch to carry on. If that branch doesn't exist, create it from `main` with one empty commit, `claim <milestone> for session <this session's id>`, and push it. If the push is rejected, or the branch already exists and its newest commit is under 3 hours old, another run has the milestone: stop at once, commit nothing, schedule nothing. (Two sessions once fired 11 seconds apart and both built the same milestone; D-030.) An older branch holds abandoned work: merge `main` into it and carry it on.
+1. **Check the weekly cap, then claim before building.** If `docs/RUNS.md` already shows the week's cap of runs since the last weekly reset (5 in the week that ends on Wednesday 2026-12-23 at 7:59 pm US Central, D-100; 7 a week after it, D-099) ("Chained runs"), stop at once: the rest of the week is the owner's (D-034). Otherwise: the milestone's branch is `milestone-<number>` (for example `milestone-1.8`), unless `STATUS.md` names an existing branch to carry on. If that branch doesn't exist, create it from `main` with one empty commit, `claim <milestone> for session <this session's id>`, and push it. If the push is rejected, or the branch already exists and its newest commit is under 3 hours old, another run has the milestone: stop at once, commit nothing, schedule nothing. (Two sessions once fired 11 seconds apart and both built the same milestone; D-030.) An older branch holds abandoned work: merge `main` into it and carry it on.
 2. **No questions.** Take the most reasonable reading, and write down which one you took.
 3. **Do the next milestone** named in `STATUS.md` under "Next action": one milestone, or two when `STATUS.md` says they're small enough to share a run.
-4. **[F] milestones run on Opus too** (D-034: the owner has no Fable credits). Be extra careful on them, and when one merges, add it to "For a Fable second look" in `STATUS.md` with its pull request and the judgment calls a Fable session should re-check.
+4. **[F] milestones run on Opus too** (D-034: the owner has no Fable credits). Be extra careful on them, and when one merges, add it to the top of the table in `docs/SECOND_LOOK.md` with its pull request and the judgment calls a Fable session should re-check.
 5. **Push as you go.** Commit and push whenever a piece passes its tests, so a run cut off by a usage limit leaves its work on GitHub.
 6. **At an owner decision** (the list above): write the question under "Decisions needed from the owner" in `STATUS.md`, merge whatever doesn't need his answer, and hold only what does. A later run that finds the next milestone waiting on him takes an item from "Work while a question waits" instead of stopping (D-065).
 7. **Log the run.** Before merging, add one line to `docs/RUNS.md`: date and time (US Central), milestone, outcome, and pull request. Runs that stop at once (rule 1) don't log.
-8. **Spend carefully.** The owner's usage limits are the project's budget. Batch checks into few commands; don't probe what a test already shows.
+8. **Spend carefully.** The owner's usage limits are the project's budget. Batch checks into few commands; don't probe what a test already shows. **Never print `DESIGN.md`, `DECISIONS.md`, `TUNING_LOG.md`, `HISTORY.md`, `MAP.md` or `RUNS.md` whole** (`DESIGN.md` alone is 494 KB): grep the headings, then read the section; for `RUNS.md`, the last lines (D-100).
 9. **End with three plain sentences at most**, the first being any question waiting on him (D-065): what was built, what to look at on the page, and anything that needs him or that he should hear about (such as a new mechanism added without waiting, D-034).
 
 ## Chained runs
 
 **Scheduled runs can't schedule (2026-11-19):** the scheduling tool refuses a scheduled run's request to create a scheduled task unless the owner approves it in a reply, so the runs for 2.2, 2.3 and 2.4 all failed to chain. The hourly wake-up is the chain now. Don't try to schedule; in the run log, write "next run: the hourly wake-up". The rest of this section applies only to a session the owner is talking to.
 
-After rule 7, schedule the next run if the milestone merged, the next milestone isn't waiting on the owner, and `docs/RUNS.md` shows fewer than **the week's cap of runs since the last weekly reset** (7 a week from 2026-12-23, D-099) (Wednesdays at 7:59 pm US Central). Schedule it as a one-shot scheduled task (`create_trigger` with `run_once_at` about 5 minutes from now, `initiation` human_schedule, push notifications on) whose prompt is this run's own prompt, word for word. Otherwise schedule nothing; the hourly wake-up restarts the chain later (after the weekly reset, when the cap was the reason). The owner wants the chain kept going (2026-11-19): don't stop it for anything these rules don't name.
+After rule 7, schedule the next run if the milestone merged, the next milestone isn't waiting on the owner, and `docs/RUNS.md` shows fewer than **the week's cap of runs since the last weekly reset** (5 in the week that ends 2026-12-23, D-100; 7 a week after it, D-099) (Wednesdays at 7:59 pm US Central). Schedule it as a one-shot scheduled task (`create_trigger` with `run_once_at` about 5 minutes from now, `initiation` human_schedule, push notifications on) whose prompt is this run's own prompt, word for word. Otherwise schedule nothing; the hourly wake-up restarts the chain later (after the weekly reset, when the cap was the reason). The owner wants the chain kept going (2026-11-19): don't stop it for anything these rules don't name.
 
 The cap keeps about 10% of the owner's weekly limit for his own use (his request, 2026-11-17). It was 35 when a run measured about 1.5% of his weekly limit; on 2026-11-19 he reported 32% used after 7 runs, about a day of chat with Claude and one run in progress, so a run then cost about 3%, and the cap became 25 (D-044). On 2026-11-20 at 6:39 am he reported 74% used (all models) with 17 runs logged and an 18th under way, about 4% a run, and chose a cap of 21 (D-057). On Saturday 2026-12-19, with the hourly wake-up paused since 2026-12-01, he reported 41% used before restarting it and chose 10 runs for the week ending Wednesday 2026-12-23 (D-093). By 11 pm US Central he was at 85% and paused the wake-up after 4 runs: about 44 points for 4 runs and two long chat turns, so a run now costs nearer 8–10% than 4%, much of it reading files that have grown (`STATUS.md` alone was 184 KB). The cap is 7 a week from that reset (D-099), until a run's cost is measured again once the files runs read are slimmed. If he reports his usage running high again, lower it here.
 
@@ -98,7 +98,7 @@ The owner picks the model per session. Each roadmap milestone is tagged:
 - **[F] Fable 5.2:** architecture, cross-system integration, diagnosing why something did or didn't emerge, designing experiments, reviewing guardrail compliance.
 - **[O] Opus 5.5:** implementing well-specified modules, tests, tooling, viewer work.
 
-If the session's model doesn't match the tag, proceed anyway, but say so at the start and be extra careful on [F] work. Unattended runs take [F] milestones too while the owner has no Fable credits, and list them in `STATUS.md` under "For a Fable second look"; a Fable session starts with that list (D-034).
+If the session's model doesn't match the tag, proceed anyway, but say so at the start and be extra careful on [F] work. Unattended runs take [F] milestones too while the owner has no Fable credits, and list them in `docs/SECOND_LOOK.md`; a Fable session starts with that list (D-034).
 
 ## Honesty requirements
 

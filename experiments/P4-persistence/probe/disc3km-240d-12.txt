@@ -1,0 +1,9 @@
+seed 12, 100 founders, 240 days, the Hadza's temperatures, the other-sex term on (39.6 s)
+founders' otherSexBias: mean 1.05, 0.11 to 1.95
+mate acts begun on a named person of the other sex 89, of the same sex 37, on a shape 42
+alive by 8 days: 90 / 56 / 47 / 28 / 19 / 8 / 6 / 3 / 2 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1; deaths starvation 32, dehydration 38, hyperthermia 2, infection 1, poisoning 4, animal 16, blows 6
+mate begun 168, done 32, failed 134; matings 16 (female–male 12, female–female 2, male–male 2); pairs 16, of them mating twice or more 0, most by one pair 1
+conceptions 0, births 0, stillbirths 0, lost 0; pregnant at the end 0; born and alive at the end 0 (oldest 0.0 days)
+mating channel (hourly, the living of 18 or more): mean 0.117, at 0.5 or more 8.9% of hours; mean readiness 0.125; woman-hours ready (age, balance and nourishment all above 0) 18.5%
+decisions 70475, interrupts 2866; acts begun on persons: touch 117, follow 124, attend 130, give 184, take 104; blows on persons 174
+eaten 2498 thousand kcal; plants 3198 kg, meat 11 kg, water 210 kg
