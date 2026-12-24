@@ -9,6 +9,8 @@ The detectors are built in `src/analysis/detectors/` (`DESIGN.md` §8.4) and eac
 
 Common to all four: the real pipeline, founders' runs in the Hadza's temperatures (`LAKE_EYASI_TEMPERATURE`, D-068), the recorder attached from tick 1, the permutation tests with their default draws and seeds (10,000 draws, seed 1; rank tests exact where the splits number at most 200,000, else 20,000 draws), one-sided, α = 0.05. A check whose data fall short of its minimum is reported as **not testable at this size**, never as passed or failed.
 
+**Added at 4.4d (2026-12-23, D-098, D-102), before any check ran; binding on all four.** Two dispositions are built in from the birth: `sucklingPull` (a body under weaning age is drawn to suckle at a body within 0.4 m, `DESIGN.md` §5.17.1) and `birthBondGain` (for 4 hours after a delivery, bonds to persons seen as infants grow at `attachmentStrength` + the dial, §5.17.2). **What they produce is counted as given, not found:** a mother's bond to, nearness to, carrying of and gives to the newborn she bore (or any infant she saw in her window), and a newborn's suckling at a body it lies against. In C4-gives, gives from a woman to an infant she saw within 4 hours of her own delivery are reported apart and left out of the tested statistic; in every check, the null models run with both dials' terms left out as well (`mindSystem(createMemory, { sucklingPull: false, birthBond: false, … })`), so that what the check finds is care beyond these two (to others' young, to kin past the window, from others to mothers). 4.5 states how many gives and bonds each exclusion removed.
+
 ---
 
 ## C4-gives: food flows along bonds and to the injured (§7.3; D1)

@@ -14,7 +14,7 @@ import { ticksPerYear } from '../core/clock.ts';
 import { LIFECOURSE, bodyYears, clockFactorOf } from '../body/lifecourse.ts';
 import { SLEEP, SLEEP_COLUMNS } from '../body/sleep.ts';
 import { OBJECT_STORE } from '../world/materials.ts';
-import { ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, createActs, declareActs } from './acts.ts';
+import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, createActs, declareActs } from './acts.ts';
 import { CHOICE, Candidates, DEFAULT_CHOICE_DIALS, PREDICTION_LENGTH, choose, gatherCandidates, interrupts } from './choice.ts';
 import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
@@ -38,17 +38,19 @@ export interface MatingOptions {
 
 /**
  * Whether a young body may suckle at a person and a small person be lifted and carried (§5.15.3); both false
- * is the null model for their description. Default true.
+ * is the null model for their description. `sucklingPull` false leaves out a young body's pull toward suckling
+ * at a body it lies against (§5.17.3); with the ledger's `birthBond` false, the null model for §5.17. Default true.
  */
 export interface RearingActsOptions {
   suckling?: boolean;
   carrying?: boolean;
+  sucklingPull?: boolean;
 }
 
 /**
  * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
- * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), and `otherSex` false
- * (§5.16.3) are null models.
+ * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), `otherSex` false
+ * (§5.16.3), and `sucklingPull` and `birthBond` false (§5.17.3) are null models.
  */
 export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions;
 
@@ -102,6 +104,20 @@ export function otherSexTerm(look: Percepts, female: boolean, cands: Candidates,
       if (((look.looks[j] & Looks.FEMALE) !== 0) !== female) cands.innate[i] += gain;
       break;
     }
+  }
+}
+
+/**
+ * sucklingPull (§5.17.1): for a chooser under weaning age with the dial at `dial` and the more pressing of its
+ * hunger and thirst at `u`, consume on a person within 0.4 m (a body it lies against, or the one carrying it)
+ * gains max(0, dial) × u² on the candidate's innate term. Consume on a person farther off, and every other
+ * candidate, gains nothing; consume on a person is offered only to a body under weaning age (§5.15.1).
+ */
+export function sucklingTerm(cands: Candidates, dial: number, u: number): void {
+  if (!(dial > 0) || !(u > 0)) return;
+  const gain = dial * u * u;
+  for (let i = 0; i < cands.n; i++) {
+    if (cands.act[i] === Act.CONSUME && cands.source[i] === PerceptSource.AGENT && cands.dist[i] <= ACTS.touchM) cands.innate[i] += gain;
   }
 }
 
@@ -166,6 +182,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       // Suckling and carrying (§5.15): offered unless left out.
       const suckling = options.suckling !== false;
       const carrying = options.carrying !== false;
+      // A young body's pull toward suckling at a body it lies against (§5.17.1), unless left out; read from the genome.
+      const pull = suckling && options.sucklingPull !== false;
+      const pullName = GENETICS_COLUMNS.sucklingPull.name;
       const infantClock = clockFactorOf(config);
 
       /** Is agent `slot`'s own body old enough to mate (§5.13.4)? */
@@ -188,6 +207,13 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         if (!agents.hasColumn(otherSexName)) return;
         const female = agents.column<Uint8Array>(BODY_COLUMNS.sex.name).data[slot] === Sex.FEMALE;
         otherSexTerm(look, female, cands, agents.column<Float64Array>(otherSexName).data[slot], drives[Channel.MATING]);
+      }
+
+      function pulled(slot: number): void {
+        if (!agents.hasColumn(pullName)) return;
+        const h = drives[Channel.HUNGER];
+        const t = drives[Channel.THIRST];
+        sucklingTerm(cands, agents.column<Float64Array>(pullName).data[slot], h > t ? h : t);
       }
 
       function heldCuesOf(slot: number): number {
@@ -227,10 +253,12 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const heldN = heldCuesOf(slot);
         const carried = acts.carryingOf(slot);
         const lifts = carrying && carried === 0 && acts.carriedByOf(slot) === 0;
-        gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckling && young(slot), lifts, carried);
+        const suckles = suckling && young(slot);
+        gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckles, lifts, carried);
         if (predictor.recall) predictor.recall(slot, look, cands, drives, 0);
         if (mating) averse(slot);
         if (otherSex) drawn(slot);
+        if (pull && suckles) pulled(slot);
         predictor.begin(slot, look);
         const dials = predictor.dials ?? DEFAULT_CHOICE_DIALS;
         // What it saw others do pulls toward the same acts (§5.14.4).

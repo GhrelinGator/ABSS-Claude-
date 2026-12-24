@@ -121,6 +121,11 @@ export const REPRODUCTION_COLUMNS = {
   fetusWaterOut: { name: 'fetusWaterOut', dtype: 'f64', category: 'body', conserved: { quantity: 'fetus water', role: 'outflow' } },
   /** Tick before which the body cannot conceive (after a birth or a lost pregnancy). */
   restUntil: { name: 'restUntil', dtype: 'f64', category: 'body' },
+  /**
+   * Tick of the body's last delivery at term, a birth or a stillbirth (§5.17.2); 0 for none (no body delivers at
+   * tick 0). Body state: the mind reads its own body's to open the bonding window; nothing in the body reads it.
+   */
+  deliveredAt: { name: 'deliveredAt', dtype: 'f64', category: 'body' },
   /** Milk in the breast, kg, of fixed make-up (energy and water). */
   milkKg: { name: 'milkKg', dtype: 'f64', category: 'body', conserved: { quantity: 'milk', role: 'stock' } },
   milkMadeKg: { name: 'milkMadeKg', dtype: 'f64', category: 'body', conserved: { quantity: 'milk', role: 'inflow' } },
@@ -397,6 +402,8 @@ export const reproduction: SystemDef = defineSystem({
     /** A fetus at term is born: a new body with the fetus's tissue and water, and the mother bleeds. */
     function deliver(mother: number): void {
       const f64 = (name: string) => agents.column<Float64Array>(name).data;
+      // A delivery at term, live or not (§5.17.2).
+      f64(C.deliveredAt.name)[mother] = state.tick;
       const sex = agents.column<Uint8Array>(C.fetusSex.name).data[mother];
       const frame = f64(C.fetusFrameKg.name)[mother];
       const leanKg = f64(C.fetusLeanKg.name)[mother];

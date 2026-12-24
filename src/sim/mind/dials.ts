@@ -115,6 +115,21 @@ export const IMITATION_PULL: DialDef = defineDial({ name: 'imitationPull', min: 
 // mate on a person the look names and shows as the other sex, × the mating channel squared; at 0 it adds nothing.
 export const OTHER_SEX_BIAS: DialDef = defineDial({ name: 'otherSexBias', min: 0, max: 4, neutral: 0 });
 
+// Two dispositions from the birth (§5.17, Q22 answered by D-098): floored at their neutral 0, like otherSexBias.
+
+// ALIBI: a newborn mammal knows nothing of what milk is or where it comes from; one that, hungry or thirsty, turns
+// to and sucks at whatever body it lies against is fed from its first hours, in a world where no group ever forms.
+// Adds to the value of consume on a person within 0.4 m, for a body under weaning age, × the more pressing of
+// hunger and thirst squared (§5.17.1); at 0 it adds nothing. It says nothing of which body.
+export const SUCKLING_PULL: DialDef = defineDial({ name: 'sucklingPull', min: 0, max: 4, neutral: 0 });
+
+// ALIBI: a newborn mammal can neither follow nor feed itself; a mother who comes to know whatever young she finds
+// beside her in the hours after she delivers, and so feels its absence, stays with the young she bore, in a world
+// where no group ever forms (the hormones of late pregnancy and delivery open such a window in ewes and rats).
+// Gain added to attachmentStrength's on bonds to persons seen as infants, for 4 hours after a delivery (§5.17.2);
+// at 0 it adds nothing. It says nothing of whose young, nor of what to do.
+export const BIRTH_BOND_GAIN: DialDef = defineDial({ name: 'birthBondGain', min: 0, max: 24, neutral: 0 });
+
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -142,4 +157,7 @@ export const MIND_DIAL_DEFAULTS = {
   imitationPull: 0,
   /** Neutral: a mind without a genome values mate on either sex alike (§5.16.1). */
   otherSexBias: 0,
+  /** Neutral: a mind without a genome feels no pull toward suckling, and no window after a delivery (§5.17). */
+  sucklingPull: 0,
+  birthBondGain: 0,
 } as const;
