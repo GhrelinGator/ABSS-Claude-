@@ -1,3 +1,4 @@
+# node experiments/P4-infant-clock/costs.ts lifetime - 8 <seed> <regime>, seeds 1 and 2, every regime; src with probe.patch applied (not merged).
 a compressed lifetime, 8 mothers from 15 to 50 on the forager regime, infant clock 0.6, seed 1
 mothers' ages at death: 21.6, 23.0, 23.5, 24.1, 25.0, 25.8, 26.2, 36.2
 births per woman 2.63 (2, 2, 2, 3, 4, 3, 3, 2); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
