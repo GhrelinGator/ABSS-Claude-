@@ -6,10 +6,12 @@
 // threshold was preregistered and nothing social is claimed (a mother's care for her own newborn is built in
 // by these two dials, D-098, and Phase 4's checks count it as given).
 //
-//   node experiments/P4-birth-dispositions/rearing.ts [founders=100] [days=26] [seed=11] [--no-pull] [--no-window] [--no-need-gain]
+//   node experiments/P4-birth-dispositions/rearing.ts [founders=100] [days=26] [seed=11] [--no-pull] [--no-window] [--no-need-gain] [--no-fat-spread]
 //
 // `--no-need-gain` (added in 4.4f, 2026-12-24, experiments/P4-need-learning/) builds the memory with need-weighted
 // learning left out (`createMemory(sim, { needGain: false })`, DESIGN.md §4.19); without it, as before.
+// `--no-fat-spread` (added in 4.4g, 2026-12-24, experiments/P4-founder-fat/) gives every founder of a sex the same fat,
+// as before 4.4g (`config.founders.fatSpread: false`, DESIGN.md §4.9.6); without it, as `main` now places them.
 //
 // The real pipeline in the Hadza's temperatures (as founders' runs are, D-068). **A scripted start, not a
 // real run:** founders conceive nothing in 48 days (D-088), so after tick 0 every founder woman of 19–35 is
@@ -40,10 +42,15 @@ const seed = Number(args[2] ?? 11);
 const noPull = flags.includes('--no-pull');
 const noWindow = flags.includes('--no-window');
 const noNeedGain = flags.includes('--no-need-gain');
-const arm = (noPull && noWindow ? 'both off' : noPull ? 'pull off' : noWindow ? 'window off' : 'both on') + (noNeedGain ? ', need gain off' : '');
+const noFatSpread = flags.includes('--no-fat-spread');
+const arm =
+  (noPull && noWindow ? 'both off' : noPull ? 'pull off' : noWindow ? 'window off' : 'both on') +
+  (noNeedGain ? ', need gain off' : '') +
+  (noFatSpread ? ', fat spread off' : '');
 
 const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
 raw.founders = { count: N, radiusM: 3000 };
+if (noFatSpread) raw.founders.fatSpread = false;
 raw.climate.temperature = { ...LAKE_EYASI_TEMPERATURE };
 const config = validateConfig(raw);
 const perDay = config.time.ticksPerDay;

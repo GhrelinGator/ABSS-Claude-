@@ -24,6 +24,10 @@
 // Added in 4.4f (2026-12-24, experiments/P4-need-learning/), changing nothing when unset: ABSS_NEED_GAIN=off builds
 // the mind with need-weighted learning left out (`createMemory(sim, { needGain: false })`, DESIGN.md §4.19), and
 // ABSS_OUT=<directory> writes the JSON there instead of ./out/.
+//
+// Added in 4.4g (2026-12-24, experiments/P4-founder-fat/), changing nothing when unset: ABSS_FAT_SPREAD=off gives every
+// founder of a sex the same fat, as before 4.4g (`config.founders.fatSpread: false`, DESIGN.md §4.9.6); each founder's
+// record gains `fatKg`, its fat after the first tick, and the JSON `fatSpread`.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
@@ -55,6 +59,8 @@ if ((cond === 'C' || cond === 'C0') && !poolFile) throw new Error(`${cond} needs
 
 const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
 raw.founders = { count: 100, radiusM: 3000 };
+const fatOff = process.env.ABSS_FAT_SPREAD === 'off';
+if (fatOff) raw.founders.fatSpread = false;
 raw.climate.temperature = { ...LAKE_EYASI_TEMPERATURE };
 const config = validateConfig(raw);
 const perDay = config.time.ticksPerDay;
@@ -239,6 +245,7 @@ type Founder = {
   y: number;
   dials: number[];
   alleles: number[];
+  fatKg: number;
   toWaterM: number;
   food400: number;
   food400safe: number;
@@ -258,6 +265,9 @@ const founders: Founder[] = [];
   const sex = agents.column<Uint8Array>(BODY_COLUMNS.sex.name).data;
   const born = f64(BODY_COLUMNS.born.name);
   const alleles = f64(GENETICS_COLUMNS.alleles.name);
+  const energy = f64(BODY_COLUMNS.energy.name);
+  const gut = f64(BODY_COLUMNS.gut.name);
+  const lean = f64(BODY_COLUMNS.leanKg.name);
   for (let s = 0; s < agents.highWater; s++) {
     if (agents.alive.data[s] !== 1) continue;
     const x = f64('x')[s];
@@ -273,6 +283,7 @@ const founders: Founder[] = [];
       y,
       dials: dialNames.map((n) => f64(n)[s]),
       alleles: Array.from(alleles.subarray(s * 2 * DIALS, (s + 1) * 2 * DIALS)),
+      fatKg: fatKgOf(energy[s], gut[s], lean[s]),
       toWaterM: toWater(x, y),
       food400: f4,
       food400safe: f4s,
@@ -482,6 +493,7 @@ const out = {
   draws,
   seconds: sec,
   needGain: needOff ? 'off' : 'on',
+  fatSpread: fatOff ? 'off' : 'on',
   aliveByDay,
   birthsByDay,
   woman: Object.fromEntries(Object.entries(woman).map(([k, v]) => [k, Array.from(v)])),

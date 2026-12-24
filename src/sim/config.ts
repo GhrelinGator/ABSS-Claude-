@@ -58,6 +58,11 @@ export interface SimConfig {
   readonly founders?: {
     readonly count: number;
     readonly radiusM: number;
+    /**
+     * Founders' fat drawn across the spread measured in Hadza adults (docs/DESIGN.md §4.9.6, 4.4g, T-040). Optional, and
+     * kept only when given: left out, the spread is on; false gives every founder of a sex the same fat, as before 4.4g.
+     */
+    readonly fatSpread?: boolean;
   };
   /**
    * The infant clock's factor (docs/DESIGN.md §3.13.1): body years a compressed year in infancy, from
@@ -159,11 +164,15 @@ export function validateConfig(input: unknown): SimConfig {
     root.founders === undefined
       ? undefined
       : (() => {
-          const fo = section('config.founders', root.founders, ['count', 'radiusM']);
-          return Object.freeze({
+          const fo = section('config.founders', root.founders, ['count', 'radiusM'], ['fatSpread']);
+          const kept = {
             count: integer('config.founders.count', fo.count, 0, 1_000_000),
             radiusM: positive('config.founders.radiusM', fo.radiusM),
-          });
+          };
+          // "fatSpread" came in 4.4g; it is kept only when given, so configs without it are unchanged.
+          return Object.freeze(
+            fo.fatSpread === undefined ? kept : { ...kept, fatSpread: flag('config.founders.fatSpread', fo.fatSpread) },
+          );
         })();
   // "infancy" came in 4.2a; it is kept only when given, so configs without it are unchanged. Infancy must
   // end (body age 2.5) before childhood has caught up with the calendar (13), so the factor is at least 0.2.
