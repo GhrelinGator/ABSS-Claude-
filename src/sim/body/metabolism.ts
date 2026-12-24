@@ -57,8 +57,19 @@ export const METABOLISM = {
   leanKcalPerKg: 7_600 / 4.184,
   /** Forbes's constant: dL/dF = forbesKg / F (Hall 2008, after Forbes). */
   forbesKg: 10.4,
-  /** Fastest the gut passes food into the tissues, kcal per minute [estimate]. */
+  /**
+   * The most the gut passes into the tissues, kcal per minute (§3.8, T-042): healthy people pass between 1 and
+   * 4 kcal a minute (Brener et al. 1983 and others, via Marathe et al. 2017), and a 600 kcal solid meal's first
+   * half left at 3.2 (J Nucl Med 1989;30:1106). A full gut (§4.9.1) is six hours of it.
+   */
   absorbKcalPerMinute: 3,
+  /**
+   * Minutes of each of the gut's two first-order stages (§3.8, T-042): food is ground into chyme, and chyme
+   * passes on. Two equal stages of 40 minutes fit the median curve of 189 adults' 267 kcal meal (Vasavid et
+   * al. 2014: a lag of 18.6 min, half gone in 68.7, 1.1% left at 4 h) and half-times of 57–95 minutes for
+   * solid meals of 150–600 kcal.
+   */
+  emptyingMinutes: 40,
   /**
    * Share of absorbed energy spent as heat in absorbing it, on top of the activity ratios. 0: FAO's
    * ratios already carry the average response to food (FAO/WHO/UNU 2004, ch. 2; T-014). Kept as a
@@ -170,6 +181,8 @@ export const BODY_COLUMNS = {
   leanBuiltKg: { name: 'leanBuiltKg', dtype: 'f64', category: 'body' },
   /** Food eaten and not yet absorbed, kcal: a share of `energy`, not a store of its own. */
   gut: { name: 'gut', dtype: 'f64', category: 'body' },
+  /** Of the gut's food, the part ground fine enough to pass on (§3.8, T-042), kcal: a share of `gut`. */
+  chyme: { name: 'chyme', dtype: 'f64', category: 'body' },
   energy: { name: 'energy', dtype: 'f64', category: 'body', conserved: { quantity: 'energy', role: 'stock' } },
   energyIn: { name: 'energyIn', dtype: 'f64', category: 'body', conserved: { quantity: 'energy', role: 'inflow' } },
   energyOut: { name: 'energyOut', dtype: 'f64', category: 'body', conserved: { quantity: 'energy', role: 'outflow' } },
@@ -212,6 +225,8 @@ const HEAL_COLUMN = 'healW';
 const REBUILD_COLUMN = 'rebuildKg';
 /** body.fitness's trained muscle (§3.11), named here so metabolism need not import fitness. */
 const TRAINED_COLUMN = 'trainedKg';
+/** body.gut's stomach (§4.9.2), named here so metabolism need not import gut: its bulk passes with its energy. */
+const STOMACH_COLUMN = 'stomachKg';
 /** body.reproduction's heat of pregnancy and of making milk, and the mass a pregnancy adds (§3.13). */
 const REPRO_HEAT_COLUMN = 'reproW';
 const GRAVID_COLUMN = 'gravidKg';
@@ -354,6 +369,7 @@ export function formBody(sim: Sim, slot: number, spec: BodySpec): void {
   agents.column<Float64Array>(C.leanKg.name).data[slot] = spec.leanKg;
   agents.column<Float64Array>(C.leanBuiltKg.name).data[slot] = spec.leanKg;
   agents.column<Float64Array>(C.gut.name).data[slot] = 0;
+  agents.column<Float64Array>(C.chyme.name).data[slot] = 0;
   agents.column<Float64Array>(C.energy.name).data[slot] = energy;
   agents.column<Float64Array>(C.energyIn.name).data[slot] = energy;
   agents.column<Float64Array>(C.energyOut.name).data[slot] = 0;
@@ -420,6 +436,14 @@ export const metabolism: SystemDef = defineSystem({
     const perYear = ticksPerYear(config);
     const infantClock = clockFactorOf(config);
     const absorbPerTick = (M.absorbKcalPerMinute * secondsPerTick) / 60;
+    // The gut's two equal first-order stages (§3.8, T-042), solved exactly over a tick: of food not yet ground,
+    // `stay` is still unground at the end of the tick and `handOn` × it is chyme not yet passed; of chyme, `stay`
+    // is not yet passed. With no energy waiting, bulk passes at the second stage's share, 1 − stay.
+    const stageTicks = secondsPerTick / (M.emptyingMinutes * 60);
+    const stay = exp(-stageTicks);
+    const handOn = stageTicks * stay;
+    // The stomach's bulk, when the pipeline holds body.gut (§4.9.2): it passes with its energy.
+    const holdsStomach = agents.hasColumn(STOMACH_COLUMN);
     const ticksPerDay = config.time.ticksPerDay;
     const balanceShare = 1 - exp(-1 / (M.balanceDays * ticksPerDay));
     const withheldShare = 1 - exp(-1 / (M.withheldDays * ticksPerDay));
@@ -445,6 +469,8 @@ export const metabolism: SystemDef = defineSystem({
       const lean = agents.column<Float64Array>(C.leanKg.name).data;
       const leanBuilt = agents.column<Float64Array>(C.leanBuiltKg.name).data;
       const gut = agents.column<Float64Array>(C.gut.name).data;
+      const chyme = agents.column<Float64Array>(C.chyme.name).data;
+      const stomach = holdsStomach ? agents.column<Float64Array>(STOMACH_COLUMN).data : null;
       const energy = agents.column<Float64Array>(C.energy.name).data;
       const energyOut = agents.column<Float64Array>(C.energyOut.name).data;
       const effort = agents.column<Uint8Array>(C.effort.name).data;
@@ -476,10 +502,22 @@ export const metabolism: SystemDef = defineSystem({
         if (!(fatKg > 0)) throw new Error(`body.metabolism: agent id ${ids[slot]} has ${fatKg} kg of fat.`);
         const mass = leanKg + fatKg;
 
-        // 1. Absorption.
+        // 1. Absorption, in two stages (§3.8, T-042): what is not yet ground is ground, and chyme passes on,
+        // at most absorbPerTick. The stomach's bulk passes in the share of the gut's energy that passed, or, with
+        // no energy waiting, at the second stage's share (§4.9.2).
         const inGut = gut[slot];
-        const absorbed = inGut < absorbPerTick ? inGut : absorbPerTick;
+        const ground = chyme[slot] < inGut ? chyme[slot] : inGut;
+        const unground = inGut - ground;
+        const stillUnground = unground * stay;
+        let absorbed = inGut - stillUnground - (ground * stay + unground * handOn);
+        if (absorbed > absorbPerTick) absorbed = absorbPerTick;
+        if (!(absorbed > 0)) absorbed = 0;
         gut[slot] = inGut - absorbed;
+        chyme[slot] = gut[slot] - stillUnground;
+        if (stomach !== null && stomach[slot] > 0) {
+          const share = inGut > 0 ? absorbed / inGut : 1 - stay;
+          stomach[slot] -= stomach[slot] * share;
+        }
 
         // 2. Spending.
         const ratio = ratios[effort[slot]];

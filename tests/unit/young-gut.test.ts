@@ -1,6 +1,6 @@
 // A young body's gut on its own scale (docs/DESIGN.md §3.13.2, T-034): under 18 the stomach holds 2 kg ×
-// mass ÷ 50 kg (at most 2 kg) and passes 0.3 kg an hour × that share raised to 0.75, and a full gut is
-// 1,080 kcal × the same rate share; hunger reads its fill against these, suckling stops at them, and milk
+// mass ÷ 50 kg (at most 2 kg), and a full gut is 1,080 kcal × that share raised to 0.75 (until 4.4j the
+// stomach also passed 0.3 kg an hour × that rate share; since T-042 its bulk leaves with its energy); hunger reads its fill against these, suckling stops at them, and milk
 // suckled is swallowed. Adults are exactly as they were (founders' runs are checked against `main` in the
 // description, `experiments/P4-young-gut/`).
 
@@ -168,17 +168,27 @@ test('suckling stops when the young stomach is full, and the milk fills it; an a
   assert.ok(f64(sim, BODY_COLUMNS.gut.name)[baby] >= most * REPRODUCTION.milkKcalPerKg - 1e-9);
 });
 
-test('a young stomach passes on at 0.3 kg an hour × its rate share; an adult\'s at 0.3', () => {
+test('since 4.4j a stomach\'s bulk passes with its energy at an adult\'s times, young or not; bulk alone at the second stage\'s share', () => {
   const { sim, x, y } = patch(63);
   const baby = spawnWithBody(sim, x, y, NEWBORN);
   const woman = spawnWithBody(sim, x + 1, y, HADZA_WOMAN);
+  const other = spawnWithBody(sim, x + 2, y, HADZA_WOMAN);
   const stomach = f64(sim, GUT_COLUMNS.stomachKg.name);
+  const gutKcal = f64(sim, BODY_COLUMNS.gut.name);
   const most = stomachMostKgOf(sim, baby);
+  // A feed of milk that fills the newborn's stomach, a kilogram of food in the woman's, bulk with no energy in the third's.
   stomach[baby] = most;
+  feedGut(sim, baby, most * REPRODUCTION.milkKcalPerKg);
   stomach[woman] = 1;
-  const r = gutRateShare(gutVolumeShare(0, massOf(sim, baby)));
+  feedGut(sim, woman, 1000);
+  stomach[other] = 1;
+  const babyKcal = gutKcal[baby];
   stepSim(sim, sim.config.time.ticksPerDay / 24);
-  const passed = most - stomach[baby];
-  assert.ok(Math.abs(passed - GUT.stomachPassKgPerHour * r) < 1e-3 * GUT.stomachPassKgPerHour * r, `a newborn passed ${passed} kg in an hour, against ${GUT.stomachPassKgPerHour * r}`);
-  assert.ok(close(1 - stomach[woman], GUT.stomachPassKgPerHour, 1e-12), `an adult passed ${1 - stomach[woman]} kg`);
+  // Two equal stages of 40 minutes: after an hour e^(−1.5) × 2.5 of an uncapped meal is left (§3.8, T-042).
+  const left = Math.exp(-1.5) * 2.5;
+  assert.ok(close(gutKcal[baby] / babyKcal, left, 1e-9), `a newborn's feed: ${gutKcal[baby] / babyKcal} of its energy left, against ${left}`);
+  assert.ok(close(stomach[baby] / most, gutKcal[baby] / babyKcal, 1e-9), 'and its bulk in the same share');
+  assert.ok(close(stomach[woman], gutKcal[woman] / 1000, 1e-9), `an adult's meal leaves as one (${stomach[woman]} kg, ${gutKcal[woman]} kcal)`);
+  assert.ok(gutKcal[woman] / 1000 > left, 'a larger meal is held back by the most the gut passes');
+  assert.ok(close(stomach[other], Math.exp(-1.5), 1e-9), `bulk alone: ${stomach[other]} kg left of 1`);
 });

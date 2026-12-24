@@ -59,20 +59,24 @@ test('a conserved quantity needs a stock, an inflow, and an outflow', () => {
 test('the real pipeline balances bodies that eat, work, fatten and starve, and cannot hold untracked energy or water', () => {
   const sim = createSim(defaultConfig(13), [...withoutMinds(SIM_PIPELINE), fxBodyWork]);
   populateWithBodies(sim, 50, 100, 100);
+  const agents = sim.state.agents;
+  // Bodies seen to have spent and eaten a lot, alive at one of the checks: many of the fixture's bodies die of
+  // hunger or cold before the end (since 4.4j, T-042, the last check alone saw too few of them).
+  const burnedIds = new Set<number>();
+  const fedIds = new Set<number>();
   for (let t = 0; t < 6_000; t += 500) {
     stepSim(sim, 500);
     assert.deepEqual(auditConserved(sim.state.agents), [], `at tick ${sim.state.tick}`);
+    const eaten = agents.column<Float64Array>(BODY_COLUMNS.energyIn.name).data;
+    const spent = agents.column<Float64Array>(BODY_COLUMNS.energyOut.name).data;
+    for (let slot = 0; slot < agents.highWater; slot++) {
+      if (!agents.isAlive(slot)) continue;
+      if (spent[slot] > 50_000) burnedIds.add(agents.id.data[slot]);
+      if (eaten[slot] > 160_000) fedIds.add(agents.id.data[slot]);
+    }
   }
-  const agents = sim.state.agents;
-  const eaten = agents.column<Float64Array>(BODY_COLUMNS.energyIn.name).data;
-  const spent = agents.column<Float64Array>(BODY_COLUMNS.energyOut.name).data;
-  let fed = 0;
-  let burned = 0;
-  for (let slot = 0; slot < agents.highWater; slot++) {
-    if (!agents.isAlive(slot)) continue;
-    if (spent[slot] > 50_000) burned++;
-    if (eaten[slot] > 160_000) fed++;
-  }
+  const burned = burnedIds.size;
+  const fed = fedIds.size;
   assert.ok(burned > 5 && fed > 5, `the bodies should actually be spending and eating (${burned}, ${fed})`);
   const suspicious = new Set(['kcal', 'energy', 'calorie', 'calories', 'joule', 'joules', 'fat', 'water', 'hydration']);
   for (const store of sim.state.stores) {
