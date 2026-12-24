@@ -265,11 +265,14 @@ export const heat: SystemDef = defineSystem({
         const soaked = rain >= H.soakingRainMmH ? 1 : rain / H.soakingRainMmH;
         const rHide = H.cloM2KPerW * hideClo[slot] * (1 - H.wetHideLoss * soaked);
 
-        // 2. Fixed losses: breath, skin diffusion, rain.
+        // 2. Fixed losses: breath, skin diffusion, rain. Breath scales with the whole metabolic rate
+        // (ISO 7933's M), shivering included: the shivering asked for in the last tick, read from this
+        // system's own share (metabolism clears the shivering column once it has charged it; T-036).
+        const breathingW = madeW + shiverShare[slot] * H.shiverMostBasal * basalW;
         const vapour = humidity[slot] * saturationKPa(air);
-        let breathWet = H.breathEvaporation * madeW * (H.breathVapourKPa - vapour);
+        let breathWet = H.breathEvaporation * breathingW * (H.breathVapourKPa - vapour);
         if (breathWet < 0) breathWet = 0;
-        const breathDry = H.breathWarming * madeW * (H.breathWarmingC - air);
+        const breathDry = H.breathWarming * breathingW * (H.breathWarmingC - air);
         const gradient = H.sweatingSkinKPa - vapour;
         const evapMost = gradient > 0 ? (exposed * gradient) / (1 / (H.lewisKPerKPa * hc) + rHide / (H.hidePermeability * H.lewisKPerKPa)) : 0;
         let diffusion = H.skinDiffusionWPerM2KPa * (H.skinDiffusionKPa - vapour) * exposed;
