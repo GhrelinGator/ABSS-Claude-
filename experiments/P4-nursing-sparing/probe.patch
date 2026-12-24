@@ -1,0 +1,70 @@
+diff --git a/src/sim/body/metabolism.ts b/src/sim/body/metabolism.ts
+index 57d8032..53d4745 100644
+--- a/src/sim/body/metabolism.ts
++++ b/src/sim/body/metabolism.ts
+@@ -460,6 +460,7 @@ export const metabolism: SystemDef = defineSystem({
+       const adultFrame = agents.column<Float64Array>(C.adultFrameKg.name).data;
+       const reproW = bearing ? agents.column<Float64Array>(REPRO_HEAT_COLUMN).data : null;
+       const gravid = bearing ? agents.column<Float64Array>(GRAVID_COLUMN).data : null;
++      const drawn = bearing && agents.hasColumn('drawnKcal') ? agents.column<Float64Array>('drawnKcal').data : null;
+       const basalScale = inherited ? agents.column<Float64Array>(BASAL_SCALE_COLUMN).data : null;
+       const withheld = agents.column<Float64Array>(C.basalWithheld.name).data;
+       const owed = rebuilding ? agents.column<Float64Array>(REBUILD_COLUMN).data : null;
+@@ -546,7 +547,12 @@ export const metabolism: SystemDef = defineSystem({
+         // The withheld share follows its target: the larger of the deficit ramp (the balance averaged over
+         // about a day, in multiples of the basal rate) and the depletion ramp (lean mass short of built, not
+         // counting tissue a wound took that is still to be rebuilt).
+-        const averaged = balance[slot] + (net * ticksPerDay - balance[slot]) * balanceShare;
++        let whole = net;
++        if (drawn) {
++          whole -= drawn[slot];
++          drawn[slot] = 0;
++        }
++        const averaged = balance[slot] + (whole * ticksPerDay - balance[slot]) * balanceShare;
+         balance[slot] = averaged;
+         let deficit = (-averaged / (ownBasalPerSecond * 86_400) - M.withheldDeficitFrom) / deficitSpan;
+         deficit = deficit < 0 ? 0 : deficit > 1 ? 1 : deficit;
+diff --git a/src/sim/body/reproduction.ts b/src/sim/body/reproduction.ts
+index 47cf95c..2bca552 100644
+--- a/src/sim/body/reproduction.ts
++++ b/src/sim/body/reproduction.ts
+@@ -149,6 +149,7 @@ export const REPRODUCTION_COLUMNS = {
+   reproW: { name: 'reproW', dtype: 'f64', category: 'body' },
+   /** Mass carried for a pregnancy, kg: read by body.metabolism for the cost of moving. */
+   gravidKg: { name: 'gravidKg', dtype: 'f64', category: 'body' },
++  drawnKcal: { name: 'drawnKcal', dtype: 'f64', category: 'body' },
+   /** The ids of the body's mother and father; 0 for a body formed without them. Minds never read these. */
+   motherId: { name: 'motherId', dtype: 'u32', category: 'identity' },
+   fatherId: { name: 'fatherId', dtype: 'u32', category: 'identity' },
+@@ -490,6 +491,7 @@ export const reproduction: SystemDef = defineSystem({
+       const matingPressure = f64(C.matingPressure.name);
+       const reproW = f64(C.reproW.name);
+       const gravid = f64(C.gravidKg.name);
++      const drawn = f64(C.drawnKcal.name);
+       due.length = 0;
+ 
+       for (let slot = 0; slot < agents.highWater; slot++) {
+@@ -550,6 +552,7 @@ export const reproduction: SystemDef = defineSystem({
+               lean[slot] += leanShiftKg(-kcal, fatKg, forbes);
+               fetusKcal[slot] += kcal;
+               fetusKcalIn[slot] += kcal;
++              drawn[slot] += kcal;
+               fetusLean[slot] = fl + dLean;
+               spare -= kcal;
+               if (water && waterOut && dLean > 0) {
+@@ -592,6 +595,7 @@ export const reproduction: SystemDef = defineSystem({
+               energyOut[slot] += kcal;
+               lean[slot] += leanShiftKg(-kcal, fatKg, forbes);
+               heatW += ((made * milkCost - kcal) * JOULES_PER_KCAL) / dt;
++              drawn[slot] += kcal;
+               milk[slot] += made;
+               milkMade[slot] += made;
+               if (water && waterOut) {
+@@ -609,6 +613,7 @@ export const reproduction: SystemDef = defineSystem({
+             milkOut[slot] += back;
+             energy[slot] += kcal;
+             energyIn[slot] += kcal;
++            drawn[slot] -= kcal;
+             lean[slot] += leanShiftKg(kcal, fatKg, forbes);
+             if (water && waterIn) {
+               const w = back * K.milkWaterShare;
