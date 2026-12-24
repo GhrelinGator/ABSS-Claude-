@@ -57,6 +57,17 @@ export const HEAT = {
   tissueClosedPerFatShare: 0.3,
   /** Most shivering, × the basal rate [estimate; peak about 4.9 × resting, Eyolfson et al. 2001]. */
   shiverMostBasal: 2.5,
+  /**
+   * A young body (DESIGN.md §3.9.2, T-043): under `youngUntilYears` its tissue insulation, open and closed, is ×
+   * (mass ÷ `youngScaleKg`)^⅓, at most 1 [a shell's thickness grows with linear size; §3.13.2's young-body scale],
+   * which gives a 3.3 kg newborn about the 0.046–0.048 m²K/W measured (Hey, Katz & O'Connell 1970; Hey & Katz 1970).
+   * Its most heat made against cold is `newbornShiverMostBasal` × basal at birth (the most about 2½ times the minimum,
+   * Hey 1969), rising in a line to `shiverMostBasal` at `shiverGrownAtYears` of body age [estimate].
+   */
+  youngUntilYears: 18,
+  youngScaleKg: 50,
+  newbornShiverMostBasal: 1.5,
+  shiverGrownAtYears: 1,
   /** Vapour pressure at sweating skin, kPa; the Lewis relation, K/kPa; share of vapour hides pass (ISO 9920). */
   sweatingSkinKPa: 5.6,
   lewisKPerKPa: 16.5,
@@ -155,6 +166,25 @@ const B = BODY_COLUMNS;
 /** body.injury's fever column (§3.10), named here so heat need not import injury. */
 const FEVER_COLUMN = 'feverC';
 
+/** The share of §3.9's tissue insulation a body of this body age and mass has (DESIGN.md §3.9.2): 1 for an adult. */
+export function tissueScale(ageYears: number, massKg: number): number {
+  if (ageYears >= H.youngUntilYears || massKg >= H.youngScaleKg) return 1;
+  return massKg > 0 ? pow(massKg / H.youngScaleKg, 1 / 3) : 0;
+}
+
+/** A body's tissue insulation, closed and open, m²K/W (DESIGN.md §3.9, §3.9.2). */
+export function tissueInsulation(ageYears: number, massKg: number, fatShare: number): { closed: number; open: number } {
+  const scale = tissueScale(ageYears, massKg);
+  return { closed: (H.tissueClosed + H.tissueClosedPerFatShare * fatShare) * scale, open: H.tissueOpen * scale };
+}
+
+/** The most a body of this body age shivers, × its basal rate (DESIGN.md §3.9.2): `shiverMostBasal` from one year. */
+export function shiverMostBasalAt(ageYears: number): number {
+  if (ageYears >= H.shiverGrownAtYears) return H.shiverMostBasal;
+  const grown = ageYears > 0 ? ageYears / H.shiverGrownAtYears : 0;
+  return H.newbornShiverMostBasal + (H.shiverMostBasal - H.newbornShiverMostBasal) * grown;
+}
+
 /** Water a body of this lean mass holds when neither short nor in surplus, kg. */
 export function fullWaterKg(leanKg: number): number {
   return H.leanWaterShare * leanKg;
@@ -204,7 +234,8 @@ export function drink(sim: Sim, slot: number, kg: number): void {
 export function heatSystem(options: HeatOptions = {}): SystemDef {
   const withShell = options.shell !== false;
   // ALIBI: a warm body loses heat to cold air, wind, rain and a clear sky and gains it from sun and
-  // fire; its skin and limbs cool before its core and spend their stored heat first; it shivers,
+  // fire; its skin and limbs cool before its core and spend their stored heat first, and a small,
+  // young body has a thinner shell and less heat to spare against cold than a grown one; it shivers,
   // sweats, loses water by breath, skin and urine, and dies when it overheats, chills, or dries out,
   // whether or not any other body is near it.
   return defineSystem({
@@ -283,7 +314,11 @@ export function heatSystem(options: HeatOptions = {}): SystemDef {
           const leanKg = lean[slot];
           const fatKg = fatKgOf(energy[slot], gut[slot], leanKg);
           const mass = leanKg + fatKg;
-          const basalW = (basalKcalPerDay(s, bodyYears((tick - born[slot]) / perYear, infantClock), mass) * JOULES_PER_KCAL) / 86_400;
+          const years = bodyYears((tick - born[slot]) / perYear, infantClock);
+          const basalW = (basalKcalPerDay(s, years, mass) * JOULES_PER_KCAL) / 86_400;
+          // A young body's thinner shell and smaller most against cold (§3.9.2); 1 and shiverMostBasal for an adult.
+          const scale = tissueScale(years, mass);
+          const mostBasal = shiverMostBasalAt(years);
           if (core[slot] === 0) {
             // The first tick this system sees the body: it is at 37 °C and holds its full water.
             core[slot] = H.coreC;
@@ -321,7 +356,7 @@ export function heatSystem(options: HeatOptions = {}): SystemDef {
           // 2. Fixed losses: breath, skin diffusion, rain. Breath scales with the whole metabolic rate
           // (ISO 7933's M), shivering included: the shivering asked for in the last tick, read from this
           // system's own share (metabolism clears the shivering column once it has charged it; T-036).
-          const breathingW = madeW + shiverShare[slot] * H.shiverMostBasal * basalW;
+          const breathingW = madeW + shiverShare[slot] * mostBasal * basalW;
           const vapour = humidity[slot] * saturationKPa(air);
           let breathWet = H.breathEvaporation * breathingW * (H.breathVapourKPa - vapour);
           if (breathWet < 0) breathWet = 0;
@@ -342,7 +377,8 @@ export function heatSystem(options: HeatOptions = {}): SystemDef {
           const coreCap = shell !== null ? capacity - shellCap : capacity;
           const target = fever ? H.coreC + fever[slot] : H.coreC;
           const want = (coreCap * (target - t)) / H.restoreSeconds;
-          const closed = H.tissueClosed + H.tissueClosedPerFatShare * (fatKg / mass);
+          const closed = (H.tissueClosed + H.tissueClosedPerFatShare * (fatKg / mass)) * scale;
+          const open = H.tissueOpen * scale;
           const shellStart = shell !== null ? shell[slot] : 0;
           const ko = exposed / (rHide + rAir);
           let shellAfter = 0;
@@ -361,14 +397,14 @@ export function heatSystem(options: HeatOptions = {}): SystemDef {
           let stored: number;
           if (netClosed < want) {
             shiverW = want - netClosed;
-            const most = H.shiverMostBasal * basalW;
+            const most = mostBasal * basalW;
             if (shiverW > most) shiverW = most;
             stored = netClosed + shiverW;
           } else {
             let netLoose: number;
             if (shell !== null) {
               // Opening the skin's vessels helps only while it carries more heat to the shell than closed ones do.
-              const k = exposed / H.tissueOpen;
+              const k = exposed / open;
               const closedAfter = shellAfter;
               step(shellStart, t, operative, k, ko, shellCap);
               const lossOpen = k * (t - shellMean);
@@ -381,7 +417,7 @@ export function heatSystem(options: HeatOptions = {}): SystemDef {
               }
             } else {
               // Opening the skin's vessels helps only while the surroundings are cooler than the body.
-              const loose = operative < t ? H.tissueOpen : closed;
+              const loose = operative < t ? open : closed;
               netLoose = spare - (exposed * (t - operative)) / (loose + rHide + rAir);
             }
             if (netLoose > want) {
@@ -412,7 +448,7 @@ export function heatSystem(options: HeatOptions = {}): SystemDef {
           core[slot] = newCore;
           if (shell !== null) shell[slot] = shellAfter;
           shiver[slot] = shiverW;
-          shiverShare[slot] = shiverW > 0 ? shiverW / (H.shiverMostBasal * basalW) : 0;
+          shiverShare[slot] = shiverW > 0 ? shiverW / (mostBasal * basalW) : 0;
           sweatShare[slot] = sweatKgS > 0 ? sweatKgS / (sweatMostPerM2 * area) : 0;
 
           // 4. Water.
