@@ -1183,3 +1183,12 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Alternatives considered:** counting milk and fetal draws in the deficit ramp, as fertility's balance does (built as a probe, not kept: no measurable effect, one more column); a lactation term lowering the basal rate (against every measured well-nourished cohort).
 - **Owner approval:** none needed (a reading; nothing changed). He is told.
 - **Null-model re-run:** not applicable.
+
+### D-106: Need speeds up learning, then founders' fat across its range (the owner's answer to Q23)
+- **Date:** 2026-12-24 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat ("Let's do A. D as a backup is good too."); recorded by Opus 5.6.
+- **Decision:** Q23's (a), milestone 4.4f: the stronger the drive an act eased, the more a mind learns from that act, for every drive alike, by one heritable dial that can evolve to zero. Then (d), milestone 4.4g, if (a) is not enough: founders' starting fat drawn across the range measured in foragers. "Not enough" is fixed now, before either is built: fewer than one daughter a woman on 4.4e's measures. (d) needs no further answer. Not (b), founding rounds, which 4.4e did not support; not (c), giving up on persistence.
+- **A correction:** Q23 called (a) "Q18's (b)" and leaned on D-084's condition. They differ. Q18's (b) made the drive's level (low, middle, high) part of what an act is learned with; (a) changes how much is learned. He was told so before he answered, and approved (a) as described above, so Q18's (b) stays unapproved.
+- **Told to him before he chose:** that (a) may fall short, since no single factor brings births up to replacement (D-101).
+- **Also tried, in a scratch copy and not kept:** founders are at approach or avoid 8–9 hours a day, mostly standing (D-104), because both acts last an hour, a length chosen in 3.3 to save decisions (D-051). With approach ending on arrival and avoid ending 300 m off, 56 of 800 founders were alive at day 48 against 103 (`persist.ts` A, seeds 11–18; thirst 268 deaths, starvation 351). So the hour is not what starves them, and it stays. A look, not an experiment: nothing was preregistered.
+- **Null-model re-run:** 4.4f's off arm is its null model; nothing in the simulation changed here.

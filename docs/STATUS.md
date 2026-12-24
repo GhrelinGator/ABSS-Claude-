@@ -18,7 +18,7 @@ The world has land, water, weather, plants, animals, pathogens, materials and fi
 
 **What stands in the way of Phase 4's exit** (4.4e, `experiments/P4-persistence/results.md`, D-101; seeds 11–18, five compressed years, nothing in `src/` changed):
 - 105 of 800 founders live through the first year and 13 live five; starvation kills most in year 1 (403), then thirst (116) and animals (115).
-- **The first broken link is founders' intake in their first weeks.** Every founder eats about a tenth of what it spends for three weeks, though food is in reach (a stand it could dig at about 850 kcal an hour with a stick); it walks 8–9 hours a day and eats in 2. Survivors learn: intake over spending 0.19 → 0.99 from days 1–10 to days 39–48.
+- **The first broken link is founders' intake in their first weeks.** Every founder eats about a tenth of what it spends for three weeks, though food is in reach (a stand it could dig at about 850 kcal an hour with a stick); it is at approach or avoid 8–9 hours a day, mostly standing (D-104), and eats in 2. Letting those acts end when they are done does not help (D-106: 56 of 800 alive at day 48 against 103). Survivors learn: intake over spending 0.19 → 0.99 from days 1–10 to days 39–48.
 - **Who outlasts that is decided mostly by sex,** not by dials (none differs; survivors' dials given to new founders: 1.21 times as many alive at day 48 as random dials, under the 1.5 bar) or place (no difference): women carry 9 kg of fat and spend about 2,500 kcal a day, men 6.9 kg and 3,100. 90 of 407 women and 15 of 393 men live a year.
 - **So no one conceives after the first year:** women are fertile in 72–84% of their hours, but a fertile man is within 600 m in under 1% of those hours. A woman leaves no daughters, and no single factor at a forager's value fixes that alone.
 - Blank minds throughout: 8 of 800 alive at day 48, none at 96.
@@ -27,10 +27,11 @@ The world has land, water, weather, plants, animals, pathogens, materials and fi
 
 ## Next action
 
-The plan made with the owner on 2026-12-23 (D-100). Take the first item not done. Specs for the milestones are in `ROADMAP.md`, Phase 4. 4.4e (D-101) and 4.4d (D-102) are done; Q23 is asked.
+The plan made with the owner on 2026-12-23 (D-100). Take the first item not done. Specs for the milestones are in `ROADMAP.md`, Phase 4. 4.4e (D-101) and 4.4d (D-102) are done; Q23 is answered (D-106).
 
-1. **What Q23's answer asks for** (milestone 4.4f), as soon as he has answered. **The baseline is `experiments/P4-water-turnover/analysis-after.md`** (4.4e's `persist.ts` A on `main` after 4.4d and D-103); re-run A first only if `main` has changed in `src/` since D-103. Then build, re-run A (and B, C, C0 if the answer touches them) and `analyse.ts`, against that baseline; and re-run `experiments/P4-birth-dispositions/rearing.ts` (both on) to see whether newborns now live.
-2. **While Q23 waits:** the side work below, in order. Next: item 22.
+1. **4.4f [F], need speeds up learning** (the owner's answer to Q23, D-106; spec in `ROADMAP.md`). Branch `milestone-4.4f`. **The baseline is `experiments/P4-water-turnover/analysis-after.md`** (4.4e's `persist.ts` A on `main` after 4.4d and D-103); re-run A first only if `src/` has changed since. A mechanism in minds, already approved: write it into `DESIGN.md` first, log it in `TUNING_LOG.md`, preregister, build, measure.
+   Then **4.4g [O], founders' fat across its measured range**, the owner's backup, if 4.4f leaves fewer than one daughter a woman (`ROADMAP.md`). It needs no further answer. If both fall short, ask him what next (Q24) and tune nothing more.
+2. **The side work below,** in order, when the milestone above is held or done. Next: item 22.
 3. **4.5 [F], Phase 4's checks,** only once 4.4e's measures, run again, show a population that could last, or once the owner has decided to go on without one. Its preregistrations count a mother's care for her own newborn as given by 4.4d, not found (the binding note is in `experiments/P4-checks/PREREGISTRATION-DRAFT.md`). Run before that, its checks would mostly read "not testable at this size".
 
 **Runs:** 7 a week from the reset of Wednesday 2026-12-23 at 7:59 pm US Central (D-099, D-100); 4.4d was the first of the week ending Wednesday 2026-12-30, side work 20 the second, side work 21 the third, side work 19 the fourth.
@@ -41,11 +42,10 @@ Standing facts for experiments: founders' runs take the Hadza's temperatures (`L
 
 ## Decisions needed from the owner
 
-Q23 holds only 4.4f; the side work goes on (D-065). Q1 to Q22 are answered, except the two below that wait on nothing (`HISTORY.md` has every question and answer).
+Nothing is blocking. Q23 was answered on 2026-12-24 (D-106): (a), then (d) as the backup. Q1 to Q23 are answered, except the two below that wait on nothing (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
-| Q23 | **Asked 2026-12-23 by 4.4e (D-101).** *Since D-104: about 30% of what founders spend is shivering at night, and side work 21 found it in line with measured cold: the physics of sleeping naked in the open, which real foragers cut with fire, covers and company. Those are in the world for founders to learn, so the cold adds to what (a) has to carry and to the time (d) would buy; it is not a body error.* Blank founders cannot carry a population: every founder eats about a tenth of what it spends for its first three weeks, those who outlast that are mostly women (90 of 407 against 15 of 393 men alive at one year), and after the first year no fertile man is near a fertile woman, so no one conceives. Dials and place hardly matter. Which do you want? **(a)** Q18's (b): a mind learns more from what an act did the stronger the drive it eased (hungry animals learn about food faster), aimed at the link that fails, how long a blank mind takes to eat what it spends; D-084 said this comes back to you if thirst is among the first causes, and it is (116 deaths in year 1, with animals' 115, after starvation's 403). A mechanism in minds. **(b)** Founding rounds (later founders take survivors' dials): not supported, since survivors' dials raise one-year survival only 1.21 times. **(c)** Exit Phase 4 with persistence and Westermarck failed as known limits (Phase 7 then has nothing to run on). **(d)** Founders only: draw founders' fat across the measured forager range instead of at its mean (Hadza women 12.4–27.7%, D-097; men's range to read), a viability choice for the first generation alone that seeds no knowledge; it buys founders time to learn, and children born later learn while nursed. **Recommended: (a), measured with 4.4e's scripts; then (d) if (a) is not enough.** *Since 4.4d (D-102): newborns now hang on the same link, how fast a blank mind learns what eases a drive (a mother bonds to her newborn within hours, but has to learn what keeps her separation down, and no newborn lives 24 days), so (a) would be measured on them too.* | Now (holds 4.4f only) |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
