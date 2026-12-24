@@ -1,0 +1,91 @@
+# node experiments/P4-infant-clock/costs.ts lifetime - 8 <seed> <regime>, seeds 1 and 2, every regime; main as of #77.
+a compressed lifetime, 8 mothers from 15 to 50 on the forager regime, infant clock 0.6, seed 1
+mothers' ages at death: 21.6, 23.0, 23.5, 24.1, 25.0, 25.8, 26.2, 36.2
+births per woman 2.63 (2, 2, 2, 3, 4, 3, 3, 2); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 17.2, at last 24.1; mean interval 4.30 years (13)
+share of 15–50 pregnant 0.06, making milk 0.22; mean cost of milk on a day making it 582 kcal, 0.70 kg
+fat at conception 8.2–23.1%, median 16.1% (24; 12 while still making milk; balance -105 to 313 kcal a day); fat at the end of a pregnancy 6.7–22.5%, median 16.0% (23)
+basal withheld on days making milk: mean 11.2%, 90th percentile 15.0%, most 15.0% (2997 mother-days; whole balance mean -191, 10th percentile -421 kcal a day); on days neither pregnant nor making milk: mean 2.0% (644)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 5.3%, most 11.9%, fat 17.0% (456 mother-days); later lactations withheld mean 13.4%, most 15.0%, fat 12.3% (506)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the nosurplus regime, infant clock 0.6, seed 1
+mothers' ages at death: 17.8, 17.9, 18.3, 18.6, 18.7, 19.1, 19.4, 20.0
+births per woman 1.00 (1, 1, 1, 1, 1, 1, 1, 1); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 17.2, at last 17.2; mean interval NaN years (0)
+share of 15–50 pregnant 0.02, making milk 0.04; mean cost of milk on a day making it 735 kcal, 0.88 kg
+fat at conception 14.9–18.8%, median 17.4% (8; 0 while still making milk; balance -0 to -0 kcal a day); fat at the end of a pregnancy 12.5–16.2%, median 14.5% (8)
+basal withheld on days making milk: mean 10.4%, 90th percentile 15.0%, most 15.0% (602 mother-days; whole balance mean -588, 10th percentile -734 kcal a day); on days neither pregnant nor making milk: mean 0.0% (534)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 13.5%, most 15.0%, fat 8.6% (375 mother-days); later lactations withheld mean NaN%, most 0.0%, fat NaN% (0)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the cambridge regime, infant clock 0.6, seed 1
+mothers' ages at death: 22.8, 23.3, 23.5, 23.8, 24.5, 25.9, 26.2, 26.3
+births per woman 3.38 (4, 4, 3, 3, 3, 4, 3, 3); 0 of 8 mothers alive at 50; deaths of anyone by starvation 7, shock 1
+age at first birth 17.2, at last 23.8; mean interval 2.80 years (19)
+share of 15–50 pregnant 0.07, making milk 0.21; mean cost of milk on a day making it 753 kcal, 0.90 kg
+fat at conception 8.5–23.1%, median 15.2% (27; 19 while still making milk; balance -134 to 300 kcal a day); fat at the end of a pregnancy 7.3–22.5%, median 14.0% (27)
+basal withheld on days making milk: mean 9.6%, 90th percentile 15.0%, most 15.0% (2838 mother-days; whole balance mean -181, 10th percentile -379 kcal a day); on days neither pregnant nor making milk: mean 0.0% (534)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 2.4%, most 5.0%, fat 18.0% (384 mother-days); later lactations withheld mean 13.6%, most 15.0%, fat 12.0% (567)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the wellnourished regime, infant clock 0.6, seed 1
+mothers' ages at death: 28.3, 28.7, 33.4, 38.3, 41.6
+births per woman 11.63 (9, 13, 13, 8, 13, 14, 13, 10); 3 of 8 mothers alive at 50; deaths of anyone by starvation 5, shock 0
+age at first birth 17.1, at last 37.9; mean interval 1.95 years (85)
+share of 15–50 pregnant 0.27, making milk 0.63; mean cost of milk on a day making it 930 kcal, 1.11 kg
+fat at conception 6.9–23.0%, median 14.5% (119; 109 while still making milk; balance -96 to 305 kcal a day); fat at the end of a pregnancy 6.8–22.3%, median 14.2% (115)
+basal withheld on days making milk: mean 9.0%, 90th percentile 15.0%, most 15.0% (8443 mother-days; whole balance mean -39, 10th percentile -281 kcal a day); on days neither pregnant nor making milk: mean 1.3% (781)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 0.0%, most 0.1%, fat 19.9% (81 mother-days); later lactations withheld mean 9.7%, most 15.0%, fat 14.0% (1842)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the fed regime, infant clock 0.6, seed 1
+mothers' ages at death: none died
+births per woman 16.25 (15, 15, 15, 17, 17, 16, 17, 18); 8 of 8 mothers alive at 50; deaths of anyone by starvation 0, shock 0
+age at first birth 17.1, at last 43.4; mean interval 1.72 years (122)
+share of 15–50 pregnant 0.37, making milk 0.84; mean cost of milk on a day making it 936 kcal, 1.12 kg
+fat at conception 10.8–18.8%, median 11.5% (162; 149 while still making milk; balance -2 to 19 kcal a day); fat at the end of a pregnancy 10.8–17.5%, median 11.4% (162)
+basal withheld on days making milk: mean 0.0%, 90th percentile 0.0%, most 0.1% (11284 mother-days; whole balance mean 0, 10th percentile -9 kcal a day); on days neither pregnant nor making milk: mean 0.0% (1733)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 0.0%, most 0.0%, fat 13.9% (72 mother-days); later lactations withheld mean 0.0%, most 0.0%, fat 11.3% (2295)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the forager regime, infant clock 0.6, seed 2
+mothers' ages at death: 20.3, 23.9, 24.2, 24.3, 25.0, 26.8, 27.4, 28.6
+births per woman 2.38 (2, 2, 2, 2, 2, 3, 3, 3); 0 of 8 mothers alive at 50; deaths of anyone by starvation 7, shock 1
+age at first birth 18.0, at last 23.2; mean interval 3.78 years (11)
+share of 15–50 pregnant 0.05, making milk 0.20; mean cost of milk on a day making it 614 kcal, 0.73 kg
+fat at conception 8.2–23.4%, median 19.0% (24; 14 while still making milk; balance -108 to 300 kcal a day); fat at the end of a pregnancy 11.0–23.1%, median 18.8% (23)
+basal withheld on days making milk: mean 10.5%, 90th percentile 15.0%, most 15.0% (2635 mother-days; whole balance mean -219, 10th percentile -438 kcal a day); on days neither pregnant nor making milk: mean 0.0% (855)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 4.9%, most 11.1%, fat 18.8% (285 mother-days); later lactations withheld mean 12.0%, most 15.0%, fat 14.8% (621)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the nosurplus regime, infant clock 0.6, seed 2
+mothers' ages at death: 18.4, 19.4, 19.4, 19.8, 19.8, 20.1, 20.3, 21.1
+births per woman 1.00 (1, 1, 1, 1, 1, 1, 1, 1); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 18.1, at last 18.1; mean interval NaN years (0)
+share of 15–50 pregnant 0.02, making milk 0.05; mean cost of milk on a day making it 679 kcal, 0.81 kg
+fat at conception 13.2–18.7%, median 15.6% (10; 0 while still making milk; balance -0 to -0 kcal a day); fat at the end of a pregnancy 11.5–18.3%, median 12.8% (10)
+basal withheld on days making milk: mean 10.6%, 90th percentile 15.0%, most 15.0% (636 mother-days; whole balance mean -545, 10th percentile -682 kcal a day); on days neither pregnant nor making milk: mean 0.0% (891)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 13.6%, most 15.0%, fat 8.1% (294 mother-days); later lactations withheld mean 13.4%, most 15.0%, fat 7.9% (114)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the cambridge regime, infant clock 0.6, seed 2
+mothers' ages at death: 23.8, 24.3, 24.6, 27.8, 28.9, 29.8, 30.6, 30.8
+births per woman 4.25 (4, 5, 4, 4, 4, 4, 5, 4); 0 of 8 mothers alive at 50; deaths of anyone by starvation 8, shock 0
+age at first birth 18.0, at last 27.0; mean interval 2.74 years (26)
+share of 15–50 pregnant 0.10, making milk 0.27; mean cost of milk on a day making it 710 kcal, 0.85 kg
+fat at conception 8.5–23.4%, median 16.3% (41; 31 while still making milk; balance -118 to 300 kcal a day); fat at the end of a pregnancy 8.8–23.1%, median 16.3% (39)
+basal withheld on days making milk: mean 9.9%, 90th percentile 15.0%, most 15.0% (3660 mother-days; whole balance mean -159, 10th percentile -403 kcal a day); on days neither pregnant nor making milk: mean 0.0% (855)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 2.1%, most 4.8%, fat 20.1% (228 mother-days); later lactations withheld mean 10.7%, most 15.0%, fat 15.6% (790)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the wellnourished regime, infant clock 0.6, seed 2
+mothers' ages at death: 27.8, 29.2, 30.4, 32.0, 34.6, 34.7
+births per woman 10.13 (9, 10, 12, 13, 9, 7, 9, 12); 2 of 8 mothers alive at 50; deaths of anyone by starvation 3, shock 3
+age at first birth 18.0, at last 33.3; mean interval 1.67 years (73)
+share of 15–50 pregnant 0.24, making milk 0.48; mean cost of milk on a day making it 991 kcal, 1.18 kg
+fat at conception 8.8–23.4%, median 17.1% (104; 94 while still making milk; balance -105 to 300 kcal a day); fat at the end of a pregnancy 9.0–23.1%, median 16.5% (101)
+basal withheld on days making milk: mean 8.5%, 90th percentile 15.0%, most 15.0% (6433 mother-days; whole balance mean -67, 10th percentile -333 kcal a day); on days neither pregnant nor making milk: mean 0.4% (1289)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 0.0%, most 0.1%, fat 21.1% (119 mother-days); later lactations withheld mean 10.0%, most 15.0%, fat 15.2% (1232)
+audit problems 0
+a compressed lifetime, 8 mothers from 15 to 50 on the fed regime, infant clock 0.6, seed 2
+mothers' ages at death: 28.5
+births per woman 16.25 (19, 18, 17, 9, 15, 16, 19, 17); 7 of 8 mothers alive at 50; deaths of anyone by starvation 0, shock 1
+age at first birth 18.0, at last 40.6; mean interval 1.48 years (122)
+share of 15–50 pregnant 0.38, making milk 0.74; mean cost of milk on a day making it 986 kcal, 1.18 kg
+fat at conception 10.6–18.7%, median 11.3% (171; 155 while still making milk; balance -5 to 26 kcal a day); fat at the end of a pregnancy 10.6–18.3%, median 11.3% (171)
+basal withheld on days making milk: mean 0.0%, 90th percentile 0.0%, most 0.1% (9986 mother-days; whole balance mean 0, 10th percentile -10 kcal a day); on days neither pregnant nor making milk: mean 0.0% (2024)
+weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean 0.0%, most 0.0%, fat 13.5% (79 mother-days); later lactations withheld mean 0.0%, most 0.0%, fat 11.2% (1686)
+audit problems 0

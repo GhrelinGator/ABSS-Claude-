@@ -1174,3 +1174,12 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Alternatives considered:** lowering the most shivering or slowing the 30-minute return to 37 °C to match the first hours (that would let core fall where a measured body's shell falls, a hypothermia risk the measured people do not run); building posture (small, and behaviour).
 - **Owner approval:** none needed (a reading; nothing changed). He is told, since it bears on Q23.
 - **Null-model re-run:** not applicable.
+
+### D-105: Side work 19, energy sparing while nursing read at the source and kept
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Who:** Opus 5.5, unattended run (`session_01WNdpDHjT4PU5qBGoKv1EYC`), side work 19 [F] while Q23 holds 4.4f (D-065); the week's fourth run of 7.
+- **Decision:** (i) **Nothing in the body changes.** Measured nursing women's basal rate is unchanged or a little higher when they are well fed and lower (about 8%) only when they are short of food, which the sources put down to the shortage (Butte & King 2005; FAO/WHO/UNU 2004; the Gambian studies through a UNU chapter; T-038). D-071's depletion ramp already makes the body withhold when milk runs a mother's tissues down: 0–2.4% on average in a first lactation at measured well-nourished intake, 5% and then 12–14% when she is short of food, nothing when fed (`experiments/P4-nursing-sparing/results.md`). (ii) **Milk's draw stays out of the deficit ramp's balance**, named in §3.8: counting it (a probe, `probe.patch`) changed no birth or death in ten scripted lifetimes and the withheld share by at most 0.1 point. (iii) `DESIGN.md` §3.13.4 records this; side item 19 is closed.
+- **Judgment calls:** reading "caused by an inadequate diet" as sparing that answers a deficit (milk included) rather than lactation; taking weeks 4–12 after a pregnancy, in real days, as the window to compare with studies at 4–12 weeks postpartum, under the compressed calendar; taking the probe's "no difference" as reason not to build, though a mother short of food by 0.1–1.2 × basal would spare a little sooner with it; Lawrence et al. 1986 read second hand; Prentice & Prentice 1988 not reached.
+- **Alternatives considered:** counting milk and fetal draws in the deficit ramp, as fertility's balance does (built as a probe, not kept: no measurable effect, one more column); a lactation term lowering the basal rate (against every measured well-nourished cohort).
+- **Owner approval:** none needed (a reading; nothing changed). He is told.
+- **Null-model re-run:** not applicable.

@@ -150,6 +150,20 @@ if (mode === 'ibi') {
   const wasPregnant = new Map<number, number>(ids.map((id) => [id, 0]));
   const atConception: Array<{ fat: number; balance: number; nursing: boolean }> = [];
   const fatAtBirth: number[] = [];
+  // Side work 19 (D-105): the share of her basal rate each mother withholds (§3.8) and her tissues' whole
+  // balance (fertility's, §3.13), read once a day, on days she makes milk and on days she is neither
+  // pregnant nor making milk.
+  const withheldNursing: number[] = [];
+  const balanceNursing: number[] = [];
+  const withheldOther: number[] = [];
+  // ...and in weeks 4–12 after a pregnancy ends while she makes milk (real days: milk keeps real days,
+  // §3.13), when Butte & King's studies measured basal rates: her first lactation, and later ones.
+  const endedOn = new Map<number, number>(ids.map((id) => [id, -1]));
+  const endings = new Map<number, number>(ids.map((id) => [id, 0]));
+  const earlyFirst: number[] = [];
+  const earlyLater: number[] = [];
+  const earlyFirstFat: number[] = [];
+  const earlyLaterFat: number[] = [];
   const fatShare = (w: number) => {
     const lean = f64(sim, BODY_COLUMNS.leanKg.name)[w];
     const fat = fatKgOf(f64(sim, BODY_COLUMNS.energy.name)[w], f64(sim, BODY_COLUMNS.gut.name)[w], lean);
@@ -171,7 +185,11 @@ if (mode === 'ibi') {
         const p = u8(sim, R.pregnant.name)[w];
         if (p === 1 && wasPregnant.get(id) === 0) {
           atConception.push({ fat: fatShare(w), balance: f64(sim, R.balancePerDay.name)[w], nursing: f64(sim, R.milkRate.name)[w] >= REPRODUCTION.milkEndsBelowPerDay });
-        } else if (p === 0 && wasPregnant.get(id) === 1) fatAtBirth.push(fatShare(w));
+        } else if (p === 0 && wasPregnant.get(id) === 1) {
+          fatAtBirth.push(fatShare(w));
+          endedOn.set(id, d);
+          endings.set(id, endings.get(id)! + 1);
+        }
         wasPregnant.set(id, p);
       }
     }
@@ -183,7 +201,18 @@ if (mode === 'ibi') {
         continue;
       }
       if (u8(sim, R.pregnant.name)[w] === 1) pregDays.set(id, pregDays.get(id)! + 1);
-      if (f64(sim, R.milkRate.name)[w] >= REPRODUCTION.milkEndsBelowPerDay) milkDays.set(id, milkDays.get(id)! + 1);
+      const nursingToday = f64(sim, R.milkRate.name)[w] >= REPRODUCTION.milkEndsBelowPerDay;
+      if (nursingToday) milkDays.set(id, milkDays.get(id)! + 1);
+      const kept = f64(sim, BODY_COLUMNS.basalWithheld.name)[w];
+      if (nursingToday) {
+        withheldNursing.push(kept);
+        balanceNursing.push(f64(sim, R.balancePerDay.name)[w]);
+        const since = d - endedOn.get(id)!;
+        if (endedOn.get(id)! >= 0 && since >= 28 && since <= 84 && u8(sim, R.pregnant.name)[w] === 0) {
+          (endings.get(id) === 1 ? earlyFirst : earlyLater).push(kept);
+          (endings.get(id) === 1 ? earlyFirstFat : earlyLaterFat).push(fatShare(w));
+        }
+      } else if (u8(sim, R.pregnant.name)[w] === 0) withheldOther.push(kept);
       const made = f64(sim, R.milkMadeKg.name)[w];
       madeKg += made - madeMark.get(id)!;
       madeMark.set(id, made);
@@ -225,6 +254,20 @@ if (mode === 'ibi') {
     `fat at conception ${pct(atConception.map((c) => c.fat))} (${atConception.length}; ${atConception.filter((c) => c.nursing).length} while still making milk; ` +
       `balance ${Math.min(...atConception.map((c) => c.balance)).toFixed(0)} to ${Math.max(...atConception.map((c) => c.balance)).toFixed(0)} kcal a day); ` +
       `fat at the end of a pregnancy ${pct(fatAtBirth)} (${fatAtBirth.length})`,
+  );
+  const tail = (xs: number[], q: number) => {
+    const sorted = [...xs].sort((p, r) => p - r);
+    return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0;
+  };
+  console.log(
+    `basal withheld on days making milk: mean ${(100 * mean(withheldNursing)).toFixed(1)}%, 90th percentile ${(100 * tail(withheldNursing, 0.9)).toFixed(1)}%, ` +
+      `most ${(100 * tail(withheldNursing, 1)).toFixed(1)}% (${withheldNursing.length} mother-days; whole balance mean ${mean(balanceNursing).toFixed(0)}, ` +
+      `10th percentile ${tail(balanceNursing, 0.1).toFixed(0)} kcal a day); on days neither pregnant nor making milk: mean ${(100 * mean(withheldOther)).toFixed(1)}% (${withheldOther.length})`,
+  );
+  console.log(
+    `weeks 4–12 after a pregnancy ends, making milk: first lactation withheld mean ${(100 * mean(earlyFirst)).toFixed(1)}%, most ${(100 * tail(earlyFirst, 1)).toFixed(1)}%, ` +
+      `fat ${(100 * mean(earlyFirstFat)).toFixed(1)}% (${earlyFirst.length} mother-days); later lactations withheld mean ${(100 * mean(earlyLater)).toFixed(1)}%, ` +
+      `most ${(100 * tail(earlyLater, 1)).toFixed(1)}%, fat ${(100 * mean(earlyLaterFat)).toFixed(1)}% (${earlyLater.length})`,
   );
   console.log(`audit problems ${auditConserved(a).length}`);
 } else {
