@@ -570,3 +570,14 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Plausibility targets, written before the first run of the change** (`check.ts`): the 3.3 kg newborn's tissue insulation closed 0.035–0.060 and open 0.008–0.020 m²K/W; its lower critical temperature naked in still air 32–34.5 °C; its most heat 2.2–2.9 × basal and 55–85 W/m²; every test of §3.9's targets unchanged. Newborns' runs (`newborns.ts` A, carry, water, seeds 11–18, against 4.4i's `logs/analysis.md`) and founders' runs (`persist.ts` A against `experiments/P4-gut-rates/logs/analysis-persist.md`) are reported. None of them is a target.
 - **Owner approval:** none needed (a body calibration and a fix, D-034). He is told.
 - **Null-model re-run:** not applicable; no social outcome is claimed. `main` is the comparison.
+
+### T-044: A held infant's covered share read again, and what covering would keep a newborn warm; nothing in the body changed (side work 25)
+- **Date / session model:** 2026-12-24 (US Central, evening), Opus 5.5 (unattended run, side work 25, tagged [O]). Logged after reading and measuring; no code in `src/` changed.
+- **Social metrics involved:** none. Plausibility only (§9). Survival is not a target (D-106).
+- **Symptom (4.4k, T-043, D-115):** a newborn with measured warmth, held with 12% of its skin against its carrier (`EXPOSURE.contactShare`, unsourced), dies of cold on its first night in the open.
+- **Read** (`experiments/P4-infant-cover/results.md` has quotes and links): Filingeri et al. 2020 (a sling: "the only ones in direct contact with the mother" were the abdomen and arm; three layers over the back), Chiu et al. 2005 and the Canadian Paediatric Society 2024 (prone on the chest, a blanket over the back), Baddock et al. 2004 (bed-sharing), Bach & Libert 2022 (infants' bedding in clo and tog), two manikin abstracts, three kangaroo-care papers. **No source states the share** of a held or carried infant's skin against its carrier.
+- **Measured** (`experiments/P4-infant-cover/`, scripted newborns through the founders' four measured nights; covers by script on 4.4i's rearing runs): only 72% of the skin against a carrier, or a hide of about 2 kg (1.6 clo), keeps the 2.9 kg newborn's core at 35 °C on every night; a fire at 1.5 m (5–20 kW), an overhang, a cave alone or lying down (wind halved) hold none. In the rearing runs a 2 kg hide from 18:00 to 10:00 takes deaths of cold from 352 to 16 of 394 and those alive at 24 days from 6 to 151; on all day it kills 79 by heat.
+- **Classification:** none of (a)–(c) in the body: nothing shown out of line with a source. **Read and kept** (12%). Found: no hide ever comes into being in a run (§2.15's "not in this version"); side item 26 added (a mechanism in the world, told, not asked).
+- **Change:** none in `src/`.
+- **Owner approval:** none needed (a reading; nothing changed). He is told.
+- **Null-model re-run:** not applicable (no social outcome; nothing changed).

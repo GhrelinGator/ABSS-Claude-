@@ -780,6 +780,8 @@ Written before the code. A body calibration and a fix (D-034). Sources and quote
 
 **Not in this version.** A young body's skin area on its own formula (Meeh's adult form gives a 3.3 kg newborn 0.244 m²; not read against infant formulas this run); a newborn's most lower on its first day (Hey's slope was half as steep at 4–12 hours); a held infant's posture, wraps or a carrier's hide over both; a carried body at its carrier's height and in its lee.
 
+**Read again, and what covering would do** (side work 25, D-116, T-044, `experiments/P4-infant-cover/results.md`): no further source read states a held infant's covered share (a sling's wearer touches its abdomen and an arm; in skin-to-skin care the back is covered by a blanket), so 12% is kept. By script, only 72% of its skin against a carrier or a hide of about 2 kg (1.6 clo) keeps a 2.9 kg newborn's core at 35 °C through the founders' four measured nights; a fire at 1.5 m, an overhang, a cave alone or lying down do not. No hide ever comes into being in a run (§2.15).
+
 ### 3.10 Injury, healing and infection (Phase 2.3)
 What §3.3 became when it was built (D-042). `src/sim/body/injury.ts`, the system `body.injury`, which runs after `body.exposure` and before `body.heat` and `body.metabolism`: it reads the fire's heat on each body and the tick's lightning strikes, keeps wounds, bleeding, broken bones, strains, burns and infections, and hands `body.heat` a fever and `body.metabolism` the heat that healing and fighting infection make. Every number below is an estimate unless a source is named (`RESEARCH.md`, *Bodies*).
 
