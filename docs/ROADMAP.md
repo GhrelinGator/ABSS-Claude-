@@ -134,6 +134,8 @@ Nothing interesting happens in this phase. It builds the rails that keep everyth
 
 ## Phase 5: Signals and transmission, Floor 1 (~1.5–3k lines, 3–6 sessions)
 
+*The owner, 2026-12-24 (D-113): go on to this phase even if no population lasts yet, but don't build up too much on it. One milestone at a time, each kept small and tested within founders' lives before the next; nothing past this phase until a population lasts.*
+
 - **5.1 [F]** Detailed design of encode/decode for Floor 1 and the credibility weighting, added to `DESIGN.md` §6 first.
 - **5.2 [O]** Deictic tokens, coined tokens, the coining dial.
 - **5.3 [O]** Listener cross-situational inference, per-agent lexicons.

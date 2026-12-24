@@ -35,24 +35,22 @@ The plan made with the owner on 2026-12-23 (D-100). Take the first item not done
 1. **4.4i [F], why newborns die.** Branch `milestone-4.4i`. A measurement; nothing in `src/` changes. `choices.ts`'s instrument (a pass-through predictor) can be copied for the mothers' choices. Since 4.4j a newborn's stomach runs on the adult's clock (`RISKS.md`): read what newborns take against it. Re-run `experiments/P4-birth-dispositions/rearing.ts`'s baseline first (`src/` changed in 4.4j).
 2. **Side item 15 [F], Phase 5.1's design in writing** (below; branch `side-signals-design`). Before 4.5, because its questions for the owner should reach him early (D-065).
 3. **4.5 [F], Phase 4's checks that fit within one lifetime** (`ROADMAP.md`). Branch `milestone-4.5`. Its preregistrations count a mother's care for her own newborn as given by 4.4d, not found (the binding note is in `experiments/P4-checks/PREREGISTRATION-DRAFT.md`).
-4. **Then** ask Q25 with 4.5's results, and take what is left of the side work. If the owner answers Q26 with (a), its design and build come before 4.5.
+4. **Phase 5, lightly** (the owner's answer to Q25, D-113; `ROADMAP.md`, Phase 5). Whether or not a population lasts: one small milestone at a time, 5.2 first, each tested within founders' lives before the next is built. Between two of them, one run goes to survival's first broken link if there is something to do there that needs no answer, or to the side work. Nothing past Phase 5 is built until a population lasts.
 
 **What 4.4h and 4.4i find comes first in line.** A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first and measured against the baseline, under the next free number (4.4j on). A mechanism in minds or between agents becomes a question for the owner at once, and the runs go on down the list. Founders' runs measure against `experiments/P4-gut-rates/logs/analysis-persist.md` (`persist.ts` A, 240 days; rerun only if `src/` has changed since).
 
 **Runs:** 20 a week (D-110). In the week ending Wednesday 2026-12-30 at 7:59 pm US Central, 9 are done (4.4d, side work 20, 21 and 19, 4.4f, 4.4g, side work 22, 4.4h, 4.4j), so 11 are left; count them in `RUNS.md`.
 
-**Blocked on:** nothing. Q26 waits on the owner; nothing in line depends on it.
+**Blocked on:** nothing. **Work around questions** (D-113): choose routes that need no answer from the owner, and keep at least three such items in this list.
 
 Standing facts for experiments: founders' runs take the Hadza's temperatures (`LAKE_EYASI_TEMPERATURE`, D-068) and seeds 11–18; 100 founders for 48 days take about 17 s, for 240 days about 45 s. Side work goes on a branch `side-<what>`, claimed like a milestone's.
 
 ## Decisions needed from the owner
 
-Nothing is blocking. Q24 was answered on 2026-12-24 (D-110): both, with a look at founders' choices first. Q1 to Q24 are answered, except Q8 and Q1 below, which wait on nothing (`HISTORY.md` has every question and answer). Q26 was asked by 4.4h (D-111) and updated by 4.4j (D-112): the recommendation is now (b).
+Nothing is waiting. Q25 and Q26 were answered on 2026-12-24 (D-113): go on to Phase 5, lightly; leave how hunger is felt as it is. All are answered except Q8 and Q1 below, which wait on nothing (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
-| Q26 | **Should a hungry body feel food as it swallows it?** *Updated by 4.4j (D-112).* 4.4h (D-111) found a meal eaten slower than the gut absorbed (3 kcal a minute) felt as nothing, because felt hunger reads the food energy waiting in the gut and the stomach's bulk, and the gut passed slow meals on within its 10-minute tick. **4.4j found that out of line with measured stomachs and fixed it (a body number, no wait):** a meal now waits and leaves over about an hour (two stages of 40 minutes, as 189 measured adults' meals do), so what was just swallowed is in the gut, and hunger reads it: meals under 180 kcal an hour of work now lower felt hunger by 0.03–0.04 (before: +0.004), and a meal that got nothing still feels like nothing, so a blank mind can tell food from a plant that bears nothing. Options: **(a)** also feel what was swallowed apart from what waits in the gut (the stomach's stretch and gut signals before absorption, read at the source first), with its own ablation; a change to how minds feel the body, so his; **(b)** leave how hunger is felt as it is: the body now holds a meal for the measured time and hunger already reads it; **(c)** something else. **Recommended now: (b),** because 4.4j gave what (a) was meant to give through the body's own measured numbers, and what still beats eating is the fatigue digging brings (+0.12), which (a) would not change. | Before founders' persistence is measured again; nothing in line waits on it |
-| Q25 | **Foreseen, to be asked again with 4.5's results:** may the project go on to Phase 5 (signals) if still no population lasts? Phase 4's exit criterion would then stand failed, as a known limit. **Recommended: yes.** Signals can be built and tested within founders' lives, but Phase 7 needs generations, so persistence stays an open problem to solve before it. | When 4.5 is done |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
