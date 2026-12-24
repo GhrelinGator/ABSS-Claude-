@@ -1868,7 +1868,10 @@ So what is measured runs from no effect of need on what one trial teaches to a s
 ALIBI (on the dial): a lone animal in need gains more from getting right what eased the need than a sated one does, whether or not any other animal exists: a wrong expectation about what feeds it costs a hungry body more than a fed one.
 
 #### 4.19.6 Measured
-*To be written from `experiments/P4-need-learning/results.md` after the preregistered runs.*
+`experiments/P4-need-learning/results.md` (D-107), on against off with the same founders, seeds 11–18, as preregistered:
+- **Alive at day 48: 116 against 97** (1.20 times, ahead in 5 of 8 seeds): "need helps founders through the first year" (≥ 1.2 and ≥ 6 of 8) **not met.** Not through eating: eaten ÷ spent is the same in every ten-day window (0.180 against 0.185 in days 1–10, 0.859 against 0.899 in days 41–48), and starvation killed 360 in each arm; fewer died of animals and blows.
+- **Daughters a woman leaves: 0 in both** (1 birth on, 3 off; no newborn lived), so 4.4g follows (D-106). Newborns of scripted births alive at 24 days: 1 of 394 on, 0 of 394 off.
+- **Learning itself** (days 0–13): the eating act's own key's gain 1.06 times off's (drinking 1.02), the share left unabsorbed halved (0.097 → 0.053), the signed error unchanged (−0.450 against −0.447: the prediction promises less relief than comes, alike in both). As §4.19.2 expected, the rule had only that share to work with.
 
 #### 4.19.7 Not in this version
 - Q18's (b), a drive's level as part of what an act is learned with: not approved (D-106).
