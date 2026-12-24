@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const dir = process.argv[2] ?? 'experiments/P4-infant-cover/out';
-const ARMS = ['water', 'water+contact72', 'water+hide2kg', 'water+hide1kg+contact36'].filter((a) => existsSync(`${dir}/${a}-11.json`));
+const ARMS = ['water', 'water+contact72', 'water+hide2kg', 'water+hide1kg+contact36', 'water+hide2kg+h18-10', 'water+hide2kg+allday'].filter((a) => existsSync(`${dir}/${a}-11.json`));
 const SEEDS = [11, 12, 13, 14, 15, 16, 17, 18];
 const MILK_KCAL = 670;
 const MEASURED = '0.5–1.4';
@@ -146,12 +146,12 @@ for (const a of ARMS) {
   }
   p();
 }
-const born = nbAll('A');
-p(`At birth (A): mass ${f(median(born.map((n: Run) => n.massKg0)), 2)} kg median (${range(born.map((n: Run) => n.massKg0))}), fat ${f(median(born.map((n: Run) => n.fatKg0)), 2)} kg, basal ${f(median(born.map((n: Run) => n.basal0)), 0)} kcal a day; born at night (18–6 h) ${pc(mean(born.map((n: Run) => (n.bornHour >= 18 || n.bornHour < 6 ? 1 : 0))))}.`);
+const born = nbAll(ARMS[0]);
+p(`At birth (${ARMS[0]}): mass ${f(median(born.map((n: Run) => n.massKg0)), 2)} kg median (${range(born.map((n: Run) => n.massKg0))}), fat ${f(median(born.map((n: Run) => n.fatKg0)), 2)} kg, basal ${f(median(born.map((n: Run) => n.basal0)), 0)} kcal a day; born at night (18–6 h) ${pc(mean(born.map((n: Run) => (n.bornHour >= 18 || n.bornHour < 6 ? 1 : 0))))}.`);
 p();
 
 // 3. Choices.
-const r0 = runs.A[0];
+const r0 = runs[ARMS[0]][0];
 if (r0) {
   const { K, KL, CAT, TERMS, STATES, BANDS } = r0;
   const NCAT = CAT.length;
@@ -187,7 +187,7 @@ if (r0) {
       .map(([t, v]) => `${t} ${v >= 0 ? '+' : ''}${f(v, 3)}`)
       .join(', ');
   };
-  for (const a of ['A', 'carry']) {
+  for (const a of ['A', 'carry'].filter((x) => runs[x])) {
     if (!runs[a].length) continue;
     const c = cellsOf(a);
     p(`## 3. Choices, arm ${a}`);

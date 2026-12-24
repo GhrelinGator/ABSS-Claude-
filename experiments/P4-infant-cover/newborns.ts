@@ -1,5 +1,6 @@
 // Side work 25 (2026-12-24): 4.4i's ../P4-newborn-deaths/newborns.ts, copied (that file left as it is), with one
-// addition: a cover put on each living newborn under 24 days by script between 18:00 and 07:00, named after the arm
+// addition: a cover put on each living newborn under 24 days by script between 18:00 and 07:00 (h<from>-<to> or allday
+// to change the hours, added after the first results), named after the arm
 // with '+' (preregistration.md here). Parts: contact<NN> (while carried by its mother, its skin against her set to NN%),
 // hide<K>kg (a hide of K kg wrapped round it, §2.15's 0.8 clo a kg), fire<P>kW@<D>m (a fire's flux, 0.3 × P ÷ 4πD², on
 // it and its mother), overhang / cave (§2.15's wind and sky shares, on both), lying (wind × 0.5, on both). The cover is
@@ -69,7 +70,7 @@ const [arm, ...coverParts] = armArg.split('+');
 const DAYS = Number(process.argv[4] ?? 26);
 if (!['A', 'stay', 'carry', 'feed', 'water'].includes(arm)) throw new Error(`no arm ${arm}`);
 // Side work 25: the cover, from the arm's name.
-const cover = { contact: -1, hideClo: 0, fireWm2: 0, windShare: 1, skyHidden: 0 };
+const cover = { contact: -1, hideClo: 0, fireWm2: 0, windShare: 1, skyHidden: 0, from: 18, to: 7 };
 for (const p of coverParts) {
   let m: RegExpMatchArray | null;
   if ((m = p.match(/^contact(\d+)$/))) cover.contact = Number(m[1]) / 100;
@@ -78,6 +79,9 @@ for (const p of coverParts) {
   else if (p === 'overhang') { cover.windShare *= 0.5; cover.skyHidden = 0.6; }
   else if (p === 'cave') { cover.windShare *= 0.05; cover.skyHidden = 1; }
   else if (p === 'lying') cover.windShare *= 0.5;
+  // Added after the first results (not preregistered): the hours the cover is on, h<from>-<to>, or allday.
+  else if ((m = p.match(/^h(\d+)-(\d+)$/))) { cover.from = Number(m[1]); cover.to = Number(m[2]); }
+  else if (p === 'allday') { cover.from = 0; cover.to = 24; }
   else throw new Error(`no cover ${p}`);
 }
 const plain = process.env.ABSS_PLAIN === '1';
@@ -491,7 +495,8 @@ const coverSystem = defineSystem({
   create: (s) => () => {
     const t = s.state.tick;
     const hour = Math.floor((t % perDay) / perHour);
-    if (hour >= 7 && hour < 18) return;
+    const on = cover.from < cover.to ? hour >= cover.from && hour < cover.to : hour >= cover.from || hour < cover.to;
+    if (!on) return;
     const ag = s.state.agents;
     const col = (name: string) => ag.column<Float64Array>(name).data;
     const contact = col(SURROUNDINGS.contact.name);
