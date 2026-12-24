@@ -1256,3 +1256,11 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Bears on Q26:** felt hunger already reads the food waiting in the gut, and the gut now holds what was swallowed for the measured time, so a body feels a meal as it eats it and for about an hour after; Q26's recommendation moves to (b), the owner's call.
 - **Also changed:** the energy audit's check that its fixture's bodies eat and spend now counts bodies seen at any of its checks, not only those alive at the end (the fixture's bodies die of hunger and cold, and the last check alone saw too few); the audit itself is unchanged.
 - **Null-model re-run:** not applicable; no social outcome is claimed.
+
+### D-113: Hunger stays as it is felt; Phase 5 goes on, lightly; runs work around questions (the owner's answers to Q26 and Q25)
+- **Date:** 2026-12-24 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat; recorded by Opus 5.6. His words: "1. It's probably fine the way it is. 2. Continue testing, but don't build up too much. My advice would be to work around the questions as much as possible to prioritize efficiency, as progress can be slowed if I'm asleep or busy."
+- **Q26:** (b). How hunger is felt stays as it is; 4.4j's measured gut (D-112) already lets a body feel a meal.
+- **Q25:** he was asked whether runs should go on to Phase 5 if no population lasts. **The reading taken:** yes, but in small, tested steps, without stacking much on a population that dies out: one Phase 5 milestone at a time, survival work or side work between them, and nothing past Phase 5 until a population lasts. Told to him in the same chat, so he can correct it.
+- **Working around questions** is now a standing instruction (`CLAUDE.md`). It changes which route a run picks and how it asks, not what is his to decide.
+- **Null-model re-run:** not applicable; nothing in the simulation changed.
