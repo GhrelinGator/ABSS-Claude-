@@ -17,7 +17,7 @@ import type { SystemDef } from '../../src/sim/core/registry.ts';
 import { createSim, stepSim } from '../../src/sim/sim.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
 import { BODY_COLUMNS, Effort } from '../../src/sim/body/metabolism.ts';
-import { HEAT, HEAT_COLUMNS, SURROUNDINGS } from '../../src/sim/body/heat.ts';
+import { HEAT, HEAT_COLUMNS, SURROUNDINGS, heatSystem } from '../../src/sim/body/heat.ts';
 import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
 
 const seed = Number(process.argv[2] ?? 11);
@@ -91,7 +91,11 @@ const observe: SystemDef = defineSystem({
 
 // Metabolism clears the body's columns after charging them, so the observer sits between heat and metabolism.
 const pipeline: SystemDef[] = [];
-for (const s of SIM_PIPELINE) {
+// Added in side work 22 (2026-12-24, experiments/P4-shell/), changing nothing when unset: ABSS_SHELL=off runs the
+// one-node body of DESIGN.md §3.9 before the shell (`heatSystem({ shell: false })`, §3.9.1).
+const shellOff = process.env.ABSS_SHELL === 'off';
+for (const s0 of SIM_PIPELINE) {
+  const s = shellOff && s0.name === 'body.heat' ? heatSystem({ shell: false }) : s0;
   pipeline.push(s);
   if (s.name === 'body.heat') pipeline.push(observe);
 }

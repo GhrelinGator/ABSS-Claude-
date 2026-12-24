@@ -28,6 +28,9 @@
 // Added in 4.4g (2026-12-24, experiments/P4-founder-fat/), changing nothing when unset: ABSS_FAT_SPREAD=off gives every
 // founder of a sex the same fat, as before 4.4g (`config.founders.fatSpread: false`, DESIGN.md §4.9.6); each founder's
 // record gains `fatKg`, its fat after the first tick, and the JSON `fatSpread`.
+//
+// Added in side work 22 (2026-12-24, experiments/P4-shell/), changing nothing when unset: ABSS_SHELL=off runs the
+// one-node body of DESIGN.md §3.9 before the shell (`heatSystem({ shell: false })`, §3.9.1), and the JSON gains `shell`.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
@@ -38,6 +41,7 @@ import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
 import { founders as foundersSystem } from '../../src/sim/mind/founders.ts';
 import { ACT_COLUMNS, ACTS, Act } from '../../src/sim/mind/acts.ts';
 import { blankMind, mindSystem } from '../../src/sim/mind/mind.ts';
+import { heatSystem } from '../../src/sim/body/heat.ts';
 import { createMemory } from '../../src/sim/mind/memory.ts';
 import { CHANNELS, Channel, createInteroception } from '../../src/sim/mind/interoception.ts';
 import { ClassKind, CueKind, classKind, classWhat, cueKind, cuePayload } from '../../src/sim/mind/cues.ts';
@@ -120,6 +124,8 @@ let pipeline = SIM_PIPELINE.map((s) => (s === foundersSystem ? wrappedFounders :
 if (cond === 'B') pipeline = pipeline.map((s) => (s.name === 'mind' ? blankMind : s));
 const needOff = process.env.ABSS_NEED_GAIN === 'off';
 if (needOff && cond !== 'B') pipeline = pipeline.map((s) => (s.name === 'mind' ? mindSystem((sm) => createMemory(sm, { needGain: false })) : s));
+const shellOff = process.env.ABSS_SHELL === 'off';
+if (shellOff) pipeline = pipeline.map((s) => (s.name === 'body.heat' ? heatSystem({ shell: false }) : s));
 const outDir = process.env.ABSS_OUT ? new URL(`file://${process.env.ABSS_OUT.replace(/\/?$/, '/')}`) : new URL('./out/', import.meta.url);
 const sim = createSim(config, pipeline);
 const agents = sim.state.agents;
@@ -494,6 +500,7 @@ const out = {
   seconds: sec,
   needGain: needOff ? 'off' : 'on',
   fatSpread: fatOff ? 'off' : 'on',
+  shell: shellOff ? 'off' : 'on',
   aliveByDay,
   birthsByDay,
   woman: Object.fromEntries(Object.entries(woman).map(([k, v]) => [k, Array.from(v)])),

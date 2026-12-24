@@ -16,7 +16,7 @@ export { BROWSE_LAYER, FORAGE_LAYER, PLANT_SPECIES, SEED_RAIN_LAYER, coverLayer,
 export { ANIMAL_FIELDS, ANIMAL_PARTS, ANIMAL_STORE, AnimalKind, AnimalMode, CARCASS_LAYER, CARCASS_LOAD_LAYER, GROUP_KINDS, HARE_LAYER } from './world/animals.ts';
 export { WATER_PATHOGEN_LAYER } from './world/pathogens.ts';
 export { BODY_COLUMNS, BODY_PARTS, DeathCause, Effort, METABOLISM, Sex, basalKcalPerDay, fatKgOf } from './body/metabolism.ts';
-export { HEAT, HEAT_COLUMNS, SURROUNDINGS, fullWaterKg } from './body/heat.ts';
+export { HEAT, HEAT_COLUMNS, SHELL_COLUMN, SURROUNDINGS, fullWaterKg } from './body/heat.ts';
 export { INJURY, INJURY_COLUMNS, INJURY_PARTS, InjuryKind, bloodVolumeL } from './body/injury.ts';
 export { FITNESS, FITNESS_COLUMNS, capacity, strength } from './body/fitness.ts';
 export { SKILLS, SKILL_COLUMNS, SKILL_PAIRS, skillOf } from './body/skills.ts';

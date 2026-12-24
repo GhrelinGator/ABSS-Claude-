@@ -494,6 +494,8 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
       if (core > 0) {
         const short = heat.fullWaterKg(lean) - col(H.water.name)[slot];
         rows.push(['Core', `${core.toFixed(1)} °C`]);
+        // The shell, mean skin temperature (DESIGN.md §3.9.1), when the body has one.
+        if (view.agents.hasColumn(heat.SHELL_COLUMN.name)) rows.push(['Skin', `${col(heat.SHELL_COLUMN.name)[slot].toFixed(1)} °C`]);
         rows.push(['Water', short > 0.05 ? `${short.toFixed(1)} kg short of full (${Math.round((short / mass) * 100)}% of its weight; ${Math.round(heat.HEAT.fatalDeficitShare * 100)}% kills)` : 'full']);
       }
       const stomach = col(GUT_COLUMNS.stomachKg.name)[slot];
