@@ -83,6 +83,13 @@ export const HEAT = {
   urineLeastAtBasalKcal: 1500,
   surplusSeconds: 3600,
   urineMostKgPerHour: 1,
+  /**
+   * The shell (DESIGN.md §3.9.1): its share of the body's mass (Burton 1935's weighting of mean body temperature,
+   * 0.64 core + 0.36 mean skin) and the mean skin temperature it starts at, °C (the neutral skin of Pierce's
+   * two-node model, Doherty & Arens 1988).
+   */
+  shellShare: 0.36,
+  shellStartC: 33.7,
   /** Death: water deficit as a share of body mass; core temperatures, °C [estimates, DESIGN.md §3.9]. */
   fatalDeficitShare: 0.15,
   hyperthermiaC: 42,
@@ -153,9 +160,28 @@ export function fullWaterKg(leanKg: number): number {
   return H.leanWaterShare * leanKg;
 }
 
+/**
+ * The shell's mean skin temperature, °C (DESIGN.md §3.9.1); 0 until body.heat first sees the body. Declared only
+ * by a body with a shell, so the one-node body (`heatSystem({ shell: false })`) keeps the state it had before.
+ */
+export const SHELL_COLUMN = { name: 'shellC', dtype: 'f64', category: 'body' } as const satisfies ColumnSpec;
+
 function declareHeat(state: SimState): void {
   for (const spec of Object.values(SURROUNDINGS)) state.agents.ensureColumn(spec);
   for (const spec of Object.values(HEAT_COLUMNS)) state.agents.ensureColumn(spec);
+}
+
+function declareHeatWithShell(state: SimState): void {
+  declareHeat(state);
+  state.agents.ensureColumn(SHELL_COLUMN);
+}
+
+export interface HeatOptions {
+  /**
+   * Whether the body has a shell that cools apart from its core (DESIGN.md §3.9.1, side work 22); false is the
+   * one-node body of §3.9 before it, the shell's ablation. Default true.
+   */
+  shell?: boolean;
 }
 
 /**
@@ -174,178 +200,246 @@ export function drink(sim: Sim, slot: number, kg: number): void {
   agents.column<Float64Array>(C.waterIn.name).data[slot] += kg;
 }
 
-// ALIBI: a warm body loses heat to cold air, wind, rain and a clear sky and gains it from sun and
-// fire; it shivers, sweats, loses water by breath, skin and urine, and dies when it overheats,
-// chills, or dries out, whether or not any other body is near it.
-export const heat: SystemDef = defineSystem({
-  name: 'body.heat',
-  declare: declareHeat,
-  create(sim: Sim) {
-    const { config, state } = sim;
-    const agents = state.agents;
-    const dt = 86_400 / config.time.ticksPerDay;
-    const perYear = ticksPerYear(config);
-    const infantClock = clockFactorOf(config);
-    const dies = deathDoor(sim, 'body.heat');
-    const restingRatio = METABOLISM.effortRatio[Effort.STILL];
-    const urineLeastPerBasalW = (H.urineLeastKgPerDay * dt) / (H.urineLeastAtBasalKcal * JOULES_PER_KCAL);
-    const urineMost = (H.urineMostKgPerHour / 3600) * dt;
-    const sweatMostPerM2 = H.sweatMostKgPerHour / (3600 * H.sweatMostAtSkinM2);
-    const fevered = agents.hasColumn(FEVER_COLUMN);
+/** body.heat, with or without the shell (DESIGN.md §3.9.1). */
+export function heatSystem(options: HeatOptions = {}): SystemDef {
+  const withShell = options.shell !== false;
+  // ALIBI: a warm body loses heat to cold air, wind, rain and a clear sky and gains it from sun and
+  // fire; its skin and limbs cool before its core and spend their stored heat first; it shivers,
+  // sweats, loses water by breath, skin and urine, and dies when it overheats, chills, or dries out,
+  // whether or not any other body is near it.
+  return defineSystem({
+    name: 'body.heat',
+    declare: withShell ? declareHeatWithShell : declareHeat,
+    create(sim: Sim) {
+      const { config, state } = sim;
+      const agents = state.agents;
+      const dt = 86_400 / config.time.ticksPerDay;
+      const perYear = ticksPerYear(config);
+      const infantClock = clockFactorOf(config);
+      const dies = deathDoor(sim, 'body.heat');
+      const restingRatio = METABOLISM.effortRatio[Effort.STILL];
+      const urineLeastPerBasalW = (H.urineLeastKgPerDay * dt) / (H.urineLeastAtBasalKcal * JOULES_PER_KCAL);
+      const urineMost = (H.urineMostKgPerHour / 3600) * dt;
+      const sweatMostPerM2 = H.sweatMostKgPerHour / (3600 * H.sweatMostAtSkinM2);
+      const fevered = agents.hasColumn(FEVER_COLUMN);
+      // The shell over one tick, the core held (DESIGN.md §3.9.1): `step` sets the shell's mean over the tick
+      // (`shellMean`) and its end (`shellEnd`) for a core-to-shell conductance k and a shell-to-surroundings one ko,
+      // both W/K; `stepFixed` does the same with the core's flow to the shell fixed at f W.
+      let shellMean = 0;
+      let shellEnd = 0;
+      const step = (start: number, coreT: number, operativeT: number, k: number, ko: number, shellCap: number): void => {
+        const g = k + ko;
+        const eq = (k * coreT + ko * operativeT) / g;
+        const x = (dt * g) / shellCap;
+        const decay = exp(-x);
+        shellMean = eq + ((start - eq) * (1 - decay)) / x;
+        shellEnd = eq + (start - eq) * decay;
+      };
+      const stepFixed = (start: number, operativeT: number, f: number, ko: number, shellCap: number): void => {
+        const eq = operativeT + f / ko;
+        const x = (dt * ko) / shellCap;
+        const decay = exp(-x);
+        shellMean = eq + ((start - eq) * (1 - decay)) / x;
+        shellEnd = eq + (start - eq) * decay;
+      };
 
-    return () => {
-      const tick = state.tick;
-      const alive = agents.alive.data;
-      const ids = agents.id.data;
-      const sex = agents.column<Uint8Array>(B.sex.name).data;
-      const born = agents.column<Float64Array>(B.born.name).data;
-      const lean = agents.column<Float64Array>(B.leanKg.name).data;
-      const gut = agents.column<Float64Array>(B.gut.name).data;
-      const energy = agents.column<Float64Array>(B.energy.name).data;
-      const moved = agents.column<Float64Array>(B.movedM.name).data;
-      const shiver = agents.column<Float64Array>(B.shiverW.name).data;
-      const made = agents.column<Float64Array>(B.heatW.name).data;
-      const core = agents.column<Float64Array>(C.coreC.name).data;
-      const shiverShare = agents.column<Float64Array>(C.shiverShare.name).data;
-      const sweatShare = agents.column<Float64Array>(C.sweatShare.name).data;
-      const water = agents.column<Float64Array>(C.water.name).data;
-      const waterIn = agents.column<Float64Array>(C.waterIn.name).data;
-      const waterOut = agents.column<Float64Array>(C.waterOut.name).data;
-      const airC = agents.column<Float64Array>(S.airC.name).data;
-      const radiantC = agents.column<Float64Array>(S.radiantC.name).data;
-      const humidity = agents.column<Float64Array>(S.humidity.name).data;
-      const windMs = agents.column<Float64Array>(S.windMs.name).data;
-      const rainMmH = agents.column<Float64Array>(S.rainMmH.name).data;
-      const sunWm2 = agents.column<Float64Array>(S.sunWm2.name).data;
-      const fireWm2 = agents.column<Float64Array>(S.fireWm2.name).data;
-      const hideClo = agents.column<Float64Array>(S.hideClo.name).data;
-      const contact = agents.column<Float64Array>(S.contact.name).data;
-      // A fever raises the temperature the body regulates toward (body.injury, §3.10).
-      const fever = fevered ? agents.column<Float64Array>(FEVER_COLUMN).data : null;
+      return () => {
+        const tick = state.tick;
+        const alive = agents.alive.data;
+        const ids = agents.id.data;
+        const sex = agents.column<Uint8Array>(B.sex.name).data;
+        const born = agents.column<Float64Array>(B.born.name).data;
+        const lean = agents.column<Float64Array>(B.leanKg.name).data;
+        const gut = agents.column<Float64Array>(B.gut.name).data;
+        const energy = agents.column<Float64Array>(B.energy.name).data;
+        const moved = agents.column<Float64Array>(B.movedM.name).data;
+        const shiver = agents.column<Float64Array>(B.shiverW.name).data;
+        const made = agents.column<Float64Array>(B.heatW.name).data;
+        const core = agents.column<Float64Array>(C.coreC.name).data;
+        const shiverShare = agents.column<Float64Array>(C.shiverShare.name).data;
+        const sweatShare = agents.column<Float64Array>(C.sweatShare.name).data;
+        const water = agents.column<Float64Array>(C.water.name).data;
+        const waterIn = agents.column<Float64Array>(C.waterIn.name).data;
+        const waterOut = agents.column<Float64Array>(C.waterOut.name).data;
+        const airC = agents.column<Float64Array>(S.airC.name).data;
+        const radiantC = agents.column<Float64Array>(S.radiantC.name).data;
+        const humidity = agents.column<Float64Array>(S.humidity.name).data;
+        const windMs = agents.column<Float64Array>(S.windMs.name).data;
+        const rainMmH = agents.column<Float64Array>(S.rainMmH.name).data;
+        const sunWm2 = agents.column<Float64Array>(S.sunWm2.name).data;
+        const fireWm2 = agents.column<Float64Array>(S.fireWm2.name).data;
+        const hideClo = agents.column<Float64Array>(S.hideClo.name).data;
+        const contact = agents.column<Float64Array>(S.contact.name).data;
+        // A fever raises the temperature the body regulates toward (body.injury, §3.10).
+        const fever = fevered ? agents.column<Float64Array>(FEVER_COLUMN).data : null;
+        const shell = withShell ? agents.column<Float64Array>(SHELL_COLUMN.name).data : null;
 
-      for (let slot = 0; slot < agents.highWater; slot++) {
-        if (alive[slot] !== 1) continue;
-        const s = sex[slot];
-        if (s === Sex.NONE) {
-          throw new Error(`body.heat: agent id ${ids[slot]} has no body; call formBody right after spawnAgent.`);
-        }
-        const leanKg = lean[slot];
-        const fatKg = fatKgOf(energy[slot], gut[slot], leanKg);
-        const mass = leanKg + fatKg;
-        const basalW = (basalKcalPerDay(s, bodyYears((tick - born[slot]) / perYear, infantClock), mass) * JOULES_PER_KCAL) / 86_400;
-        if (core[slot] === 0) {
-          // The first tick this system sees the body: it is at 37 °C and holds its full water.
-          core[slot] = H.coreC;
-          const full = fullWaterKg(leanKg);
-          water[slot] += full;
-          waterIn[slot] += full;
-          if (made[slot] === 0) made[slot] = restingRatio * basalW;
-        }
-        const t = core[slot];
-        const madeW = made[slot];
-        const air = airC[slot];
-        const rain = rainMmH[slot];
-        const touching = contact[slot];
-        if (!(touching >= 0 && touching < 1 && rain >= 0 && hideClo[slot] >= 0 && humidity[slot] >= 0)) {
-          throw new RangeError(`body.heat: agent id ${ids[slot]} has impossible surroundings.`);
-        }
-
-        // 1. Exchange with the air.
-        const area = skinAreaM2(mass);
-        const exposed = area * (1 - touching);
-        const walk = moved[slot] / dt;
-        const wind = windMs[slot];
-        let airSpeed = Math.sqrt(wind * wind + walk * walk);
-        if (airSpeed < H.slowestAirMs) airSpeed = H.slowestAirMs;
-        const hc = H.convectionPerRootMs * Math.sqrt(airSpeed);
-        const h = hc + H.radiationWPerM2K;
-        const absorbed = H.facingShare * area * (H.sunAbsorbed * sunWm2[slot] + H.fireAbsorbed * fireWm2[slot]);
-        const operative = (H.radiationWPerM2K * radiantC[slot] + hc * air) / h + absorbed / (area * h);
-        const rAir = 1 / h;
-        const soaked = rain >= H.soakingRainMmH ? 1 : rain / H.soakingRainMmH;
-        const rHide = H.cloM2KPerW * hideClo[slot] * (1 - H.wetHideLoss * soaked);
-
-        // 2. Fixed losses: breath, skin diffusion, rain. Breath scales with the whole metabolic rate
-        // (ISO 7933's M), shivering included: the shivering asked for in the last tick, read from this
-        // system's own share (metabolism clears the shivering column once it has charged it; T-036).
-        const breathingW = madeW + shiverShare[slot] * H.shiverMostBasal * basalW;
-        const vapour = humidity[slot] * saturationKPa(air);
-        let breathWet = H.breathEvaporation * breathingW * (H.breathVapourKPa - vapour);
-        if (breathWet < 0) breathWet = 0;
-        const breathDry = H.breathWarming * breathingW * (H.breathWarmingC - air);
-        const gradient = H.sweatingSkinKPa - vapour;
-        const evapMost = gradient > 0 ? (exposed * gradient) / (1 / (H.lewisKPerKPa * hc) + rHide / (H.hidePermeability * H.lewisKPerKPa)) : 0;
-        let diffusion = H.skinDiffusionWPerM2KPa * (H.skinDiffusionKPa - vapour) * exposed;
-        if (diffusion < 0) diffusion = 0;
-        if (diffusion > evapMost) diffusion = evapMost;
-        let rainCool = (rain / 3600) * H.rainWettedShare * area * H.waterJPerKgK * (H.rainSkinC - air);
-        if (rainCool < 0) rainCool = 0;
-        const spare = madeW - breathDry - breathWet - diffusion - rainCool;
-
-        // 3. Regulation: insulation first, then shivering or sweat.
-        const capacity = mass * H.heatCapacityJPerKgK;
-        const target = fever ? H.coreC + fever[slot] : H.coreC;
-        const want = (capacity * (target - t)) / H.restoreSeconds;
-        const closed = H.tissueClosed + H.tissueClosedPerFatShare * (fatKg / mass);
-        const netClosed = spare - (exposed * (t - operative)) / (closed + rHide + rAir);
-        let shiverW = 0;
-        let sweatKgS = 0;
-        let stored: number;
-        if (netClosed < want) {
-          shiverW = want - netClosed;
-          const most = H.shiverMostBasal * basalW;
-          if (shiverW > most) shiverW = most;
-          stored = netClosed + shiverW;
-        } else {
-          // Opening the skin's vessels helps only while the surroundings are cooler than the body.
-          const loose = operative < t ? H.tissueOpen : closed;
-          const netLoose = spare - (exposed * (t - operative)) / (loose + rHide + rAir);
-          if (netLoose > want) {
-            const needed = netLoose - want;
-            // Sweat that cannot evaporate drips (ISO 7933's efficiency of sweating).
-            const wetted = evapMost > 0 ? (needed + diffusion) / evapMost : Infinity;
-            let efficiency = wetted <= 1 ? 1 - (wetted * wetted) / 2 : wetted < 2 ? ((2 - wetted) * (2 - wetted)) / 2 : 0;
-            if (efficiency < 0.05) efficiency = 0.05;
-            const deficitShare = (fullWaterKg(leanKg) - water[slot]) / (H.fatalDeficitShare * mass);
-            const cut = deficitShare <= 0 ? 0 : deficitShare >= 1 ? H.dehydratedSweatLoss : H.dehydratedSweatLoss * deficitShare;
-            sweatKgS = needed / (H.latentJPerKg * efficiency);
-            const sweatMost = sweatMostPerM2 * area;
-            if (sweatKgS > sweatMost * (1 - cut)) sweatKgS = sweatMost * (1 - cut);
-            let evaporated = sweatKgS * H.latentJPerKg * efficiency;
-            const room = evapMost - diffusion;
-            if (evaporated > room) evaporated = room > 0 ? room : 0;
-            stored = netLoose - evaporated;
-          } else {
-            stored = want;
+        for (let slot = 0; slot < agents.highWater; slot++) {
+          if (alive[slot] !== 1) continue;
+          const s = sex[slot];
+          if (s === Sex.NONE) {
+            throw new Error(`body.heat: agent id ${ids[slot]} has no body; call formBody right after spawnAgent.`);
           }
-        }
-        const newCore = t + (stored * dt) / capacity;
-        core[slot] = newCore;
-        shiver[slot] = shiverW;
-        shiverShare[slot] = shiverW > 0 ? shiverW / (H.shiverMostBasal * basalW) : 0;
-        sweatShare[slot] = sweatKgS > 0 ? sweatKgS / (sweatMostPerM2 * area) : 0;
+          const leanKg = lean[slot];
+          const fatKg = fatKgOf(energy[slot], gut[slot], leanKg);
+          const mass = leanKg + fatKg;
+          const basalW = (basalKcalPerDay(s, bodyYears((tick - born[slot]) / perYear, infantClock), mass) * JOULES_PER_KCAL) / 86_400;
+          if (core[slot] === 0) {
+            // The first tick this system sees the body: it is at 37 °C and holds its full water.
+            core[slot] = H.coreC;
+            const full = fullWaterKg(leanKg);
+            water[slot] += full;
+            waterIn[slot] += full;
+            if (made[slot] === 0) made[slot] = restingRatio * basalW;
+          }
+          // A body's shell starts at the neutral skin temperature, whichever door made the body (§3.9.1).
+          if (shell !== null && shell[slot] === 0) shell[slot] = H.shellStartC;
+          const t = core[slot];
+          const madeW = made[slot];
+          const air = airC[slot];
+          const rain = rainMmH[slot];
+          const touching = contact[slot];
+          if (!(touching >= 0 && touching < 1 && rain >= 0 && hideClo[slot] >= 0 && humidity[slot] >= 0)) {
+            throw new RangeError(`body.heat: agent id ${ids[slot]} has impossible surroundings.`);
+          }
 
-        // 4. Water.
-        const fuel = (((madeW + shiverW) * dt) / JOULES_PER_KCAL) * H.metabolicWaterKgPerKcal;
-        const full = fullWaterKg(leanKg);
-        const surplus = water[slot] - full;
-        let urine = urineLeastPerBasalW * basalW;
-        if (surplus > 0) {
-          const pass = (surplus * dt) / H.surplusSeconds;
-          urine += pass < urineMost ? pass : urineMost;
-        }
-        const lost = ((breathWet + diffusion) / H.latentJPerKg + sweatKgS) * dt + urine;
-        water[slot] += fuel - lost;
-        waterIn[slot] += fuel;
-        waterOut[slot] += lost;
+          // 1. Exchange with the air.
+          const area = skinAreaM2(mass);
+          const exposed = area * (1 - touching);
+          const walk = moved[slot] / dt;
+          const wind = windMs[slot];
+          let airSpeed = Math.sqrt(wind * wind + walk * walk);
+          if (airSpeed < H.slowestAirMs) airSpeed = H.slowestAirMs;
+          const hc = H.convectionPerRootMs * Math.sqrt(airSpeed);
+          const h = hc + H.radiationWPerM2K;
+          const absorbed = H.facingShare * area * (H.sunAbsorbed * sunWm2[slot] + H.fireAbsorbed * fireWm2[slot]);
+          const operative = (H.radiationWPerM2K * radiantC[slot] + hc * air) / h + absorbed / (area * h);
+          const rAir = 1 / h;
+          const soaked = rain >= H.soakingRainMmH ? 1 : rain / H.soakingRainMmH;
+          const rHide = H.cloM2KPerW * hideClo[slot] * (1 - H.wetHideLoss * soaked);
 
-        // 5. Death.
-        let cause = 0;
-        if (full - water[slot] >= H.fatalDeficitShare * mass) cause = DeathCause.DEHYDRATION;
-        else if (newCore >= H.hyperthermiaC) cause = DeathCause.HYPERTHERMIA;
-        else if (newCore <= H.hypothermiaC) cause = DeathCause.HYPOTHERMIA;
-        if (cause !== 0) dies(slot, cause);
-      }
-    };
-  },
-});
+          // 2. Fixed losses: breath, skin diffusion, rain. Breath scales with the whole metabolic rate
+          // (ISO 7933's M), shivering included: the shivering asked for in the last tick, read from this
+          // system's own share (metabolism clears the shivering column once it has charged it; T-036).
+          const breathingW = madeW + shiverShare[slot] * H.shiverMostBasal * basalW;
+          const vapour = humidity[slot] * saturationKPa(air);
+          let breathWet = H.breathEvaporation * breathingW * (H.breathVapourKPa - vapour);
+          if (breathWet < 0) breathWet = 0;
+          const breathDry = H.breathWarming * breathingW * (H.breathWarmingC - air);
+          const gradient = H.sweatingSkinKPa - vapour;
+          const evapMost = gradient > 0 ? (exposed * gradient) / (1 / (H.lewisKPerKPa * hc) + rHide / (H.hidePermeability * H.lewisKPerKPa)) : 0;
+          let diffusion = H.skinDiffusionWPerM2KPa * (H.skinDiffusionKPa - vapour) * exposed;
+          if (diffusion < 0) diffusion = 0;
+          if (diffusion > evapMost) diffusion = evapMost;
+          let rainCool = (rain / 3600) * H.rainWettedShare * area * H.waterJPerKgK * (H.rainSkinC - air);
+          if (rainCool < 0) rainCool = 0;
+          const spare = madeW - breathDry - breathWet - diffusion - rainCool;
+
+          // 3. Regulation: insulation first, then shivering or sweat. With a shell (§3.9.1) the core's dry loss
+          // is its flow to the shell over the tick, the shell solved exactly with the core held.
+          const capacity = mass * H.heatCapacityJPerKgK;
+          const shellCap = capacity * H.shellShare;
+          const coreCap = shell !== null ? capacity - shellCap : capacity;
+          const target = fever ? H.coreC + fever[slot] : H.coreC;
+          const want = (coreCap * (target - t)) / H.restoreSeconds;
+          const closed = H.tissueClosed + H.tissueClosedPerFatShare * (fatKg / mass);
+          const shellStart = shell !== null ? shell[slot] : 0;
+          const ko = exposed / (rHide + rAir);
+          let shellAfter = 0;
+          let lossClosed: number;
+          if (shell !== null) {
+            const k = exposed / closed;
+            step(shellStart, t, operative, k, ko, shellCap);
+            lossClosed = k * (t - shellMean);
+            shellAfter = shellEnd;
+          } else {
+            lossClosed = (exposed * (t - operative)) / (closed + rHide + rAir);
+          }
+          const netClosed = spare - lossClosed;
+          let shiverW = 0;
+          let sweatKgS = 0;
+          let stored: number;
+          if (netClosed < want) {
+            shiverW = want - netClosed;
+            const most = H.shiverMostBasal * basalW;
+            if (shiverW > most) shiverW = most;
+            stored = netClosed + shiverW;
+          } else {
+            let netLoose: number;
+            if (shell !== null) {
+              // Opening the skin's vessels helps only while it carries more heat to the shell than closed ones do.
+              const k = exposed / H.tissueOpen;
+              const closedAfter = shellAfter;
+              step(shellStart, t, operative, k, ko, shellCap);
+              const lossOpen = k * (t - shellMean);
+              if (lossOpen > lossClosed) {
+                netLoose = spare - lossOpen;
+                shellAfter = shellEnd;
+              } else {
+                netLoose = netClosed;
+                shellAfter = closedAfter;
+              }
+            } else {
+              // Opening the skin's vessels helps only while the surroundings are cooler than the body.
+              const loose = operative < t ? H.tissueOpen : closed;
+              netLoose = spare - (exposed * (t - operative)) / (loose + rHide + rAir);
+            }
+            if (netLoose > want) {
+              const needed = netLoose - want;
+              // Sweat that cannot evaporate drips (ISO 7933's efficiency of sweating).
+              const wetted = evapMost > 0 ? (needed + diffusion) / evapMost : Infinity;
+              let efficiency = wetted <= 1 ? 1 - (wetted * wetted) / 2 : wetted < 2 ? ((2 - wetted) * (2 - wetted)) / 2 : 0;
+              if (efficiency < 0.05) efficiency = 0.05;
+              const deficitShare = (fullWaterKg(leanKg) - water[slot]) / (H.fatalDeficitShare * mass);
+              const cut = deficitShare <= 0 ? 0 : deficitShare >= 1 ? H.dehydratedSweatLoss : H.dehydratedSweatLoss * deficitShare;
+              sweatKgS = needed / (H.latentJPerKg * efficiency);
+              const sweatMost = sweatMostPerM2 * area;
+              if (sweatKgS > sweatMost * (1 - cut)) sweatKgS = sweatMost * (1 - cut);
+              let evaporated = sweatKgS * H.latentJPerKg * efficiency;
+              const room = evapMost - diffusion;
+              if (evaporated > room) evaporated = room > 0 ? room : 0;
+              stored = netLoose - evaporated;
+            } else {
+              stored = want;
+              if (shell !== null) {
+                // Vessels set between open and closed: the shell takes whatever the core does not keep.
+                stepFixed(shellStart, operative, spare - want, ko, shellCap);
+                shellAfter = shellEnd;
+              }
+            }
+          }
+          const newCore = t + (stored * dt) / coreCap;
+          core[slot] = newCore;
+          if (shell !== null) shell[slot] = shellAfter;
+          shiver[slot] = shiverW;
+          shiverShare[slot] = shiverW > 0 ? shiverW / (H.shiverMostBasal * basalW) : 0;
+          sweatShare[slot] = sweatKgS > 0 ? sweatKgS / (sweatMostPerM2 * area) : 0;
+
+          // 4. Water.
+          const fuel = (((madeW + shiverW) * dt) / JOULES_PER_KCAL) * H.metabolicWaterKgPerKcal;
+          const full = fullWaterKg(leanKg);
+          const surplus = water[slot] - full;
+          let urine = urineLeastPerBasalW * basalW;
+          if (surplus > 0) {
+            const pass = (surplus * dt) / H.surplusSeconds;
+            urine += pass < urineMost ? pass : urineMost;
+          }
+          const lost = ((breathWet + diffusion) / H.latentJPerKg + sweatKgS) * dt + urine;
+          water[slot] += fuel - lost;
+          waterIn[slot] += fuel;
+          waterOut[slot] += lost;
+
+          // 5. Death.
+          let cause = 0;
+          if (full - water[slot] >= H.fatalDeficitShare * mass) cause = DeathCause.DEHYDRATION;
+          else if (newCore >= H.hyperthermiaC) cause = DeathCause.HYPERTHERMIA;
+          else if (newCore <= H.hypothermiaC) cause = DeathCause.HYPOTHERMIA;
+          if (cause !== 0) dies(slot, cause);
+        }
+      };
+    },
+  });
+}
+
+/** body.heat as the pipeline runs it: core and shell (DESIGN.md §3.9, §3.9.1). */
+export const heat: SystemDef = heatSystem();
