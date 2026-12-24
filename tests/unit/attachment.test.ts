@@ -366,6 +366,18 @@ test('founders in the real pipeline: bonds in range and only where attachment is
     const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem(createMemory, { separation }) : s));
     const sim = createSim(validateConfig(raw), pipeline);
     stepSim(sim, 2 * 144);
+    // Separation is felt at looks and comes and goes; after D-103 changed the run's path, no founder of this
+    // seed happened to feel it at the end of day 2 exactly. So, with the drive on, go on to the first tick at
+    // which someone does (at most two more days), and check everything there.
+    if (separation) {
+      for (let n = 0; n < 2 * 144; n++) {
+        const now = f32(sim, SEPARATION_COLUMN.name);
+        let any = false;
+        for (let s = 0; s < sim.state.agents.highWater; s++) if (sim.state.agents.alive.data[s] === 1 && now[s] > 0) any = true;
+        if (any) break;
+        stepSim(sim, 1);
+      }
+    }
     const agents = sim.state.agents;
     const att = f64(sim, GENETICS_COLUMNS.attachmentStrength.name);
     const sens = f64(sim, GENETICS_COLUMNS.separationSensitivity.name);
