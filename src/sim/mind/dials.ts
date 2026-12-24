@@ -130,6 +130,12 @@ export const SUCKLING_PULL: DialDef = defineDial({ name: 'sucklingPull', min: 0,
 // at 0 it adds nothing. It says nothing of whose young, nor of what to do.
 export const BIRTH_BOND_GAIN: DialDef = defineDial({ name: 'birthBondGain', min: 0, max: 24, neutral: 0 });
 
+// Need speeds up learning (§4.19, Q23 answered by D-106): floored at its neutral 0, like otherSexBias.
+// ALIBI: a lone animal in need gains more from getting right what eased the need than a sated one does, whether or
+// not any other animal exists: a wrong expectation about what feeds it costs a hungry body more than a fed one.
+// After an act, its outcome counts as 1 + the dial × the highest level among the drives it eased times as reliable
+// (the outcome noise R is divided by that, §4.19.1); every drive alike, and at 0 it changes nothing.
+export const NEED_GAIN: DialDef = defineDial({ name: 'needGain', min: 0, max: 16, neutral: 0 });
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -160,4 +166,6 @@ export const MIND_DIAL_DEFAULTS = {
   /** Neutral: a mind without a genome feels no pull toward suckling, and no window after a delivery (§5.17). */
   sucklingPull: 0,
   birthBondGain: 0,
+  /** Neutral: a mind without a genome learns from every act alike, whatever drive it eased (§4.19.5). */
+  needGain: 0,
 } as const;

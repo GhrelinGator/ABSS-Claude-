@@ -43,7 +43,7 @@ const close = (a: number, b: number, eps = 1e-5) => Math.abs(a - b) <= eps;
 test('both dials are on the genome after otherSexBias, floored at their neutral 0, drawn for founders from 0 up', () => {
   assert.equal(DialIndex.SUCKLING_PULL, DialIndex.OTHER_SEX_BIAS + 1);
   assert.equal(DialIndex.BIRTH_BOND_GAIN, DialIndex.OTHER_SEX_BIAS + 2);
-  assert.equal(GENE_DIALS.length, DialIndex.BIRTH_BOND_GAIN + 1, 'appended last');
+  assert.equal(DialIndex.NEED_GAIN, DialIndex.BIRTH_BOND_GAIN + 1, 'appended last in 4.4d; only 4.4f\'s needGain comes after them');
   assert.equal(GENE_DIALS[DialIndex.OTHER_SEX_BIAS].dial, OTHER_SEX_BIAS, 'the dials before them keep their places');
   const pull = GENE_DIALS[DialIndex.SUCKLING_PULL];
   assert.equal(pull.dial, SUCKLING_PULL);
