@@ -129,7 +129,8 @@ export class Candidates {
   /**
    * A term the body adds to a candidate's value whatever was learned: 0 but for mate on a person the chooser
    * was reared beside, which `coRearedMateAversion` lowers (§5.13.5), and mate on a person seen as the other
-   * sex, which `otherSexBias` raises (§5.16.2). Set after `gatherCandidates`.
+   * sex, which `otherSexBias` raises (§5.16.2), and, for a young chooser, consume on a person within 0.4 m, which
+   * `sucklingPull` raises (§5.17.1). Set after `gatherCandidates`.
    */
   readonly innate = new Float64Array(K.most);
 
@@ -321,7 +322,7 @@ export function choose(
   let best = -Infinity;
   for (let i = 0; i < n; i++) {
     // The innate term is 0 for every candidate but mate on a person reared beside (§5.13.5) or seen as the
-    // other sex (§5.16.2); x + 0 is x.
+    // other sex (§5.16.2), and a young body's consume on a person it lies against (§5.17.1); x + 0 is x.
     let v = cands.value[i] + weight * cands.spread[i] + cands.innate[i];
     if (cands.act[i] === Act.EXPLORE) v += restless;
     cands.value[i] = v;

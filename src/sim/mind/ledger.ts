@@ -4,12 +4,13 @@
 // received). Since side work 13 also how long others were seen watching each person (watcher-hours,
 // §5.11.3), which the copying weight reads with seen eating (§5.11.4). Since 4.2's rest also hours in contact,
 // hours in the younger one's early childhood (the co-reared mark, §5.12.2) and bond strength (§5.12.3), from
-// which each look works out the separation drive (§5.12.4). Signal reliability waits for Phase 5.
+// which each look works out the separation drive (§5.12.4). Since 4.4d bonds to persons seen as infants grow
+// faster for a window after the looker's own body delivers (§5.17.2). Signal reliability waits for Phase 5.
 //
 // Everything here is learned content in store columns of category `learned`, so a new agent knows no one
 // (T5) and the blank-slate guardrail covers it. It is written only from what the agent perceives: its own
 // looks (the persons a look names, §4.8, and what they were seen doing, §5.7) and what lands on its body or
-// leaves its hands within reach (a give, a blow, §5.8), and its own body's age. Copying reads seen eating and
+// leaves its hands within reach (a give, a blow, §5.8), and its own body's age and last delivery. Copying reads seen eating and
 // watcher-hours (§5.11); the separation drive reads bonds (§5.12.4); nothing else in the simulation reads it.
 
 import { ticksPerYear } from '../core/clock.ts';
@@ -20,6 +21,7 @@ import { GENETICS_COLUMNS } from '../body/genetics.ts';
 import { INJURY_COLUMNS } from '../body/injury.ts';
 import { bodyYears, clockFactorOf } from '../body/lifecourse.ts';
 import { BODY_COLUMNS } from '../body/metabolism.ts';
+import { REPRODUCTION_COLUMNS } from '../body/reproduction.ts';
 import { ACT_COLUMNS, Act } from './acts.ts';
 import { INTERRUPT } from './choice.ts';
 import { ClassKind, CueKind, classKind, cue } from './cues.ts';
@@ -54,6 +56,11 @@ export const LEDGER = {
   /** Distress seen: an open wound or burns, and a limp or an arm that hangs (§5.12.4). */
   distressWound: 1,
   distressLame: 0.5,
+  /**
+   * Hours after a delivery during which bonds to persons seen as infants grow at attachmentStrength +
+   * birthBondGain (§5.17.2) [source: ewes' sensitive period, the first 4 h after birth, Mora-Medina et al. 2016].
+   */
+  birthWindowHours: 4,
 } as const;
 const L = LEDGER.entries;
 const LN2 = 0.6931471805599453;
@@ -92,9 +99,13 @@ export function bondAfter(bond: number, absentTicks: number, ticksPerDay: number
   return bond * exp((-LN2 * absentTicks) / (LEDGER.bondHalfLifeDays * ticksPerDay));
 }
 
-/** How the ledger is built: `separation` false keeps every entry and feels nothing (§5.12.6). */
+/**
+ * How the ledger is built: `separation` false keeps every entry and feels nothing (§5.12.6); `birthBond` false
+ * leaves out the window after a delivery, so bonds to infants grow at attachmentStrength alone (§5.17.3).
+ */
 export interface LedgerOptions {
   readonly separation?: boolean;
+  readonly birthBond?: boolean;
 }
 
 /**
@@ -149,6 +160,8 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   const perYear = ticksPerYear(config);
   const infantClock = clockFactorOf(config);
   const feels = options.separation !== false;
+  const windowed = options.birthBond !== false;
+  const windowTicks = LEDGER.birthWindowHours * ticksPerHour;
   const genomes = agents.hasColumn(GENETICS_COLUMNS.genomeFormed.name);
   const bodies = agents.hasColumn(BODY_COLUMNS.born.name);
   const distress = new Float32Array(L);
@@ -178,6 +191,9 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   let formed: Uint8Array | null = null;
   let attachment: Float64Array | null = null;
   let sensitivity: Float64Array | null = null;
+  let windowGain: Float64Array | null = null;
+  // The tick of the body's last delivery at term (§5.17.2), when the pipeline keeps reproduction.
+  let deliveredAt: Float64Array | null = null;
 
   /** A dial of agent `slot` read as a liability: max(0, value), the neutral 0 without a genome (§5.12.5). */
   function liability(col: Float64Array | null, slot: number, neutral: number): number {
@@ -269,7 +285,9 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
         formed = agents.column<Uint8Array>(G.genomeFormed.name).data;
         attachment = agents.column<Float64Array>(G.attachmentStrength.name).data;
         sensitivity = agents.column<Float64Array>(G.separationSensitivity.name).data;
+        windowGain = agents.column<Float64Array>(G.birthBondGain.name).data;
       }
+      deliveredAt = agents.hasColumn(REPRODUCTION_COLUMNS.deliveredAt.name) ? agents.column<Float64Array>(REPRODUCTION_COLUMNS.deliveredAt.name).data : null;
     },
 
     look(slot, look) {
@@ -290,6 +308,9 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       const inArms = carrying !== null ? carrying[slot] : 0;
       const armsOf = carriedBy !== null ? carriedBy[slot] : 0;
       const a = liability(attachment, slot, MIND_DIAL_DEFAULTS.attachmentStrength);
+      // In the hours after its own body delivered, bonds to persons seen as infants grow at a + w (§5.17.2).
+      const delivered = deliveredAt !== null ? deliveredAt[slot] : 0;
+      const w = windowed && delivered > 0 && tick - delivered < windowTicks ? liability(windowGain, slot, MIND_DIAL_DEFAULTS.birthBondGain) : 0;
       for (let n = 0; n < look.n; n++) {
         if (look.source[n] !== PerceptSource.AGENT || look.cue[n] >>> 24 !== CueKind.INDIVIDUAL) continue;
         const id = look.ref[n] >>> 0;
@@ -300,10 +321,11 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
         // Contact, and the younger one's early childhood, as the looker can know them (§5.12.1).
         const other = look.doing[n];
         const contact = touching === id || inArms === id || armsOf === id || ((other === Act.TOUCH || other === Act.CONSUME) && look.doingOn[n] === meCue);
-        const rearing = young || (look.looks[n] & Looks.SIZE_SMALL) !== 0;
+        const infant = (look.looks[n] & Looks.SIZE_SMALL) !== 0;
+        const rearing = young || infant;
         if (contact) touchH[e] += hours;
         if (rearing) rearH[e] += hours;
-        grow(e, a, hours * (contact ? LEDGER.contactBondHours : 1) * (rearing ? LEDGER.rearingBondFactor : 1));
+        grow(e, infant ? a + w : a, hours * (contact ? LEDGER.contactBondHours : 1) * (rearing ? LEDGER.rearingBondFactor : 1));
         if (look.doing[n] === Act.CONSUME) {
           // Hands at consume on anything but water (§5.10.4): water is seen wherever a person is named.
           const on = look.doingOn[n];

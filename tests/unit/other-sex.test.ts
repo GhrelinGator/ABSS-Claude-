@@ -47,7 +47,7 @@ function fill(cands: Candidates): void {
   cands.add(Act.TOUCH, cue(CueKind.INDIVIDUAL, WOMAN), PerceptSource.AGENT, WOMAN, 0, 0, 3);
 }
 
-test('otherSexBias is on the genome, floored at its neutral 0, drawn for founders from 0 up, and appended last', () => {
+test('otherSexBias is on the genome, floored at its neutral 0, drawn for founders from 0 up, appended after imitationPull', () => {
   const gd = GENE_DIALS[DialIndex.OTHER_SEX_BIAS];
   assert.equal(gd.dial, OTHER_SEX_BIAS);
   assert.equal(gd.dial.name, 'otherSexBias');
@@ -56,7 +56,7 @@ test('otherSexBias is on the genome, floored at its neutral 0, drawn for founder
   assert.equal(gd.dial.neutral, 0);
   assert.equal(gd.foundersFrom, 0);
   assert.equal(gd.foundersTo, 2);
-  assert.equal(GENE_DIALS[GENE_DIALS.length - 1].dial, OTHER_SEX_BIAS, 'appended last');
+  assert.equal(DialIndex.OTHER_SEX_BIAS, DialIndex.IMITATION_PULL + 1, 'appended after the 18th (4.4d appends two after it)');
   assert.equal(GENETICS_COLUMNS.otherSexBias.name, 'otherSexBias');
   assert.equal(MIND_DIAL_DEFAULTS.otherSexBias, 0);
 });
