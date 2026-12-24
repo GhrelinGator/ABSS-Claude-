@@ -265,16 +265,34 @@ test('refeeding after a famine restores the lean mass it took', () => {
   assert.deepEqual(auditConserved(sim.state.agents), []);
 });
 
-test('food is absorbed over hours, and absorbing it costs nothing beyond the activity ratios (T-014)', () => {
+test('food is absorbed over hours in two stages, and absorbing it costs nothing beyond the activity ratios (T-014, T-042)', () => {
   const sim = createSim(defaultConfig(3), [metabolism]);
   const fed = spawnWithBody(sim, 100, 100);
   const unfed = spawnWithBody(sim, 200, 100);
   ingest(sim, fed, 1500);
   const gut = col(sim, BODY_COLUMNS.gut.name);
+  // §3.8 (T-042): food is ground, then chyme passes on, each stage first-order with 40 minutes, at most 3 kcal a
+  // minute (30 a tick). The same arithmetic written out here, tick by tick, for the stages solved exactly.
+  const x = 600 / (METABOLISM.emptyingMinutes * 60);
+  let unground = 1500;
+  let ground = 0;
+  const expected: number[] = [];
+  for (let t = 0; t < 144; t++) {
+    const u = unground * Math.exp(-x);
+    let passed = unground + ground - u - (ground * Math.exp(-x) + unground * x * Math.exp(-x));
+    if (passed > 30) passed = 30;
+    ground = unground + ground - passed - u;
+    unground = u;
+    expected.push(unground + ground);
+  }
   stepSim(sim, 10);
-  assert.ok(Math.abs(gut[fed] - (1500 - 10 * 30)) < 1e-9, `gut ${gut[fed]} after 100 minutes`);
+  assert.ok(Math.abs(gut[fed] - expected[9]) < 1e-6, `gut ${gut[fed]} after 100 minutes, against ${expected[9]}`);
+  assert.ok(Math.abs(gut[fed] - (1500 - 10 * 30)) < 1e-6, 'a large meal passes at the most from the first tick');
   stepSim(sim, 50);
-  assert.equal(gut[fed], 0);
+  assert.ok(Math.abs(gut[fed] - expected[59]) < 1e-6, `gut ${gut[fed]} after 10 hours, against ${expected[59]}`);
+  assert.ok(gut[fed] > 1, 'and more slowly once little is left to grind: a tail where a gut at its most would be empty');
+  stepSim(sim, 84);
+  assert.ok(gut[fed] < 0.001, `all but a trace absorbed in a day (${gut[fed]} kcal left)`);
   const out = col(sim, BODY_COLUMNS.energyOut.name);
   // Same body, same day: FAO's activity ratios carry the response to food, so the only difference is
   // the slightly heavier body's basal share (a few kcal).

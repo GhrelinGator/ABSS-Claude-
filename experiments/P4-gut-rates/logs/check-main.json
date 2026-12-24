@@ -1,0 +1,164 @@
+{
+ "vasavid": {
+  "rmsEnergy": 0.21923066347287828,
+  "rmsBulk": 0.34852952416991445,
+  "halfEnergy": 44.5,
+  "halfBulk": 27.000000000000007
+ },
+ "halves": {
+  "150 kcal": [
+   25,
+   14.999999999999998
+  ],
+  "238 kcal": [
+   39.66666666666667,
+   23.800000000000004
+  ],
+  "300 kcal": [
+   50,
+   30.000000000000007
+  ],
+  "320 kcal": [
+   53.333333333333336,
+   32.00000000000001
+  ],
+  "350 kcal, 0.30 kg": [
+   58.33333333333333,
+   30.000000000000007
+  ],
+  "378 kcal": [
+   63,
+   37.80000000000001
+  ],
+  "600 kcal": [
+   100,
+   60
+  ],
+  "1,000 kcal, 1 kg": [
+   166.66666666666666,
+   99.99999999999991
+  ]
+ },
+ "grazing": [
+  {
+   "rate": 60,
+   "density": 1000,
+   "end": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   },
+   "later": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   }
+  },
+  {
+   "rate": 120,
+   "density": 1000,
+   "end": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   },
+   "later": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   }
+  },
+  {
+   "rate": 180,
+   "density": 1000,
+   "end": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   },
+   "later": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   }
+  },
+  {
+   "rate": 300,
+   "density": 1000,
+   "end": {
+    "gut": 240,
+    "stomach": 0,
+    "dHunger": -0.1111111111111111
+   },
+   "later": {
+    "gut": 60,
+    "stomach": 0,
+    "dHunger": -0.02777777777777779
+   }
+  },
+  {
+   "rate": 600,
+   "density": 1000,
+   "end": {
+    "gut": 840,
+    "stomach": 0.6000000000000001,
+    "dHunger": -0.3888888888888889
+   },
+   "later": {
+    "gut": 660,
+    "stomach": 0.30000000000000004,
+    "dHunger": -0.3055555555555556
+   }
+  },
+  {
+   "rate": 120,
+   "density": 300,
+   "end": {
+    "gut": 0,
+    "stomach": 0.19999999999999996,
+    "dHunger": -0.04999999999999999
+   },
+   "later": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   }
+  },
+  {
+   "rate": 300,
+   "density": 300,
+   "end": {
+    "gut": 240,
+    "stomach": 1.4,
+    "dHunger": -0.35
+   },
+   "later": {
+    "gut": 60,
+    "stomach": 1.0999999999999996,
+    "dHunger": -0.2749999999999999
+   }
+  },
+  {
+   "rate": 120,
+   "density": 3000,
+   "end": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   },
+   "later": {
+    "gut": 0,
+    "stomach": 0,
+    "dHunger": 0
+   }
+  }
+ ],
+ "woman": {
+  "halfEnergy": 44.5,
+  "halfBulk": 27.000000000000007
+ },
+ "newborn": {
+  "halfEnergy": 5.583333333333334,
+  "halfBulk": 47.12642940768379
+ }
+}

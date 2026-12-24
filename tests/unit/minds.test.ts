@@ -129,10 +129,10 @@ test('the stomach passes its bulk on; a poison is felt after its delay, makes th
   const b = spawnWithBody(sim, 300, 300);
   const c = spawnWithBody(sim, 500, 500);
   const perHour = sim.config.time.ticksPerDay / 24;
-  // Bulk: 1.5 kg passes on at 0.3 kg an hour.
+  // Bulk with no energy waiting passes on at the gut's second stage's share: 40 minutes (§3.8, §4.9.2, T-042).
   f64(sim, GUT_COLUMNS.stomachKg.name)[a] = 1.5;
   stepSim(sim, 2 * perHour);
-  assert.ok(Math.abs(f64(sim, GUT_COLUMNS.stomachKg.name)[a] - 0.9) < 1e-9);
+  assert.ok(Math.abs(f64(sim, GUT_COLUMNS.stomachKg.name)[a] - 1.5 * Math.exp(-3)) < 1e-9);
 
   // A poison of strength 1 in a's body, felt 3 hours on.
   const lean = f64(sim, BODY_COLUMNS.leanKg.name)[a];

@@ -1,0 +1,9 @@
+
+Part 2: suckling from a breast that never runs dry, 3 days, seed 11
+body month | mass kg | rule | milk kg a day | feeds a day | mean feed g | the young body
+ 0 | 3.11 | to full when empty | 0.77 | 5.7 | 137 | alive
+ 0 | 3.11 | whenever there is room | 2.36 | – | – | alive
+ 6 | 5.57 | to full when empty | 1.51 | 5.3 | 284 | alive
+ 6 | 5.57 | whenever there is room | 4.24 | – | – | alive
+12 | 8.01 | to full when empty | 2.24 | 4.7 | 480 | alive
+12 | 8.01 | whenever there is room | 5.73 | – | – | alive
