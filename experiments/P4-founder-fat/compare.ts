@@ -29,11 +29,13 @@ if (on.length !== off.length || on.some((r, i) => r.seed !== off[i].seed)) throw
 if (on.some((r) => r.fatSpread !== 'on' || r.needGain !== 'on') || off.some((r) => r.fatSpread !== 'off' || r.needGain !== 'on')) {
   throw new Error('an arm was run with the wrong setting');
 }
-// The same founders: sexes, ages, places and dials alike at founding; only fat differs.
+// The same founders: sexes, ages and dials alike at founding; only fat differs. (Places are recorded after the first
+// tick, when the first acts have moved some founders, so they are not compared here; tests/unit/founder-fat.test.ts
+// shows the places drawn are the same.)
 for (let i = 0; i < on.length; i++) {
   const a = on[i].founders;
   const b = off[i].founders;
-  if (a.length !== b.length || a.some((F, k) => F.sex !== b[k].sex || F.age !== b[k].age || F.x !== b[k].x || F.y !== b[k].y || F.dials.some((v, d) => v !== b[k].dials[d]))) {
+  if (a.length !== b.length || a.some((F, k) => F.sex !== b[k].sex || F.age !== b[k].age || F.dials.some((v, d) => v !== b[k].dials[d]))) {
     throw new Error(`seed ${on[i].seed}: the arms' founders differ`);
   }
 }
