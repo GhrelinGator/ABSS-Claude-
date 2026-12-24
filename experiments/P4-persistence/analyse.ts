@@ -42,7 +42,8 @@ type Run = {
   founders: Founder[];
 };
 
-const dir = new URL('./out/', import.meta.url);
+// ABSS_OUT=<directory> reads persist.ts's JSON from there (4.4f); unset, ./out/ as before.
+const dir = process.env.ABSS_OUT ? new URL(`file://${process.env.ABSS_OUT.replace(/\/?$/, '/')}`) : new URL('./out/', import.meta.url);
 const runs: Run[] = readdirSync(dir)
   .filter((f) => /^(A|B|C|C0)-\d+\.json$/.test(f))
   .map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Run)

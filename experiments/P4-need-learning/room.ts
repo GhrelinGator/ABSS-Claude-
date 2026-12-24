@@ -10,7 +10,12 @@
 // certain (v × m) can at most absorb that left share: on the act's own key the gain rises by the factor
 // 1 ÷ (1 − ℓ(1 − 1/m)), never past 1 ÷ (1 − ℓ). The script prints that factor at m = 2 and 3.
 //
-//   node experiments/P4-need-learning/room.ts <seed> [days=14]
+//   node experiments/P4-need-learning/room.ts <seed> [days=14] [on|off]
+//
+// The third argument (added once the dial was built, §4.19): `off` builds the memory with need-weighted learning
+// left out (`createMemory(sim, { needGain: false })`), `on` (the default) with it. Before the dial existed the
+// script ran on `main` as it was (logs/room.jsonl). `signedError` is (outcome − held prediction) ÷ |outcome|:
+// positive when the prediction promised more relief than came (preregistration.md, measure 5).
 //
 // Prints one JSON line of summaries (by trial on the key, and by days since founding).
 
@@ -27,6 +32,8 @@ import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
 
 const seed = Number(process.argv[2] ?? 11);
 const DAYS = Number(process.argv[3] ?? 14);
+const ARM = process.argv[4] ?? 'on';
+if (ARM !== 'on' && ARM !== 'off') throw new Error(`no arm ${ARM}`);
 
 const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
 raw.founders = { count: 100, radiusM: 3000 };
@@ -43,7 +50,7 @@ const after = new Float64Array(ENTRY_LENGTH);
 let agentsRef: { column<T>(name: string): { data: T }; id: { data: Uint32Array } } | null = null;
 
 const watched = mindSystem((sim) => {
-  const m: Memory = createMemory(sim);
+  const m: Memory = createMemory(sim, { needGain: ARM === 'on' });
   agentsRef = sim.state.agents as never;
   return new Proxy(m, {
     get(target, prop, recv) {
@@ -114,9 +121,11 @@ function summary(sel: Row[]) {
     leftP90: r3(quantile(sel.map((r) => r.left), 0.9)),
     liftAt2: r3(median(lift(2))),
     liftAt3: r3(median(lift(3))),
+    signedError: r3(median(sel.map((r) => (r.o - r.p) / Math.abs(r.o)))),
+    signedErrorMean: r3(sel.reduce((a, r) => a + (r.o - r.p) / Math.abs(r.o), 0) / Math.max(1, sel.length)),
   };
 }
-const out: Record<string, unknown> = { seed, days: DAYS };
+const out: Record<string, unknown> = { seed, days: DAYS, arm: ARM };
 for (const [name, ch] of [['hunger', Channel.HUNGER], ['thirst', Channel.THIRST]] as const) {
   const mine = rows.filter((r) => r.ch === ch);
   out[name] = {

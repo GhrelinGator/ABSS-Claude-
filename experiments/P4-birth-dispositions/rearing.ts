@@ -6,7 +6,10 @@
 // threshold was preregistered and nothing social is claimed (a mother's care for her own newborn is built in
 // by these two dials, D-098, and Phase 4's checks count it as given).
 //
-//   node experiments/P4-birth-dispositions/rearing.ts [founders=100] [days=26] [seed=11] [--no-pull] [--no-window]
+//   node experiments/P4-birth-dispositions/rearing.ts [founders=100] [days=26] [seed=11] [--no-pull] [--no-window] [--no-need-gain]
+//
+// `--no-need-gain` (added in 4.4f, 2026-12-24, experiments/P4-need-learning/) builds the memory with need-weighted
+// learning left out (`createMemory(sim, { needGain: false })`, DESIGN.md §4.19); without it, as before.
 //
 // The real pipeline in the Hadza's temperatures (as founders' runs are, D-068). **A scripted start, not a
 // real run:** founders conceive nothing in 48 days (D-088), so after tick 0 every founder woman of 19–35 is
@@ -36,7 +39,8 @@ const DAYS = Number(args[1] ?? 26);
 const seed = Number(args[2] ?? 11);
 const noPull = flags.includes('--no-pull');
 const noWindow = flags.includes('--no-window');
-const arm = noPull && noWindow ? 'both off' : noPull ? 'pull off' : noWindow ? 'window off' : 'both on';
+const noNeedGain = flags.includes('--no-need-gain');
+const arm = (noPull && noWindow ? 'both off' : noPull ? 'pull off' : noWindow ? 'window off' : 'both on') + (noNeedGain ? ', need gain off' : '');
 
 const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
 raw.founders = { count: N, radiusM: 3000 };
@@ -48,7 +52,9 @@ const perYear = ticksPerYear(config);
 const gestationTicks = REPRODUCTION.gestationYears * perYear;
 const WINDOW_DAYS = 24;
 
-const pipeline = SIM_PIPELINE.map((d) => (d.name === 'mind' ? mindSystem(createMemory, { sucklingPull: !noPull, birthBond: !noWindow }) : d));
+const pipeline = SIM_PIPELINE.map((d) =>
+  d.name === 'mind' ? mindSystem((sm) => createMemory(sm, { needGain: !noNeedGain }), { sucklingPull: !noPull, birthBond: !noWindow }) : d,
+);
 const sim = createSim(config, pipeline);
 const agents = sim.state.agents;
 const tally = sim.state.parts.find((p) => p.name === MIND_PARTS.acts)!.readings!() as Float64Array;

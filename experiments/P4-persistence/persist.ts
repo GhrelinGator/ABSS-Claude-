@@ -20,6 +20,10 @@
 // stick, kcal by what was eaten, the best rate in reach). Per year since founding: woman-hours alive, fertile
 // (matingReadiness > 0), and fertile with a fertile man within 150 m and 600 m (no lines of sight). Where food
 // went down within a 600 s tick is not resolved, so food is put to the act the body is at after the tick.
+//
+// Added in 4.4f (2026-12-24, experiments/P4-need-learning/), changing nothing when unset: ABSS_NEED_GAIN=off builds
+// the mind with need-weighted learning left out (`createMemory(sim, { needGain: false })`, DESIGN.md §4.19), and
+// ABSS_OUT=<directory> writes the JSON there instead of ./out/.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
@@ -29,7 +33,8 @@ import { createSim, stepSim } from '../../src/sim/sim.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
 import { founders as foundersSystem } from '../../src/sim/mind/founders.ts';
 import { ACT_COLUMNS, ACTS, Act } from '../../src/sim/mind/acts.ts';
-import { blankMind } from '../../src/sim/mind/mind.ts';
+import { blankMind, mindSystem } from '../../src/sim/mind/mind.ts';
+import { createMemory } from '../../src/sim/mind/memory.ts';
 import { CHANNELS, Channel, createInteroception } from '../../src/sim/mind/interoception.ts';
 import { ClassKind, CueKind, classKind, classWhat, cueKind, cuePayload } from '../../src/sim/mind/cues.ts';
 import { GENE_DIALS, GENETICS_COLUMNS } from '../../src/sim/body/genetics.ts';
@@ -107,6 +112,9 @@ const wrappedFounders = defineSystem({
 
 let pipeline = SIM_PIPELINE.map((s) => (s === foundersSystem ? wrappedFounders : s));
 if (cond === 'B') pipeline = pipeline.map((s) => (s.name === 'mind' ? blankMind : s));
+const needOff = process.env.ABSS_NEED_GAIN === 'off';
+if (needOff && cond !== 'B') pipeline = pipeline.map((s) => (s.name === 'mind' ? mindSystem((sm) => createMemory(sm, { needGain: false })) : s));
+const outDir = process.env.ABSS_OUT ? new URL(`file://${process.env.ABSS_OUT.replace(/\/?$/, '/')}`) : new URL('./out/', import.meta.url);
 const sim = createSim(config, pipeline);
 const agents = sim.state.agents;
 const deathTally = sim.state.parts.find((p) => p.name === BODY_PARTS.deaths)!.readings!() as Float64Array;
@@ -462,7 +470,7 @@ const founderIds = new Set(founders.map((F) => F.id));
 const newbornDeaths: { tick: number; cause: string }[] = [];
 for (const [id, d] of died) if (!founderIds.has(id)) newbornDeaths.push(d);
 
-mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
+mkdirSync(outDir, { recursive: true });
 const out = {
   seed,
   cond,
@@ -473,6 +481,7 @@ const out = {
   dialNames,
   draws,
   seconds: sec,
+  needGain: needOff ? 'off' : 'on',
   aliveByDay,
   birthsByDay,
   woman: Object.fromEntries(Object.entries(woman).map(([k, v]) => [k, Array.from(v)])),
@@ -481,7 +490,7 @@ const out = {
   newbornDeaths,
   founders: founders.map(({ slot, ...F }) => F),
 };
-writeFileSync(new URL(`./out/${cond}-${seed}.json`, import.meta.url), JSON.stringify(out));
+writeFileSync(new URL(`${cond}-${seed}.json`, outDir), JSON.stringify(out));
 const causes = new Map<string, number>();
 for (const F of founders) if (F.deathTick >= 0) causes.set(F.cause, (causes.get(F.cause) ?? 0) + 1);
 console.log(
