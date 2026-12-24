@@ -1822,6 +1822,62 @@ All living founders, days 1–4 and 5–8 (each cell "1–4 / 5–8"):
 
 **Nothing changed** (T-026). Under D-062's rule, what remains is reported as a true result. Thirst in the warmth joins Phase 3's known limits until the owner answers Q18; Phase 4's persistence check will feel it.
 
+### 4.19 Need speeds up learning (Phase 4.4f) [provisional]
+
+Written 2026-12-24 (4.4f, an [F] milestone run on Opus, unattended) before the code, and logged in `TUNING_LOG.md` T-039 first. It builds the owner's answer to Q23 (D-106, (a)): **the stronger the drive an act eased, the more a mind learns from that act**, for every drive alike, nothing about food, water or persons, by one heritable dial that is neutral at 0, can evolve to 0, and has its own ablation. It is *not* Q18's (b), which would make a drive's level part of what an act is learned with: the keys of §4.10.2 are unchanged and that stays unapproved. Code: `src/sim/mind/memory.ts` (`needWeight` and the update's outcome noise), `src/sim/mind/dials.ts` (`needGain`), the genome's list in `body/genetics.ts`.
+
+#### 4.19.1 What the dial scales
+At the update after an act (§4.10.2), with *d*₀ the drives at the act's start and *o* the outcome:
+- **The drives the act eased** are the channels whose relief, by the value rule (*d*₀² − clamp(*d*₀ + *o*, 0, 1)²), is worth more than the least worth remembered (0.01, `rememberAbove`, §4.10.4): a relief worth remembering. *s* is the highest start level *d*₀ among them, and 0 if there are none. All eight channels are read alike.
+- **The outcome counts as *m* = 1 + `needGain` × *s* times as reliable:** the outcome noise *R* becomes *R* ÷ *m*, so every key of the update moves by *g* δ with *g* = *v* ÷ (Σ*v* + *R* ÷ *m*). Nothing else in §4.10.2 changes: the same keys, the same prediction held within what the body could show, the same error.
+- **No gain passes 1,** and the keys together never move past the outcome: Σ*g* = Σ*v* ÷ (Σ*v* + *R* ÷ *m*) < 1 at any *m*. It is the Kalman filter's own bound, so nothing is clamped.
+- **The variance** becomes *v*(1 − *g*) with the gain taken, the Kalman posterior under the smaller *R*: an act that eased a strong drive leaves its keys a little more settled as well as nearer its outcome (at the gains of §4.19.2, about 1–3% less variance than at *m* = 1). σ²_pain moves by the same *g*.
+- **What no key absorbed** (§4.11.4) is δ (*R* ÷ *m*) ÷ (Σ*v* + *R* ÷ *m*), so it shrinks with *m*: after an act that eased a strong drive, fewer residuals are salient and fewer hidden causes are posited from relief. A harm that eased nothing has *m* = 1 and is learned as before.
+- At `needGain` 0, after an act that eased nothing, and with the ablation (`createMemory(sim, { needGain: false })`), *m* = 1 and the update is bit for bit 4.4d's (*R* ÷ 1 = *R*).
+
+#### 4.19.2 How much room there is (measured before the code)
+`experiments/P4-need-learning/room.ts` (read-only: the real mind with its memory wrapped, 4.4e's condition A, seeds 11–18, the first 14 days, 4.4d's `main`; `logs/room.jsonl`). For every act of eating or drinking that lowered hunger or thirst: the act's own (target, consume) key's gain (its change ÷ the error), the share of the error no key absorbed (ℓ = *R* ÷ (Σ*v* + *R*)), and how much of the outcome the held prediction already showed. Ranges over the eight seeds' medians:
+
+| Eating acts (hunger fell) | acts | outcome predicted | of it on the act's own key | own key's gain | left unabsorbed ℓ | own gain × at *m* = 2 / 3 |
+|---|---|---|---|---|---|---|
+| first on that key | 2,502 | 0–2% | 0 | 0.24–0.30 | 0.06–0.07 | 1.03 / 1.05 |
+| 2nd–5th | 2,881 | 54–72% | 22–31% | 0.20–0.23 | 0.08–0.09 | 1.04 / 1.06 |
+| 6th–20th | 3,185 | 87–103% | 32–53% | 0.11–0.17 | 0.10–0.15 | 1.05–1.08 / 1.07–1.11 |
+| over 20th | 1,614 | 66–116% | 27–80% | 0.07–0.13 | 0.13–0.19 | 1.07–1.11 / 1.10–1.15 |
+
+Drinking (6,266 acts) is the same within a point or two. **There is little room.** Each act's error is shared among its own key, the context's and the salient percepts' (§4.10.2), many at or near their priors, so Σ*v* is far above *R* and together they absorb 81–94% of it already; on the act's own key, *R* ÷ *m* can raise the gain only by 1 ÷ (1 − ℓ(1 − 1/*m*)), never past 1 ÷ (1 − ℓ). What slows the own key is that split among keys, which this rule leaves alone by design: the owner agreed to how much an act teaches, not to which key it is credited. And the chain does not lack learning so much as eating: founders eat 0.9 times a day in these two weeks (10,182 acts by 800 founders), at a hunger of 0.5 (an empty stomach), each act lowering hunger by about 0.075, and by the sixth act on a key the mind predicts all of that. Built anyway, as agreed (ROADMAP 4.4f).
+
+#### 4.19.3 Delayed credit, the second kernel, and watching
+- **Delayed credit (§4.10.3) is not weighed.** A record's credit is the sum of the errors of the acts that followed it over about a day, and the drives at its own act's start are not kept (§4.10.1); which drive the credit eased, and when, is not known when the record closes. The later acts' own errors are learned at their own weight when they end.
+- **The second kernel (§4.13)** carries only the gut's part of pain, a harm, and is not weighed.
+- **Learning by watching (§5.14)** moves the pain a watcher predicts up, toward an injury it saw; no drive of the watcher was eased by the act it watched, so it is not weighed. The imitation pull predicts nothing.
+
+#### 4.19.4 Does learning more from relief leave predictions too hopeful?
+A little, where a key's outcome varies. An act that eased a strong drive weighs more than an act on the same key that eased nothing (a stand dug that sometimes yields, sometimes fails), so the estimate leans toward the outcomes that relieved: for relief *r* that comes with chance *p*, it settles near *p w r* ÷ (*p w* + 1 − *p*) for weight *w* on the relieving acts, where *w* is the gain's lift (at most 1 ÷ (1 − ℓ)); at *w* = 1.06 and *p* = 0.5 that is 0.515 *r* against 0.5 *r*, about 3% too hopeful. The harm in the same outcome (pain from what also eased hunger) is weighed with the relief, so immediate harm does not fall behind; delayed harm (credit and the second kernel, §4.19.3) does, so a food that feeds now and poisons later has its relief learned a few percent faster than its poison. Measured in §4.19.6 as the signed error on eating keys, on against off.
+
+#### 4.19.5 The dial: `needGain`
+The 22nd dial on the genome, after `birthBondGain` (D-047's machinery). Range 0–16, neutral 0; founders' alleles uniform 0–4 (expressed about 0–4, centred near 2), noise sd 0.1, mutation sd 0.2. A pipeline without genetics, and the blank predictor, use 0.
+
+**Read at the source before setting founders' range:**
+- Friedrich, Thomas & Müller 2004, *J Neurosci* 24: 4460 (honeybees, odour paired with sucrose): bees fed to satiation 18 h before conditioning learned and kept the memory; 15 µl of 1 M sucrose 4 h before conditioning "leads to a loss of all of these memory phases", and "acquisition as well as memory formation differ significantly" (three trials: F = 42.3, p < 0.0001); the effect on learning is "dissectible from" the effect on sucrose responsiveness (91% → 80% responding to 0.1 M). Two states, a near all-or-none difference.
+- Finan & Taylor 1940, *J Comp Psychol* 29: 119 (rats bar-pressing for food after 1, 12, 24 or 48 h without food, strength read by extinction under a common 24 h; abstract only): strength "rose from a low point 1 hour to a high point 12 hours after feeding", fell "fairly rapidly" to 24 h and less to 48 h; "drive in excess of the optimal (12-hour privation interval) may impair acquisition". Graded, with an optimum.
+- Hull's reading, that drive multiplies performance and leaves habit as it is, is the other end of that literature (remembered, not read here).
+
+So what is measured runs from no effect of need on what one trial teaches to a several-fold one. Founders' alleles span 0 (none) to 4: at a full drive the outcome counts as up to five times as reliable, at the hunger of 0.5 founders eat at up to three times. Values far above that change little more, because Σ*g* is bounded (at ℓ = 0.1, *m* = 3 lifts the own key's gain 1.07 times, *m* = 17 1.10 times); the range runs to 16 so evolution is not walled in. **Judgment calls for a Fable look:** *s* as the highest eased level (not its square, nor the relief's worth); the fall past an optimum that Finan & Taylor report is not modelled, so *s* only grows with the drive; founders' range wide from 0 up, as D-056 and D-061's (this feeds §7.1's learned foraging, not a social outcome).
+
+ALIBI (on the dial): a lone animal in need gains more from getting right what eased the need than a sated one does, whether or not any other animal exists: a wrong expectation about what feeds it costs a hungry body more than a fed one.
+
+#### 4.19.6 Measured
+`experiments/P4-need-learning/results.md` (D-107), on against off with the same founders, seeds 11–18, as preregistered:
+- **Alive at day 48: 116 against 97** (1.20 times, ahead in 5 of 8 seeds): "need helps founders through the first year" (≥ 1.2 and ≥ 6 of 8) **not met.** Not through eating: eaten ÷ spent is the same in every ten-day window (0.180 against 0.185 in days 1–10, 0.859 against 0.899 in days 41–48), and starvation killed 360 in each arm; fewer died of animals and blows.
+- **Daughters a woman leaves: 0 in both** (1 birth on, 3 off; no newborn lived), so 4.4g follows (D-106). Newborns of scripted births alive at 24 days: 1 of 394 on, 0 of 394 off.
+- **Learning itself** (days 0–13): the eating act's own key's gain 1.06 times off's (drinking 1.02), the share left unabsorbed halved (0.097 → 0.053), the signed error unchanged (−0.450 against −0.447: the prediction promises less relief than comes, alike in both). As §4.19.2 expected, the rule had only that share to work with.
+
+#### 4.19.7 Not in this version
+- Q18's (b), a drive's level as part of what an act is learned with: not approved (D-106).
+- An optimum past which more need teaches less (Finan & Taylor 1940): not modelled.
+- Delayed credit weighed by the drive its relief eased: the drives at an act's start would have to be kept in the buffer (§4.10.1); not done.
+
 ## 5. Interaction primitives
 
 ### 5.1 Perceiving others

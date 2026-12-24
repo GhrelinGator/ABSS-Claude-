@@ -28,6 +28,7 @@ import {
   OTHER_SEX_BIAS,
   SUCKLING_PULL,
   BIRTH_BOND_GAIN,
+  NEED_GAIN,
   CURIOSITY,
   EXPLORATION_TEMPERATURE,
   GUT_TRACE_HALF_LIFE,
@@ -73,14 +74,15 @@ export interface GeneDial {
  * `coRearedMateAversion` (4.3's last act, §5.13.5, in §3.7's list since Phase 0), then `imitationPull`
  * (4.4's rest, §5.14.8: the gain of the pull Q19 (b) asks for, answered by D-083), then `otherSexBias`
  * (4.4c, §5.16.1, Q20 answered by D-092), then `sucklingPull` and `birthBondGain` (4.4d, §5.17, Q22 answered by
- * D-098); each
+ * D-098), then `needGain` (4.4f, §4.19, Q23 answered by D-106); each
  * joins with the mechanism that reads it. A drive, or a bias the design does not already list, still waits for approval
  * (CLAUDE.md). Founders' ranges for the mind's survival-critical dials are viability choices (§0.2),
  * logged; `hiddenCauseBias` starts centred on its neutral value instead (D-005); `gutTraceHalfLife` is
  * drawn wide from its neutral 0 up, as D-056 asks (§4.13.3), and so are 3.7c's two (D-061); the copying
  * biases start centred on their neutral 0, like `hiddenCauseBias` (§0.2, D-005), and so do attachment's
  * two, the aversion and the pull, as liabilities like it (§5.12.5, §5.13.5, §5.14.8); `otherSexBias` is drawn
- * from its neutral 0 up, as D-092 asks (§5.16.1), and so are 4.4d's two, as D-098 asks (§5.17.1, §5.17.2).
+ * from its neutral 0 up, as D-092 asks (§5.16.1), and so are 4.4d's two, as D-098 asks (§5.17.1, §5.17.2), and
+ * `needGain` (§4.19.5).
  */
 export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   { dial: FRAME_SCALE, foundersFrom: 0.75, foundersTo: 1.25, noiseSd: 0.04, mutationSd: 0.05 },
@@ -113,6 +115,8 @@ export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   // 4.4d (§5.17): a newborn's pull toward suckling (as otherSexBias) and the bonding window's gain (as gutTraceHalfLife).
   { dial: SUCKLING_PULL, foundersFrom: 0, foundersTo: 2, noiseSd: 0.05, mutationSd: 0.1 },
   { dial: BIRTH_BOND_GAIN, foundersFrom: 0, foundersTo: 12, noiseSd: 0.25, mutationSd: 0.5 },
+  // 4.4f (§4.19.5): need speeds up learning, drawn from the neutral 0 up (none to a several-fold weight, as read).
+  { dial: NEED_GAIN, foundersFrom: 0, foundersTo: 4, noiseSd: 0.1, mutationSd: 0.2 },
 ]);
 const DIALS = GENE_DIALS.length;
 /** Index of each dial in GENE_DIALS (and in the `alleles` and `fetusDials` columns). */
@@ -138,6 +142,7 @@ export const DialIndex = {
   OTHER_SEX_BIAS: 18,
   SUCKLING_PULL: 19,
   BIRTH_BOND_GAIN: 20,
+  NEED_GAIN: 21,
 } as const;
 
 /** Every number of genetics, in one place. Estimates unless a source is named (docs/RESEARCH.md, *Genetics*). */
@@ -196,6 +201,7 @@ export const GENETICS_COLUMNS = {
   otherSexBias: { name: 'otherSexBias', dtype: 'f64', category: 'body' },
   sucklingPull: { name: 'sucklingPull', dtype: 'f64', category: 'body' },
   birthBondGain: { name: 'birthBondGain', dtype: 'f64', category: 'body' },
+  needGain: { name: 'needGain', dtype: 'f64', category: 'body' },
   /** Age, years, at which a recessive disorder kills the body; 0 if none will. */
   disorderAtYears: { name: 'disorderAtYears', dtype: 'f64', category: 'body' },
   /** The fetus's genome, on its mother's row while she is pregnant: alleles, broken loci, expressed values. */
@@ -227,6 +233,7 @@ const EXPRESSED: readonly string[] = [
   C.otherSexBias.name,
   C.sucklingPull.name,
   C.birthBondGain.name,
+  C.needGain.name,
 ];
 if (EXPRESSED.length !== GENE_DIALS.length || GENE_DIALS.some((g, d) => g.dial.name !== EXPRESSED[d])) {
   throw new Error('genetics: the expressed columns do not match the dials on the genome.');

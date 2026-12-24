@@ -1,0 +1,16 @@
+seed 14, 100 founders, 26 days, the Hadza's temperatures, both on (10.2 s)
+scripted: 47 women of 19–35, 47 made pregnant at 0.98 of gestation
+births 47, stillbirths 0, lost 0; newborns followed 47, 47 born 24+ days before the end
+newborns alive at 24 days: 1 of 47; days lived (to 24): mean 5.0, median 4.4
+newborn deaths by cause: animal 7, one of 2 that tick 7, blows 3, dehydration 15, hypothermia 14
+milk taken a newborn a day, kg (over the days it lived, to 24): mean 0.037, median 0.008, most 0.470
+share of newborn-ticks: carried 0.032 (by its mother 0.032), within 0.4 m of its mother 0.102, suckling 0.100
+first day: mother within 50 m 0.313 of it (mean); at its end her bond to it, where she knew it (43 of 47): mean 0.517, most 0.929
+at 4 hours her bond to it, where she knew it (43 of 47): mean 0.522, median 0.486, at 0.5 or more 20
+mothers who feel separation (sensitivity > 0): 22 of 47; their bond to it at day 1: mean 0.520
+by the mother's dials: window and feeling both > 0 (0 of 22 alive, 5.3 days); either at 0 (1 of 25 alive, 4.8 days)
+by its own pull: above 1 (1 of 18 alive, 6.6 days); 1 or below (0 of 29 alive, 4.1 days)
+milk taken in its first day, kg: mean 0.076, median 0.027, most 0.404
+mothers: 47 delivered, 29 of 47 alive at the end; milk's cost a day since the birth, kcal (living mothers): mean 29, median 11
+acts: suckling begun 27572 consume in all, milk by suckling 19.85 kg, persons lifted 3, set down 2
+all deaths: starvation 8, dehydration 33, hypothermia 18, infection 1, animal 13, blows 6; alive at the end 68

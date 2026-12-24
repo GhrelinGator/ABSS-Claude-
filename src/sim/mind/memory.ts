@@ -179,6 +179,25 @@ export function worthOf(d: ArrayLike<number>, dOff: number, o: ArrayLike<number>
   return v;
 }
 
+/**
+ * How many times as reliable an act's outcome counts (§4.19.1): 1 + `dial` × the highest level, at the act's
+ * start, among the drives whose relief by the value rule was worth more than the least worth remembered. Drives
+ * `d` (from `dOff`) at the act's start, outcome `o` (from `oOff`). Every channel alike; 1 when the dial is 0
+ * or the act eased nothing.
+ */
+export function needWeight(d: ArrayLike<number>, dOff: number, o: ArrayLike<number>, oOff: number, dial: number): number {
+  if (!(dial > 0)) return 1;
+  let s = 0;
+  for (let ch = 0; ch < CHANNELS; ch++) {
+    const was = d[dOff + ch];
+    let next = was + o[oOff + ch];
+    if (next < 0) next = 0;
+    else if (next > 1) next = 1;
+    if (was * was - next * next > MEMORY.rememberAbove && was > s) s = was;
+  }
+  return 1 + dial * s;
+}
+
 /** One agent's dials as memory and choice read them (§4.10.6, §4.11.6). */
 export interface MindDials extends ChoiceDials {
   learningRate: number;
@@ -187,6 +206,8 @@ export interface MindDials extends ChoiceDials {
   hiddenCauseBias: number;
   /** Half-life, hours, of the second kernel for consume acts on the gut's part of pain (§4.13.3). */
   gutTraceHalfLife: number;
+  /** How much more is learned from an act that eased a strong drive (§4.19.5). */
+  needGain: number;
 }
 
 /** A node as `node()` copies it: serial, place, light, day length, act-kind mask, strength, last given a residual. */
@@ -214,9 +235,10 @@ export interface Memory extends Predictor {
   /**
    * Kalman–Rescorla–Wagner over `keys[0..n)` for outcome `o` at `tick`, with the drives at the act's start
    * in `start` (from `startOff`) if the prediction is to be held within what the body could show; the
-   * error is left in `error`. Returns Σ|δ|.
+   * error is left in `error`. The outcome counts as `weight` times as reliable (the outcome noise R ÷ weight,
+   * §4.19.1; default 1). Returns Σ|δ|.
    */
-  update(slot: number, keys: Uint32Array, n: number, o: ArrayLike<number>, tick: number, placeKey?: number, start?: ArrayLike<number>, startOff?: number): number;
+  update(slot: number, keys: Uint32Array, n: number, o: ArrayLike<number>, tick: number, placeKey?: number, start?: ArrayLike<number>, startOff?: number, weight?: number): number;
   /**
    * Credit every record in the buffer with `error` by its eligibility at `tick`, and consume records also
    * with the gut's part of the pain error, `gutError`, by the second kernel (§4.13.2).
@@ -255,11 +277,17 @@ export interface Memory extends Predictor {
 export interface MemoryOptions {
   /** Whether what is in hand takes part in learning and valuing (§4.16); false is 3.7d's ablation (§4.16.5). Default true. */
   touch?: boolean;
+  /**
+   * Whether more is learned from an act that eased a strong drive, by `needGain` (§4.19); false is 4.4f's ablation and
+   * null model: every update at weight 1, whatever the dial. Default true.
+   */
+  needGain?: boolean;
 }
 
 export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   const { config, state } = sim;
   const feels = options.touch !== false;
+  const needs = options.needGain !== false;
   const agents = state.agents;
   const { widthCells: W, cellSizeM: cs } = config.world;
   const ticksPerHour = config.time.ticksPerDay / 24;
@@ -367,6 +395,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
         G.gutTraceHalfLife,
         G.needCuriosity,
         G.restlessness,
+        G.needGain,
       ].map(
         (spec) => agents.column<Float64Array>(spec.name).data,
       );
@@ -392,6 +421,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       dials.gutTraceHalfLife = dialColumns[6][slot];
       dials.needCuriosity = dialColumns[7][slot];
       dials.restlessness = dialColumns[8][slot];
+      dials.needGain = dialColumns[9][slot];
     } else {
       dials.learningRate = MIND_DIAL_DEFAULTS.learningRate;
       dials.traceHalfLife = MIND_DIAL_DEFAULTS.traceHalfLife;
@@ -402,6 +432,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       dials.gutTraceHalfLife = MIND_DIAL_DEFAULTS.gutTraceHalfLife;
       dials.needCuriosity = MIND_DIAL_DEFAULTS.needCuriosity;
       dials.restlessness = MIND_DIAL_DEFAULTS.restlessness;
+      dials.needGain = MIND_DIAL_DEFAULTS.needGain;
     }
     prior = K.priorVariance * dials.learningRate;
     regrowth = (K.regrowthPerHour / ticksPerHour) * dials.learningRate;
@@ -566,6 +597,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     placeKey = 0,
     start: ArrayLike<number> | null = null,
     startOff = 0,
+    weight = 1,
   ): number {
     let n = n0;
     findAll(a, keys, n);
@@ -635,9 +667,12 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       error[ch] = o[ch] - p;
       size += Math.abs(error[ch]);
     }
-    const denom = sumV + K.outcomeNoise;
+    // An outcome that eased a strong drive counts as `weight` times as reliable (§4.19.1): R ÷ weight. At
+    // weight 1 this is R exactly, so the update is as before.
+    const noise = K.outcomeNoise / weight;
+    const denom = sumV + noise;
     // What no key absorbed (§4.11.4): each key moves by g δ, so δ (1 − Σg) = δ R ÷ (Σv + R) is left.
-    const left = K.outcomeNoise / denom;
+    const left = noise / denom;
     residualSize = 0;
     for (let ch = 0; ch < CHANNELS; ch++) {
       residual[ch] = error[ch] * left;
@@ -1107,7 +1142,9 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       if (!dup) keys[m++] = keys[i];
     }
     const placeKey = keyOf(look.place, 0);
-    const size = update(slot, keys, m, outcome, tick, placeKey, actDrives, d0);
+    // The more pressing the drive the act eased, the more is learned from it (§4.19.1).
+    const weight = needs ? needWeight(actDrives, d0, outcome, 0, dials.needGain) : 1;
+    const size = update(slot, keys, m, outcome, tick, placeKey, actDrives, d0, weight);
     if (size > K.salient) {
       // The gut's part of the pain error: what the gut's own change could account for (§4.13.2).
       const dp = error[Channel.PAIN];
@@ -1397,11 +1434,11 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     dials,
     readDials,
     // The doors read the agent's dials first; learn() and begin() do so themselves.
-    update: (slot, ks, n, o, tick, placeKey = 0, start, startOff = 0) => {
+    update: (slot, ks, n, o, tick, placeKey = 0, start, startOff = 0, weight = 1) => {
       readDials(slot);
       // Callers pass their own keys; update may append the place key, so copy into room for it.
       for (let i = 0; i < n; i++) keys[i] = ks[i];
-      return update(slot, keys, n, o, tick, placeKey, start ?? null, startOff);
+      return update(slot, keys, n, o, tick, placeKey, start ?? null, startOff, weight);
     },
     credit: (slot, err, tick, gutErr = 0) => {
       readDials(slot);
