@@ -1221,3 +1221,16 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Two tests of §3.9 changed:** (1) alone on a clear 0 °C night, a naked sleeper now reaches the hypothermic limit after about 10.5 hours instead of just after 12 (the core holds 0.64 of the body's heat capacity, so beyond the most shivering it cools faster), so the test of what fire, a hide and company save compares 8 hours instead of 12, and its measure counts the shell's stored heat; (2) dehydration at a top of 21 °C (9.3 days) now comes within 1% of 27 °C (9.4), so the check that survival shortens as the heat rises now runs from 27 °C up and asks 21 °C to come within 5% of 27 °C. **(2) was loosened after the result**; it is listed for a second look.
 - **Kept on `main`:** it is the measured body; no number was moved toward or away from survival.
 - **Null-model re-run:** the shell off is the comparison (runs of seeds 11 and 12 matched `main`'s line for line); nothing social is claimed.
+
+### D-110: Measure founders' choices and newborns' deaths, then the checks that fit a lifetime; 20 runs a week (the owner's answer to Q24)
+- **Date:** 2026-12-24 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat ("Raise it to 20. Let's really crank these progressions out."), on a plan put to him an hour or two before; recorded by Opus 5.6.
+- **What was put to him:** three steps: (1) find out why hungry founders don't eat, (2) find out why newborns die, (3) run Phase 4's checks that fit within one lifetime; a cap of 40 runs for the week; and the hourly wake-up, which he had paused at 10:27 am, turned back on. He chose 20 instead of 40 and said yes to the rest in substance.
+- **Decision:**
+  1. Q24 is answered (c), both, with one measurement added before them: milestone 4.4h. It was added because D-107 shows founders' learning is not what is slow (what eating does is known by about the sixth act), while they eat in about 5% of hungry hours, and no run has recorded what wins the choice instead.
+  2. 4.4i diagnoses newborns' deaths. 4.5 runs only what fits within a lifetime.
+  3. Side item 15 (Phase 5.1's design) goes before 4.5, so its questions reach him early.
+  4. **The cap is 20 runs a week,** read as standing, not for this week alone. Under 1.5% a run was measured with usage counting half (until 2027-01-03, 4 pm Pacific); at full rate 20 runs would be near 60% of a week, inside his 10% reserve.
+- **Not decided:** whether Phase 5 begins if no population lasts (Q25, foreseen). He was not asked it before he answered.
+- **Unchanged:** nothing is tuned toward survival (D-106); mechanisms in minds and between agents are still his.
+- **Null-model re-run:** not applicable; nothing in the simulation changed.
