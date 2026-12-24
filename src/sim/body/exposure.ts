@@ -14,8 +14,8 @@ import { FIRE_CONSTANTS, FIRE_LAYERS, FireConditions, FireStage, airHumidity, cr
 import { sunlight } from '../world/light.ts';
 import { Material, OBJECT_STORE, createShelterProbe } from '../world/materials.ts';
 import { TERRAIN_LAYERS } from '../world/terrain.ts';
-import { BODY_COLUMNS, Sex } from './metabolism.ts';
-import { SURROUNDINGS } from './heat.ts';
+import { BODY_COLUMNS, Sex, fatKgOf } from './metabolism.ts';
+import { SURROUNDINGS, skinAreaM2 } from './heat.ts';
 
 export const EXPOSURE = {
   /** Wind at body height as a share of the wind at 10 m (log profile over short grass) [estimate]. */
@@ -30,7 +30,10 @@ export const EXPOSURE = {
   /** Insulation per kg of hide held, clo (DESIGN.md §2.15), and the most counted [estimate]. */
   hideCloPerKg: 0.8,
   hideMostClo: 4,
-  /** Another body within this distance covers this share of the skin; at most this many count [estimates]. */
+  /**
+   * Another body within this distance covers this share of the smaller of the two skins, counted as a share of this
+   * body's own (two skins touch over one area, DESIGN.md §3.9.2); at most this many shares in all [estimates].
+   */
   contactM: 0.5,
   contactShare: 0.12,
   contactMost: 3,
@@ -39,7 +42,8 @@ const E = EXPOSURE;
 const S = SURROUNDINGS;
 
 // ALIBI: air, sky, sun, wind, rain and fire are what they are at a spot whoever stands there; a
-// hide wrapped round a body insulates it, and a warm body pressed against another covers skin.
+// hide wrapped round a body insulates it, and a warm body pressed against another covers skin, the
+// same area of each, so a small body covers less of a large one than the large one covers of it.
 export const exposure: SystemDef = defineSystem({
   name: 'body.exposure',
   declare(state: SimState) {
@@ -63,6 +67,7 @@ export const exposure: SystemDef = defineSystem({
     const share = new Float64Array(3);
     const fireOut = new Float64Array(2);
     let hides = new Float64Array(64);
+    let skin = new Float64Array(64);
 
     return () => {
       const tick = state.tick;
@@ -80,6 +85,9 @@ export const exposure: SystemDef = defineSystem({
       const fireWm2 = agents.column<Float64Array>(S.fireWm2.name).data;
       const hideClo = agents.column<Float64Array>(S.hideClo.name).data;
       const contact = agents.column<Float64Array>(S.contact.name).data;
+      const lean = agents.column<Float64Array>(BODY_COLUMNS.leanKg.name).data;
+      const energy = agents.column<Float64Array>(BODY_COLUMNS.energy.name).data;
+      const gut = agents.column<Float64Array>(BODY_COLUMNS.gut.name).data;
       const inFire = agents.column<Float64Array>(S.inFire.name).data;
 
       // The weather now, the same for the whole map apart from height and storms.
@@ -107,8 +115,14 @@ export const exposure: SystemDef = defineSystem({
         }
       }
 
+      // Each body's skin area, for contact between bodies of different size (§3.9.2).
+      if (skin.length < n) skin = new Float64Array(Math.max(n, 2 * skin.length));
       let bodies = 0;
-      for (let slot = 0; slot < n; slot++) if (alive[slot] === 1 && sex[slot] !== Sex.NONE) bodies++;
+      for (let slot = 0; slot < n; slot++) {
+        if (alive[slot] !== 1 || sex[slot] === Sex.NONE) continue;
+        bodies++;
+        skin[slot] = skinAreaM2(lean[slot] + fatKgOf(energy[slot], gut[slot], lean[slot]));
+      }
       if (bodies > 1) grid.build(x, y, n, (slot) => alive[slot] === 1 && sex[slot] !== Sex.NONE);
 
       for (let slot = 0; slot < n; slot++) {
@@ -134,12 +148,18 @@ export const exposure: SystemDef = defineSystem({
         inFire[slot] = stage !== null && stage[k] === FireStage.FLAMING ? 1 : 0;
         const clo = E.hideCloPerKg * hides[slot];
         hideClo[slot] = clo < E.hideMostClo ? clo : E.hideMostClo;
-        let near = 0;
+        let covered = 0;
         if (bodies > 1) {
+          const own = skin[slot];
           const found = grid.query(px, py, E.contactM);
-          for (let q = 0; q < found; q++) if (grid.result[q] !== slot) near++;
+          for (let q = 0; q < found; q++) {
+            const other = grid.result[q];
+            if (other === slot) continue;
+            covered += skin[other] < own ? (E.contactShare * skin[other]) / own : E.contactShare;
+          }
         }
-        contact[slot] = E.contactShare * (near < E.contactMost ? near : E.contactMost);
+        const mostCovered = E.contactShare * E.contactMost;
+        contact[slot] = covered < mostCovered ? covered : mostCovered;
       }
     };
   },

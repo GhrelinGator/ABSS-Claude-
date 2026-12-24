@@ -1,0 +1,13 @@
+{"who":"newborn3.3","massKg":3.3000000000000003,"basalKcalPerDay":161.3,"basalPerKg":48.9,"skinM2":0.244,"tissueClosed":0.122,"tissueOpen":0.03}
+{"who":"newborn3.3","case":"neutral","lowerCriticalC":31,"sweep":"37:0.99x/37.00 36.5:0.99x/37.00 36:0.99x/37.00 35.5:0.99x/37.00 35:0.99x/37.00 34.5:0.99x/37.00 34:0.99x/37.00 33.5:0.99x/37.00 33:0.99x/37.00 32.5:0.99x/37.00 32:0.99x/37.00 31.5:0.99x/37.00 31:1.00x/37.00 30.5:1.08x/37.00"}
+{"who":"newborn3.3","case":"most","xBasal":3.46,"wattsPerM2":111,"coreAfter2h":37,"hoursTo26":">48"}
+{"who":"newborn3.3","case":"arms","contact":0.12,"xBasal":3.39,"shiverShareOfTicks":1,"coreEnd":36.77,"diedHour":null}
+{"who":"newborn3.3","case":"arms","contact":0.24,"xBasal":2.94,"shiverShareOfTicks":1,"coreEnd":37,"diedHour":null}
+{"who":"newborn3.3","case":"arms","contact":0.36,"xBasal":2.48,"shiverShareOfTicks":1,"coreEnd":37,"diedHour":null}
+{"who":"newborn2.9","massKg":2.9000000000000004,"basalKcalPerDay":138,"basalPerKg":47.6,"skinM2":0.224,"tissueClosed":0.122,"tissueOpen":0.03}
+{"who":"newborn2.9","case":"neutral","lowerCriticalC":31.5,"sweep":"37:0.99x/37.00 36.5:0.99x/37.00 36:0.99x/37.00 35.5:0.99x/37.00 35:0.99x/37.00 34.5:0.99x/37.00 34:0.99x/37.00 33.5:0.99x/37.00 33:0.99x/37.00 32.5:0.99x/37.00 32:0.99x/37.00 31.5:1.00x/37.00 31:1.07x/37.00"}
+{"who":"newborn2.9","case":"most","xBasal":3.48,"wattsPerM2":104,"coreAfter2h":36.31,"hoursTo26":">48"}
+{"who":"newborn2.9","case":"arms","contact":0.12,"xBasal":3.4,"shiverShareOfTicks":1,"coreEnd":35.29,"diedHour":null}
+{"who":"newborn2.9","case":"arms","contact":0.24,"xBasal":3.16,"shiverShareOfTicks":1,"coreEnd":37,"diedHour":null}
+{"who":"newborn2.9","case":"arms","contact":0.36,"xBasal":2.66,"shiverShareOfTicks":1,"coreEnd":37,"diedHour":null}
+{"who":"woman","case":"arms-carrier","kcalCovered12":1373,"kcalUncovered":1567}
