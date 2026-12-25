@@ -1,4 +1,4 @@
-// Phase 4's detectors (docs/DESIGN.md §8.4): a recorder that keeps what the state holds for a tick, and the
+// Phase 4's and Phase 5's detectors (docs/DESIGN.md §8.4, §8.5): a recorder that keeps what the state holds for a tick, and the
 // detectors that read its records. Each has a positive-control fixture in tests/unit/detectors.test.ts.
 
 export { aliveAt, createRecorder, injuryShows, PERSON_TARGET, techniqueAct, techniqueOf, techniqueTarget } from './records.ts';
@@ -13,3 +13,10 @@ export { FORAGING_ACTS, techniqueDiffusion } from './diffusion.ts';
 export type { Diffusion, DiffusionOptions } from './diffusion.ts';
 export { compareSlopes, dialSeries, generations } from './dial-trend.ts';
 export type { DialSeries, SlopeComparison } from './dial-trend.ts';
+// Phase 5's checks (docs/DESIGN.md §6.8.13; 5.5, D-123), each with a positive control in tests/unit/signal-checks.test.ts.
+export { lexiconConvergence, lexiconReadings } from './lexicon-convergence.ts';
+export type { Convergence, Reading } from './lexicon-convergence.ts';
+export { contentByLight, nightEffect } from './night-content.ts';
+export type { ContentByLight, Count, Said } from './night-content.ts';
+export { followedWithin, shareTest } from './recruiting.ts';
+export type { Moment, ShareTest } from './recruiting.ts';
