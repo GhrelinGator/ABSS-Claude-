@@ -56,7 +56,7 @@ import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
 import { ambientLight } from '../../src/sim/world/light.ts';
 import { ENCOUNTER } from '../../src/sim/world/animals.ts';
 import { viewOf } from '../../src/sim/readonly.ts';
-import { lexiconReadings } from '../../src/analysis/index.ts';
+import { lexiconConvergence, lexiconReadings } from '../../src/analysis/index.ts';
 
 const seed = Number(process.argv[2] ?? 11);
 const arm = process.argv[3] ?? 'KL';
@@ -123,7 +123,29 @@ if (BARE) {
   const t0 = performance.now();
   stepSim(sim, Math.min(48, DAYS) * perDay);
   const h48 = hashSim(sim);
+  const lex = process.argv[6] === 'lexicon';
+  // Added after the runs (results.md): the readings of every token two living persons or more understand, and D5's
+  // statistic over this run's readings (analysis only; `lexicon` after `bare`).
+  const shared = (day: number) => {
+    const readings = lexiconReadings(viewOf(sim));
+    const by = new Map<number, Array<{ holder: number; meaning: number }>>();
+    for (const r of readings) {
+      if (!by.has(r.token)) by.set(r.token, []);
+      by.get(r.token)!.push({ holder: r.holder, meaning: r.meaning });
+    }
+    const c = lexiconConvergence([readings], 10_000, 1);
+    const two = [...by.entries()].filter(([, v]) => v.length >= 2).map(([token, v]) => ({ token, readers: v }));
+    console.log('LEXICON ' + JSON.stringify({ arm, seed, day, readings: readings.length, shared: two, d5: { pairs: c.pairs, alike: c.alike, expected: c.expected, p: c.p } }));
+    return readings;
+  };
+  const r48 = lex ? shared(48) : [];
   if (DAYS > 48) stepSim(sim, (DAYS - 48) * perDay);
+  const rEnd = lex ? shared(DAYS) : [];
+  if (lex) {
+    const here = new URL('.', import.meta.url).pathname;
+    mkdirSync(`${here}out`, { recursive: true });
+    writeFileSync(`${here}out/lexicon-${arm}-${seed}.json`, JSON.stringify({ r48, rEnd }));
+  }
   console.log(`BARE ${arm} seed ${seed} floor ${KEEP ? FLOOR : 'none'}: hash d48 ${h48}, d${DAYS} ${hashSim(sim)}; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   process.exit(0);
 }

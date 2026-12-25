@@ -1,0 +1,54 @@
+LEXICON {"arm":"KH","seed":12,"day":48,"readings":23,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":11,"day":48,"readings":14,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":11,"day":96,"readings":29,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 11 floor high: hash d48 c8789af8ca6748c97b3e4ca5efcd2f9d, d96 810df9e6ff0d6ec2e1989115f8e821bb; 47 s
+LEXICON {"arm":"KH","seed":12,"day":96,"readings":25,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 12 floor high: hash d48 89348cd9bf3ad16bb81c5e3e6b92d49a, d96 0efcb17927d142330b867dc51fcbb3ab; 47 s
+LEXICON {"arm":"KH","seed":14,"day":48,"readings":40,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":13,"day":48,"readings":26,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":14,"day":96,"readings":27,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 14 floor high: hash d48 53ef2cbb19b741fd221d32cca5b0b1e6, d96 c62c338fdc575d4529ecfd0d82e3850d; 41 s
+LEXICON {"arm":"KH","seed":13,"day":96,"readings":34,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 13 floor high: hash d48 7a839749031add91f7721b4de933f832, d96 b43c334b4802b4f1b93e746b43aeea30; 41 s
+LEXICON {"arm":"KH","seed":15,"day":48,"readings":24,"shared":[{"token":3930485934,"readers":[{"holder":15,"meaning":33554480},{"holder":74,"meaning":50342358}]}],"d5":{"pairs":1,"alike":0,"expected":0.0032,"p":1}}
+LEXICON {"arm":"KH","seed":16,"day":48,"readings":21,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":15,"day":96,"readings":26,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 15 floor high: hash d48 8a2b131648d7a1ac81485d19e90b6db6, d96 0e6c4a816b70a5a4cba2b5c7a3dce395; 48 s
+LEXICON {"arm":"KH","seed":16,"day":96,"readings":20,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 16 floor high: hash d48 2f90753e1044dc68f0cbba6a6302af6c, d96 097f2634ad7a85c8336b4553ff0b1b85; 52 s
+LEXICON {"arm":"KH","seed":17,"day":48,"readings":46,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":18,"day":48,"readings":36,"shared":[{"token":2736190295,"readers":[{"holder":40,"meaning":33554468},{"holder":63,"meaning":117440514}]}],"d5":{"pairs":1,"alike":0,"expected":0.0054,"p":1}}
+LEXICON {"arm":"KH","seed":17,"day":96,"readings":45,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 17 floor high: hash d48 0b02c395e35beddd6638eeb1c1d96fcc, d96 2d79e1e961be82d6da0a68347e81f546; 38 s
+LEXICON {"arm":"KH","seed":18,"day":96,"readings":40,"shared":[{"token":2736190295,"readers":[{"holder":40,"meaning":33554468},{"holder":63,"meaning":117440514}]}],"d5":{"pairs":1,"alike":0,"expected":0.0036,"p":1}}
+BARE KH seed 18 floor high: hash d48 940775c8d7d1bc718f1ed921184dd90d, d96 87bc9b6e09e66d4df935a658978532b1; 44 s
+LEXICON {"arm":"KH","seed":19,"day":48,"readings":31,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":20,"day":48,"readings":31,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":19,"day":96,"readings":41,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 19 floor high: hash d48 f3dd05926085653316745e7fa39c7022, d96 9aae8decb8f38ca6f130ee0254de419c; 45 s
+LEXICON {"arm":"KH","seed":20,"day":96,"readings":40,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 20 floor high: hash d48 b659f3148b5d0ff8c346a5bff44af90b, d96 bac8f42ac0f693eaa15b60abb3bdc167; 45 s
+LEXICON {"arm":"KH","seed":21,"day":48,"readings":30,"shared":[{"token":4074073088,"readers":[{"holder":4,"meaning":33554441},{"holder":9,"meaning":16777266}]}],"d5":{"pairs":1,"alike":0,"expected":0.0212,"p":1}}
+LEXICON {"arm":"KH","seed":22,"day":48,"readings":15,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":21,"day":96,"readings":32,"shared":[{"token":4074073088,"readers":[{"holder":4,"meaning":33554441},{"holder":9,"meaning":16777266}]}],"d5":{"pairs":1,"alike":0,"expected":0.0206,"p":1}}
+BARE KH seed 21 floor high: hash d48 73434e04c4bc43fdfac0592301b2e149, d96 fca4be7dc1bde982d89fab5ab1c63b4f; 45 s
+LEXICON {"arm":"KH","seed":22,"day":96,"readings":13,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 22 floor high: hash d48 6eafa805c9be25c45d50cc2038f1b285, d96 f38c5df6e7bc679cc436245dff6f5fb9; 49 s
+LEXICON {"arm":"KH","seed":23,"day":48,"readings":95,"shared":[{"token":745056073,"readers":[{"holder":62,"meaning":33554506},{"holder":74,"meaning":16777266}]},{"token":3397126640,"readers":[{"holder":62,"meaning":33554506},{"holder":74,"meaning":50344575}]},{"token":722981034,"readers":[{"holder":62,"meaning":33554506},{"holder":74,"meaning":117440514}]},{"token":2002628301,"readers":[{"holder":62,"meaning":50344703},{"holder":74,"meaning":50344703}]},{"token":325121655,"readers":[{"holder":62,"meaning":33554494},{"holder":74,"meaning":33554494}]}],"d5":{"pairs":5,"alike":2,"expected":0.0349,"p":0.0006999300069993001}}
+LEXICON {"arm":"KH","seed":24,"day":48,"readings":34,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":23,"day":96,"readings":105,"shared":[{"token":745056073,"readers":[{"holder":62,"meaning":33554506},{"holder":74,"meaning":16777266}]},{"token":3397126640,"readers":[{"holder":62,"meaning":33554506},{"holder":74,"meaning":50344575}]},{"token":722981034,"readers":[{"holder":62,"meaning":33554506},{"holder":74,"meaning":117440514}]},{"token":2002628301,"readers":[{"holder":62,"meaning":50344703},{"holder":74,"meaning":50344703}]},{"token":325121655,"readers":[{"holder":62,"meaning":33554494},{"holder":74,"meaning":33554494}]}],"d5":{"pairs":5,"alike":2,"expected":0.0394,"p":0.0008999100089991}}
+BARE KH seed 23 floor high: hash d48 55570c472261b4eab3f460683d0c5ad4, d96 6f580d560bcf782b2c442e15681c55f9; 55 s
+LEXICON {"arm":"KH","seed":24,"day":96,"readings":38,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 24 floor high: hash d48 e2ea2144b2d34f57d6b0cef40236538f, d96 7d735476bf73049f7048c954a39500f5; 45 s
+LEXICON {"arm":"KH","seed":25,"day":48,"readings":18,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":26,"day":48,"readings":32,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+LEXICON {"arm":"KH","seed":25,"day":96,"readings":24,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 25 floor high: hash d48 eb2fa56497f582eef34c71fa3bcc01ef, d96 a9aca1b49081944971ed6b6a6cdeffe1; 57 s
+LEXICON {"arm":"KH","seed":26,"day":96,"readings":31,"shared":[],"d5":{"pairs":0,"alike":0,"expected":0,"p":1}}
+BARE KH seed 26 floor high: hash d48 eb54c6bbab3364aa6979049b1b4c685c, d96 a247406c1834463220e034aedf31caae; 60 s
+LEXICON {"arm":"KL","seed":24,"day":48,"readings":20,"shared":[{"token":4293054061,"readers":[{"holder":34,"meaning":50333695},{"holder":37,"meaning":50333695}]}],"d5":{"pairs":1,"alike":1,"expected":0.0212,"p":0.0212978702129787}}
+LEXICON {"arm":"KL0","seed":21,"day":48,"readings":17,"shared":[{"token":3128722429,"readers":[{"holder":50,"meaning":16777271},{"holder":61,"meaning":16777271}]}],"d5":{"pairs":1,"alike":1,"expected":0.0093,"p":0.0093990600939906}}
+LEXICON {"arm":"KL","seed":24,"day":96,"readings":18,"shared":[{"token":4293054061,"readers":[{"holder":34,"meaning":50333695},{"holder":37,"meaning":50333695}]}],"d5":{"pairs":1,"alike":1,"expected":0.0259,"p":0.025997400259974}}
+BARE KL seed 24 floor hold: hash d48 8912264dd76db5475a9ca32e193cca8c, d96 db02e02ca082a7259d5b91117fcce095; 45 s
+LEXICON {"arm":"KL0","seed":21,"day":96,"readings":13,"shared":[{"token":3128722429,"readers":[{"holder":50,"meaning":16777271},{"holder":61,"meaning":16777271}]}],"d5":{"pairs":1,"alike":1,"expected":0.0121,"p":0.012198780121987801}}
+BARE KL0 seed 21 floor hold: hash d48 5d456a9a20853a9d282c09d62c8ce2c5, d96 ea9639697d89d36cb0c7f08ca95c3b04; 46 s
