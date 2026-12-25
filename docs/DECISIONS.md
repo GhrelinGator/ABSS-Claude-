@@ -1395,3 +1395,13 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Tested in this session** (`experiments/P5-kept-world/PILOT.md`; not preregistered): with a scripted floor under fat and water, 350 of 800 founders are alive after two compressed years against 34, but signals reach the one addressed in 4% of tries against 5%, no word is understood by two persons, conceptions are 8 against 5, and animals kill 249 against 147. So keeping founders alive is not enough for the social checks, as had been assumed. Node and Bun agree with Phase 5 in the pipeline, and runs are no slower for it (about 19 µs an agent-tick at 500 founders).
 - **Also noted:** Phase 5's 5.3, 5.4 and 5.5 ran one after another without the survival or side run D-113 put between them. Told to the owner.
 - **Null-model re-run:** not applicable; nothing in the simulation changed.
+
+### D-126: Luck, amnesia, starting close: chance needs 31 of 800 to be beaten, learning keeps survivors alive, and where founders start is not why they are alone
+- **Date:** 2026-12-25 · **Status:** Accepted
+- **Who:** the owner chose the three in claude.ai chat ("I want you to do 2, 4, and 6") from twelve proposed; preregistered, run and written up by Opus 5.6 in the same session. Not one of the week's 26 runs.
+- **Found** (`experiments/P5-luck-amnesia-close/results.md`; 288 runs and 16 worlds' survivors, nothing in `src/` changed):
+  1. **Luck.** 20 throws of the dice for the same founders, places and weather: 84.5% of the variance in who lives a year is luck. Arms of eight groups must differ by about 31 of 800 to be told from chance.
+  2. **Amnesia.** Survivors of a year with everything learned wiped live another at 0.35 times the rate of those who keep it (11.6% against 33.2%, p = 0.0001); with skill kept, 0.56 times.
+  3. **Starting close.** Founders placed within 100 m are as far apart by the year's end as those placed within 3 km, with or without hunger. The preregistered rule for ending the isolation is not met.
+- **Decision:** experiments that compare survival state their difference against this line, or use several throws an arm. No past verdict is changed: each stood on its own preregistered bar. 4.4f's gain and 4.4g's loss are to be called not told from chance.
+- **Null-model re-run:** the kept, wiped and re-thrown arms are each other's comparisons; no social phenomenon is claimed.
