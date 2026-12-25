@@ -2730,6 +2730,16 @@ Built 2026-12-01 ahead of 4.5 (D-090) in `src/analysis/detectors/`, each with a 
 
 **8.4.6 Not yet built,** because they need births that live (Q21): the comparison of offspring of skilled foragers with orphans (§7.2), which needs a per-person intake record; and the cheap-children ablation (§7.4).
 
+### 8.5 Phase 5's detectors as built (5.5) [provisional]
+
+Built 2026-12-25 for 5.5 (D-123) in `src/analysis/detectors/`, each with a scripted positive control and a null in `tests/unit/signal-checks.test.ts`. Operational definitions, minimums and thresholds are in `experiments/P5-checks/preregistration.md`. What a check needs is read after every tick by its experiment script, which may use the sim's own functions to work out what a body perceived (the light at a speaker's eye); the detectors are pure functions of what was read.
+
+**8.5.1 D5, lexicon convergence** (`lexiconReadings`, `lexiconConvergence`). A reading is one living person's meaning for one token it understands, by the rule minds use (`lexiconMeaning`). Over every pair of living persons who understand the same token, the statistic counts pairs giving it the same meaning. **The shuffled-token null** shuffles the meanings among all of a run's readings, keeping who understands which tokens and how often each meaning is read: agreement above it is carried by the token, not by what minds commonly mean by anything (every mind's tokens may mean its own place, say). Runs are shuffled apart and pooled. Dialect clusters (§8.2) are not built: they need founders in separate regions and tokens shared within each.
+
+**8.5.2 D9, absent referents by light** (`contentByLight`, `nightEffect`). A message is a signal begun; it is absent if a slot carries a referent by token with nothing pointed at (§6.8.3). Each is classed by the light at the speaker's eye as perception works it out: night when the sky's light through what covers the eye is below sight's dark threshold, near a fire when a fire's light alone reaches it. The null shuffles which messages were said at night within each run; a run's effect is the absent share at night less that by day, compared with the no-darkness ablation's by the rank test. **Under Floor 1 a referent is absent when the speaker does not perceive it**, so darkness makes recalled things absent through sight alone; the ablation removes exactly that.
+
+**8.5.3 Recruiting** (`followedWithin`, `shareTest`). For each trigger (a message taken in; in a run without signals, a body beginning to attend a person within voice range, where a message would have been taken in), whether the same body begins a strike on a group of large prey within a window after; the shares compared by a permutation of labels over the pooled outcomes. Large-prey kills by persons are read from the animals' own counts.
+
 ---
 
 ## 9. Calibration targets (plausibility, never social outcomes)
