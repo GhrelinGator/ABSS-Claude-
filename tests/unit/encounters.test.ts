@@ -26,6 +26,7 @@ import {
   ANIMAL_STORE,
   AnimalKind,
   AnimalMode,
+  CARCASS_HIDE_LAYER,
   CARCASS_LAYER,
   ENCOUNTER,
   GROUP_KINDS,
@@ -289,6 +290,8 @@ test('struck animals: a deer takes one blow and runs; blows on an aurochs add up
   assert.equal(col<Float32Array>(sim, 'hurt')[aurochs], 0);
   assert.equal(c[F.killedByPersonsAurochs], 1);
   assert.ok(sim.state.world.layer<Float32Array>(CARCASS_LAYER)[out.cell] >= 350);
+  // Its skin lies on its meat (§2.15, side item 26).
+  assert.ok(sim.state.world.layer<Float32Array>(CARCASS_HIDE_LAYER)[out.cell] >= 34 - 1e-4);
   bites.clear();
   let gores = 0;
   const trials = 600;

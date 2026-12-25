@@ -59,12 +59,20 @@ export interface LastSeenOptions {
 }
 
 /**
+ * Whether an edge that cuts meat from a carcass cuts its skin away as a hide (§2.15, side item 26); false is its null
+ * model (the skin stays on the carcass, read by nothing). Default true.
+ */
+export interface HidesOptions {
+  hides?: boolean;
+}
+
+/**
  * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
  * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), `otherSex` false
  * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), `signals`, `coining` and `transmission` false
- * (§6.8.11), and `lastSeen` false (§5.18.6) are null models.
+ * (§6.8.11), `lastSeen` false (§5.18.6) and `hides` false (§2.15) are null models.
  */
-export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions & LastSeenOptions;
+export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions & LastSeenOptions & HidesOptions;
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -238,7 +246,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       // Who it has perceived and what passed between them (§5.10), and its bonds to them (§5.12): written by
       // looks, gives and blows; the separation drive is worked out from it at each look (§5.12.4).
       const ledger = createLedger(sim, options);
-      const acts = createActs(sim, perception, tally, ledger);
+      const acts = createActs(sim, perception, tally, ledger, options.hides !== false);
       // What it watched while attending a person adds to its own skill (§5.11); an injury seen to appear is
       // learned as pain, and what was seen done pulls toward the same act (§5.14).
       const copying = createCopying(sim, ledger, tally, options);

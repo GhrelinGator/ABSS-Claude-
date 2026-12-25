@@ -33,6 +33,8 @@ export interface GroupKind {
   readonly edibleKg: number;
   /** A grown body's mass, kg: what a blow must wound (§2.17). */
   readonly massKg: number;
+  /** Fresh skin a body leaves on its meat when it dies, kg (§2.15, side item 26). */
+  readonly hideKg: number;
   readonly typicalGroup: number;
   readonly maxGroup: number;
   /** Starting density, animals per km² of land. */
@@ -65,6 +67,8 @@ export const GROUP_KINDS: readonly GroupKind[] = Object.freeze([
     grazer: true,
     edibleKg: 55,
     massKg: 90,
+    // 5.1% of the live mass: fallow deer bucks' skin with its subcutaneous fat (Czajkowska & Bogdaszewski 2021).
+    hideKg: 4.6,
     typicalGroup: 8,
     maxGroup: 30,
     startPerKm2: 5,
@@ -85,6 +89,8 @@ export const GROUP_KINDS: readonly GroupKind[] = Object.freeze([
     grazer: true,
     edibleKg: 350,
     massKg: 700,
+    // 4.8%: a slaughter steer's hide, cured and fleshed, per live weight (USDA AMS by-product drop value).
+    hideKg: 34,
     typicalGroup: 12,
     maxGroup: 25,
     startPerKm2: 0.5,
@@ -105,6 +111,8 @@ export const GROUP_KINDS: readonly GroupKind[] = Object.freeze([
     grazer: false,
     edibleKg: 15,
     massKg: 40,
+    // 12%: the low end of a dog's skin as a share of its body weight (MSD Veterinary Manual), for both carnivores.
+    hideKg: 4.8,
     typicalGroup: 5,
     maxGroup: 8,
     startPerKm2: 0.02,
@@ -126,6 +134,7 @@ export const GROUP_KINDS: readonly GroupKind[] = Object.freeze([
     grazer: false,
     edibleKg: 20,
     massKg: 60,
+    hideKg: 7.2,
     typicalGroup: 1,
     maxGroup: 1,
     startPerKm2: 0.015,
@@ -334,6 +343,11 @@ export const HARE_LAYER = 'animals.hare';
 export const CARCASS_LAYER = 'animals.carcass';
 /** Pathogen load of the carcass meat in each cell, 0 to 1 (§2.14). Fresh meat is clean; mixing is by weight. */
 export const CARCASS_LOAD_LAYER = 'animals.carcassLoad';
+/**
+ * Skin still on the carcasses in each cell, kg (§2.15, side item 26): left by deer, aurochs, wolves and big cats
+ * where they die, going as the carcass goes, and cut away as a hide by an edge that cuts the meat (acts).
+ */
+export const CARCASS_HIDE_LAYER = 'animals.carcassHide';
 export const ANIMAL_PARTS = { counts: 'animals.counts', bites: 'animals.bites' } as const;
 
 export const AnimalMode = {
@@ -699,6 +713,7 @@ export const animals: SystemDef = defineSystem({
     state.world.ensureLayer(HARE_LAYER, 'f32');
     state.world.ensureLayer(CARCASS_LAYER, 'f32');
     state.world.ensureLayer(CARCASS_LOAD_LAYER, 'f32');
+    state.world.ensureLayer(CARCASS_HIDE_LAYER, 'f32');
     // Read from the landscape, the climate and the plants, which run first.
     state.world.ensureLayer(TERRAIN_LAYERS.elevation, 'f32');
     state.world.ensureLayer(TERRAIN_LAYERS.waterKind, 'u8');
@@ -726,11 +741,17 @@ export const animals: SystemDef = defineSystem({
     const hare = world.layer<Float32Array>(HARE_LAYER);
     const carcass = world.layer<Float32Array>(CARCASS_LAYER);
     const carcassLoad = world.layer<Float32Array>(CARCASS_LOAD_LAYER);
+    const carcassHide = world.layer<Float32Array>(CARCASS_HIDE_LAYER);
     /** Fresh meat into a cell: the cell's pathogen load is diluted by weight (§2.14). */
     function addMeat(k: number, kg: number): void {
       const before = carcass[k];
       carcassLoad[k] = dilutedLoad(carcassLoad[k], before, kg);
       carcass[k] = before + kg;
+    }
+    /** `n` bodies of a kind die in cell k: their meat and their skin lie there (§2.15). */
+    function addCarcasses(k: number, n: number, spec: GroupKind): void {
+      addMeat(k, n * spec.edibleKg);
+      carcassHide[k] += n * spec.hideKg;
     }
     const cover = PLANT_SPECIES.map((sp) => world.layer<Float32Array>(coverLayer(sp)));
     const areaHa = (cs * cs) / 10_000;
@@ -793,6 +814,7 @@ export const animals: SystemDef = defineSystem({
         if (carcass[k] > 0) {
           carcass[k] *= 1 - A.carcassBurntPerTick;
           carcassLoad[k] *= A.carcassLoadLeftPerTick;
+          carcassHide[k] *= 1 - A.carcassBurntPerTick;
         }
         const dead = hare[k] * A.hareFireDeathsPerTick;
         if (dead > 0) {
@@ -1186,7 +1208,7 @@ export const animals: SystemDef = defineSystem({
 
     function killOne(prey: number, field: number): void {
       const k = cellAt(c.x[prey], c.y[prey]);
-      addMeat(k, specOf[c.kind[prey]].edibleKg);
+      addCarcasses(k, 1, specOf[c.kind[prey]]);
       counts[field] += 1;
       c.count[prey] -= 1;
       if (c.count[prey] === 0) store.remove(prey);
@@ -1624,7 +1646,12 @@ export const animals: SystemDef = defineSystem({
       let rotted = 0;
       for (let k = 0; k < N; k++) {
         let m = carcass[k];
-        if (m <= 0) continue;
+        if (m <= 0) {
+          // A carcass whose meat is gone (eaten, rotted) keeps no skin either (§2.15).
+          if (carcassHide[k] > 0) carcassHide[k] = 0;
+          continue;
+        }
+        const was = m;
         const v = m * share;
         m -= v;
         toVultures += v;
@@ -1637,6 +1664,8 @@ export const animals: SystemDef = defineSystem({
           m = 0;
         }
         carcass[k] = m;
+        // The skin goes as the carcass goes: the share of its meat vultures and rotting took today (§2.15).
+        if (carcassHide[k] > 0) carcassHide[k] *= m / was;
       }
       counts[F.meatToVultures] += toVultures;
       counts[F.meatRotted] += rotted;
@@ -1664,7 +1693,7 @@ export const animals: SystemDef = defineSystem({
         let died = 0;
         for (let a = c.count[slot]; a > 0; a--) if (chance(hazard)) died++;
         if (died > 0) {
-          addMeat(k, died * spec.edibleKg);
+          addCarcasses(k, died, spec);
           counts[DEATH_FIELD[spec.kind]] += died;
           if (hunger > 0) counts[F.hungerDeaths] += died;
           c.count[slot] -= died;
@@ -1865,6 +1894,7 @@ export function strikeAnimal(
     const load = state.world.layer<Float32Array>(CARCASS_LOAD_LAYER);
     load[k] = dilutedLoad(load[k], meat[k], spec.edibleKg);
     meat[k] += spec.edibleKg;
+    state.world.layer<Float32Array>(CARCASS_HIDE_LAYER)[k] += spec.hideKg;
     counts[KILLED_BY_PERSONS[kind]] += 1;
     counts[DEATH_FIELD[kind]] += 1;
     out.killed = true;
