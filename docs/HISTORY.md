@@ -122,6 +122,7 @@ When the next milestone waits on the owner, a run takes the first item here that
 
 ## Session log
 
+- **2026-12-25, claude.ai** (Opus 5.6; the owner in chat, mid-afternoon, US Eastern). He asked for untried experiments, chose three of twelve, and they were run in the session, not as one of the week's runs (D-126, `experiments/P5-luck-amnesia-close/`). Not chosen and not queued: random food (superstition), newcomers among survivors, a haunted place, two groups meeting, a windfall, no predators, free fires, calm or wild weather, walled valleys with people.
 - **2026-12-25, claude.ai** (Opus 5.6; the owner in chat, early afternoon, US Eastern). He said yes to Q27, to 26 runs this week and to turning the wake-up back on, and asked for miscellaneous testing for future work (D-125). A pilot of a kept world, two engines compared, speed measured (`experiments/P5-kept-world/PILOT.md`). No simulation code changed.
 - **2026-12-24, claude.ai** (Opus 5.6; the owner in chat, afternoon, US Eastern). He answered Q25 and Q26 and asked for runs to work around questions, since he may be asleep or busy (D-113). No simulation code changed.
 - **2026-12-24, claude.ai** (Opus 5.6; the owner in chat, late morning and midday, US Eastern). He reported 10% of the week used after 7 runs, answered Q24 and set the cap at 20 a week ("Raise it to 20. Let's really crank these progressions out", D-110). Specs for 4.4h and 4.4i written, 4.5 cut to what fits a lifetime, the hourly wake-up he had paused turned back on. No simulation code changed.
