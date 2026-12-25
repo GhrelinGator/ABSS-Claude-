@@ -137,10 +137,10 @@ Nothing interesting happens in this phase. It builds the rails that keep everyth
 
 *The owner, 2026-12-24 (D-113): go on to this phase even if no population lasts yet, but don't build up too much on it. One milestone at a time, each kept small and tested within founders' lives before the next; nothing past this phase until a population lasts.*
 
-- **5.1 [F]** Detailed design of encode/decode for Floor 1 and the credibility weighting, added to `DESIGN.md` §6 first.
-- **5.2 [O]** Deictic tokens, coined tokens, the coining dial.
+- **5.1 [F]** Detailed design of encode/decode for Floor 1 and the credibility weighting, added to `DESIGN.md` §6 first. *Done 2026-12-24 (side item 15, D-117): `DESIGN.md` §6.8; nothing in it waits on the owner. Its build plan, §6.8.15, details 5.2–5.5.*
+- **5.2 [O]** Deictic tokens, coined tokens, the coining dial. *(§6.8.15: also the signal act itself, voice range and speaking's cost read at the source, the content recalled from the episodic buffer, and taking a message in while attending; nothing decodes yet.)*
 - **5.3 [O]** Listener cross-situational inference, per-agent lexicons.
-- **5.4 [O]** Signaling motives (recruiting, disclosure), belief transmission into world models.
+- **5.4 [O]** Signaling motives (recruiting, disclosure), belief transmission into world models. *(§6.8.15: things heard of in place memory, credibility with reliability in the ledger, the disclosure dial; recruiting is learned, not coded.)*
 - **5.5 [F]** Emergence checks.
 
 **Emergence checks:**
