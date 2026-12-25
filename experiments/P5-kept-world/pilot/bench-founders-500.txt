@@ -1,0 +1,14 @@
+bench/founders: 500 founders, 2 days, seed 1, 3000 m disc, memory; 2.7 s
+alive by day: 
+deaths: animal 1, blows 3
+begun: consume 12407, approach 4009, avoid 3019, explore 1971, rest 473, sleep 1696, pick_up 3436, drop 773, strike 678, manipulate 323, give 772, take 459, touch 335, follow 229, attend 200, mate 1590, signal 158
+done: consume 3598, approach 3254, avoid 2299, explore 1852, rest 204, sleep 1205, pick_up 1324, drop 773, strike 592, manipulate 301, give 185, take 37, touch 303, follow 146, attend 155, mate 264, signal 1
+failed: consume 6357, approach 0, avoid 1, explore 0, rest 0, sleep 0, pick_up 1567, drop 0, strike 86, manipulate 22, give 587, take 422, touch 0, follow 6, attend 12, mate 1209, signal 139
+eaten, kg: grass 0, tuber 715, berry 0, nut 0, greens 211, bitterRoot 523, nightshade 0, reed 54; meat 5.5; water drunk 15 kg; 1137 thousand kcal
+decisions per awake agent-tick 0.270; poison units 522.7
+mean pain of the living, hourly: 0.0643
+poisonous plants' share of plant kg eaten, by stretch (genome gutTraceHalfLife): 1: 34.6% of 677 kg; 2: 34.9% of 825 kg
+skills of the living (best pair, mean): 
+3.7c: plant kg dug with a stick 765; sleeps not refused 432; hours asleep a living founder-day 4.22; kcal eaten a living founder-day 1142
+pieces struck off 388, embers 0, fires lit 0, blows on animals 18, animals killed 0
+hidden causes (genome biases): salient residuals 1170, nodes posited 33, strengthened 0; the living hold 33 (33 of 496 hold any)
