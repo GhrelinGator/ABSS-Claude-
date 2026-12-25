@@ -143,6 +143,21 @@ export const NEED_GAIN: DialDef = defineDial({ name: 'needGain', min: 0, max: 16
 // or any two that meet, refer to it, with no group needed. The chance that a speaker makes up a token for a referent
 // it wants to say and has none for, when the referent is not in view (§6.8.3); at or below 0 it never makes one up.
 export const COINING_PROPENSITY: DialDef = defineDial({ name: 'coiningPropensity', min: -4, max: 4, neutral: 0 });
+
+// Signal reliability's weight (§5.4, §6.5, §6.8.8, 5.4): centred on its neutral 0 like the copying biases.
+// ALIBI: an animal that heeds most the calls of those whose calls have proved true wastes less on false alarms and
+// empty places (vervet monkeys come to ignore one individual's calls after they prove false; Cheney & Seyfarth 1988,
+// as remembered); it needs only that others of its kind call. The exponent on a teller's checked record, read by
+// Laplace's rule as (hits + 1) ÷ (hits + misses + 2) ÷ ½, in the weight of what it said (§6.8.8); at 0 every teller
+// counts alike, below 0 those proved wrong count more.
+export const RELIABILITY_BIAS: DialDef = defineDial({ name: 'reliabilityBias', min: -2, max: 2, neutral: 0 });
+
+// Disclosure (§6.4, §6.8.9, 5.4): a liability centred on its neutral 0, like attachment's; read as max(0, value).
+// ALIBI: a parent whose young are watching it, and which lets them know what it found or what hurt it, loses fewer
+// young (a hen's food calls draw her chicks to what she found, as remembered); it needs only the two. A signal at a
+// person the look sees watching the chooser gains this × the chooser's bond to that person on its log-odds against
+// every other candidate (§6.8.9); it predicts no outcome and says nothing of what to say. At or below 0 it adds nothing.
+export const DISCLOSURE_TENDENCY: DialDef = defineDial({ name: 'disclosureTendency', min: -4, max: 4, neutral: 0 });
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -177,4 +192,8 @@ export const MIND_DIAL_DEFAULTS = {
   needGain: 0,
   /** Neutral: a mind without a genome makes up no tokens (§6.8.9). */
   coiningPropensity: 0,
+  /** Neutral: a mind without a genome weighs every teller alike (§6.8.8). */
+  reliabilityBias: 0,
+  /** Neutral: a mind without a genome is drawn to signal at no one (§6.8.9). */
+  disclosureTendency: 0,
 } as const;

@@ -1,10 +1,11 @@
 // Signals, Floor 1 (docs/DESIGN.md §6.8; 5.2, 5.3): what a speaker says when it signals at a person (encode,
 // §6.8.3), its own lexicon (§6.8.5), making up tokens (§6.2), who takes a message in (§6.8.4), and, since 5.3,
 // decoding at the listener's next look (§6.8.6): pointings and mimes read from what the look perceives, and each
-// token learned from by cross-situational counting, then read to a meaning. What is decoded changes only the
-// listener's lexicon until 5.4 (§6.8.7), so a run differs from one without signals only by the time spent
-// signalling and attending, the draws that choosing among more candidates takes, and the tokens said.
+// token learned from by cross-situational counting, then read to a meaning. Since 5.4 a decoding that holds a place
+// other than the listener's, a class and an act gives a thing heard of (§6.8.7, `heardOfIn`), entered in place memory
+// at a credence (`credence`, §6.8.8) by the mind system.
 
+import { pow } from '../core/dmath.ts';
 import { STREAM_WORDS, nextFloat, nextU32 } from '../core/rng.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState } from '../sim.ts';
@@ -44,11 +45,49 @@ export const LEXICON_COLUMNS = {
 
 /**
  * How signals are built (§6.8.11): `signals` false offers no signal and takes nothing in (the null model for every
- * Phase 5 description); `coining` false makes up no token, so messages are pointing and mime only. Both default true.
+ * Phase 5 description); `coining` false makes up no token, so messages are pointing and mime only; `transmission`
+ * false lets messages be taken in and learned from by lexicons but enter nothing in place memory (§6.8.7), the null for belief
+ * transmission. All default true.
  */
 export interface SignalOptions {
   signals?: boolean;
   coining?: boolean;
+  transmission?: boolean;
+}
+
+/** The most a teller's word weighs, and the most others who told the same thing that count (§6.8.8). */
+export const CREDENCE = { weightMost: 4, othersMost: 4 } as const;
+
+/**
+ * Credence (§6.8.8): w = r ^ `reliabilityBias` × `modelWeight` (the copying weight of §5.11.4 with the teller as the
+ * model and those who told the same thing as its conformity count), at most 4, and q = w ÷ (1 + w): ½ at every dial's
+ * neutral 0, 0.8 at the bound, toward 0 for a teller always wrong when the bias is above 0.
+ */
+export function credence(r: number, reliabilityBias: number, modelWeight: number): number {
+  let w = reliabilityBias !== 0 ? pow(r, reliabilityBias) * modelWeight : modelWeight;
+  if (w > CREDENCE.weightMost) w = CREDENCE.weightMost;
+  return w / (1 + w);
+}
+
+/**
+ * What a decoding holds that can enter place memory as a thing heard of (§6.8.7): the first place among its cues that
+ * is not `here` (the listener's place cue), the first class, and the first act seen mimed, written into `out` as
+ * [place, class, act]. False unless it holds all three.
+ */
+export function heardOfIn(d: Decoded, here: number, out: Uint32Array): boolean {
+  let place = 0;
+  let cls = 0;
+  for (let i = 0; i < d.n; i++) {
+    const c = d.cue[i];
+    const k = cueKind(c);
+    if (place === 0 && k === CueKind.PLACE && c !== here) place = c;
+    else if (cls === 0 && k === CueKind.CLASS) cls = c;
+  }
+  if (place === 0 || cls === 0 || d.acts === 0) return false;
+  out[0] = place;
+  out[1] = cls;
+  out[2] = d.act[0];
+  return true;
 }
 
 export function declareSignals(state: SimState): void {

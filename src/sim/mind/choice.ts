@@ -88,13 +88,24 @@ export interface Predictor {
   hearingContext?(slot: number, look: Percepts, records: number, out: Uint32Array): number;
   /** Agent `slot`'s `learningRate`, read without changing the dials of the agent last begun (§6.8.6). Absent: the toy's. */
   learningRateOf?(slot: number): number;
+  /**
+   * Things heard of (§6.8.7): the tell count the thing of association key `key` (a class and an act) at place `place`
+   * would have once the person with id `teller` tells agent `slot` of it (1 if not held as heard; one more if `teller`
+   * is not the last who told it); and `hear`, which enters it in place memory or updates it with that count and
+   * credence (returns 1 entered, 2 told again, 0 no room). Absent: nothing heard is kept.
+   */
+  tellCount?(slot: number, place: number, key: number, teller: number): number;
+  hear?(slot: number, place: number, key: number, teller: number, count: number, credence: number, tick: number): number;
+  /** After `learn`: [0] −1 if no walk to a thing heard of was checked, 0 a miss, 1 a hit; [1] the teller's id (§6.8.7). */
+  readonly heardCheck?: Float64Array;
   /** A choice is about to be valued by agent `slot`, in the context of this look. */
   begin(slot: number, look: Percepts): void;
   /**
    * Predict for act `act` on cue `c` (with the trip of `distM`; `there`, a place cue, if the thing is
-   * remembered elsewhere): changes in `out[0..7]`, v in `out[8]`, σ²_pain in `out[9]`.
+   * remembered elsewhere): changes in `out[0..7]`, v in `out[8]`, σ²_pain in `out[9]`. For a thing heard of
+   * (§6.8.7), `credence` q (below 1) scales what the act on the thing itself is predicted to bring, now and later.
    */
-  predict(c: number, act: number, distM: number, out: Float64Array, there?: number): void;
+  predict(c: number, act: number, distM: number, out: Float64Array, there?: number, credence?: number): void;
   /** The choosing dials of the agent last begun; the defaults if absent. */
   readonly dials?: ChoiceDials;
 }
@@ -149,11 +160,20 @@ export class Candidates {
    * `sucklingPull` raises (§5.17.1). Set after `gatherCandidates`.
    */
   readonly innate = new Float64Array(K.most);
+  /**
+   * A thing heard of (§6.8.7): 1, with `cred` its credence q, `act` and `cue` the act and class heard of (what it is
+   * valued as), `place` the place heard of, `ref` its association key and the position the place's centre; chosen,
+   * it is a walk to the place. 0 and a credence of 1 for every other candidate. Set after `add`.
+   */
+  readonly heard = new Uint8Array(K.most);
+  readonly cred = new Float64Array(K.most);
 
   add(act: number, c: number, source: number, ref: number, x: number, y: number, dist: number, place = 0, hand = 0): void {
     if (this.n >= K.most) return;
     const i = this.n++;
     this.innate[i] = 0;
+    this.heard[i] = 0;
+    this.cred[i] = 1;
     this.hand[i] = hand;
     this.act[i] = act;
     this.cue[i] = c;
@@ -330,7 +350,7 @@ export function choose(
   const n = cands.n;
   // 1. Each candidate's value without the bonus, its spread, and what it predicts.
   for (let i = 0; i < n; i++) {
-    predictor.predict(cands.cue[i], cands.act[i], cands.dist[i], scratch, cands.place[i]);
+    predictor.predict(cands.cue[i], cands.act[i], cands.dist[i], scratch, cands.place[i], cands.cred[i]);
     cands.value[i] = valueOf(d, offset, scratch, 0, dials.riskTolerance);
     const variance = scratch[CHANNELS] > 0 ? scratch[CHANNELS] : 0;
     cands.spread[i] = Math.sqrt(variance);

@@ -136,7 +136,8 @@ test('founders in the real pipeline: dials from 0 up; deterministic; changes the
     const raw = JSON.parse(JSON.stringify(defaultConfig(48)));
     raw.world.widthCells = 64;
     raw.world.heightCells = 64;
-    raw.founders = { count: 20, radiusM: 400 };
+    // 30 founders since 5.4 (D-122): its two dials shifted the draws, and 20 left 10 alive at day 2, under the bar below.
+    raw.founders = { count: 30, radiusM: 400 };
     const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem((sim) => createMemory(sim, { needGain })) : s));
     if (zeroed) pipeline.splice(pipeline.findIndex((s) => s.name === 'founders') + 1, 0, zero);
     const sim = createSim(validateConfig(raw), pipeline);

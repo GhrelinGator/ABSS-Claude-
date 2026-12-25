@@ -6,7 +6,9 @@
 // Since 3.5 it also keeps hidden-cause nodes (§4.11): what no known cause could explain, set aside with
 // where, in what light and in what season it happened, and learned about like anything seen. Since 3.6b
 // a second, longer kernel ties the gut's part of later pain to acts of eating and drinking (§4.13). Since
-// 3.7d what the hands held as an act began is a cue too, alone and with the thing acted on (§4.16).
+// 3.7d what the hands held as an act began is a cue too, alone and with the thing acted on (§4.16). Since
+// 5.4 place memory also keeps things heard of (§6.8.7): a class and an act another body's message placed in a
+// square, with who told it and how far it is credited, offered by "go there" at that credence and checked on arrival.
 //
 // Every number an agent holds here is learned content, kept in store columns of category `learned`, so
 // a new agent starts with nothing (T5) and the blank-slate guardrail covers it with no extra code. The
@@ -17,7 +19,7 @@ import { STREAM_WORDS, nextFloat } from '../core/rng.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState } from '../sim.ts';
 import { GENETICS_COLUMNS } from '../body/genetics.ts';
-import { ACTS, ACT_COLUMNS, ACT_KINDS, ACT_TALLY_PART, Act, ActEnd, ActTally } from './acts.ts';
+import { ACTS, ACT_COLUMNS, ACT_KINDS, ACT_TALLY_PART, Act, ActEnd, ActTally, PLACE_TARGET } from './acts.ts';
 import type { Candidates, ChoiceDials, Predictor } from './choice.ts';
 import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload, touchOnCue } from './cues.ts';
 import { MIND_DIAL_DEFAULTS } from './dials.ts';
@@ -94,6 +96,13 @@ export const MEMORY_COLUMNS = {
   /** The channel a remembered thing relieved most, and by how much, the last time it was used. */
   placeChannel: { name: 'placeChannel', dtype: 'u8', category: 'learned', width: P * T },
   placeRelief: { name: 'placeRelief', dtype: 'f32', category: 'learned', width: P * T },
+  /**
+   * A thing heard of (§6.8.7): its tell count (0: a thing the agent found itself), the id of the last person who
+   * told it, and its credence q (§6.8.8). Its key is the class and act heard of, its cell the place's centre.
+   */
+  placeHeard: { name: 'placeHeard', dtype: 'u8', category: 'learned', width: P * T },
+  placeTeller: { name: 'placeTeller', dtype: 'u32', category: 'learned', width: P * T },
+  placeCred: { name: 'placeCred', dtype: 'f32', category: 'learned', width: P * T },
   /** Hidden-cause nodes (§4.11.1): serial (0: empty), signature, strength and when last given a residual. */
   nodeId: { name: 'nodeId', dtype: 'u32', category: 'learned', width: N },
   nodePlace: { name: 'nodePlace', dtype: 'u32', category: 'learned', width: N },
@@ -285,6 +294,14 @@ export interface Memory extends Predictor {
   forget(slot: number, key: number, cell: number): void;
   /** The 400 m place of a map cell. */
   placeOfCell(cell: number): number;
+  /** As the Predictor's doors (§6.8.7): a thing heard of, its tell count, and the check made at the last learn(). */
+  tellCount(slot: number, place: number, key: number, teller: number): number;
+  hear(slot: number, place: number, key: number, teller: number, count: number, credence: number, tick: number): number;
+  readonly heardCheck: Float64Array;
+  /** The thing heard of with key `key` at place `place` agent `slot` holds: [tell count, teller, credence], or null. */
+  heardOf(slot: number, place: number, key: number): [number, number, number] | null;
+  /** The map cell at the centre of a 400 m place. */
+  centreCell(place: number): number;
 }
 
 /** How a memory is built. */
@@ -331,6 +348,9 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   let pRelief: Float32Array;
   let pKey: Uint32Array;
   let pCell: Uint32Array;
+  let pHeard: Uint8Array;
+  let pTeller: Uint32Array;
+  let pCred: Float32Array;
   let nId: Uint32Array;
   let nPlace: Uint32Array;
   let nLight: Uint8Array;
@@ -376,6 +396,9 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     pRelief = agents.column<Float32Array>(C.placeRelief.name).data;
     pKey = agents.column<Uint32Array>(C.placeKey.name).data;
     pCell = agents.column<Uint32Array>(C.placeCell.name).data;
+    pHeard = agents.column<Uint8Array>(C.placeHeard.name).data;
+    pTeller = agents.column<Uint32Array>(C.placeTeller.name).data;
+    pCred = agents.column<Float32Array>(C.placeCred.name).data;
     nId = agents.column<Uint32Array>(C.nodeId.name).data;
     nPlace = agents.column<Uint32Array>(C.nodePlace.name).data;
     nLight = agents.column<Uint8Array>(C.nodeLight.name).data;
@@ -853,6 +876,9 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     pCell[j] = 0;
     pChannel[j] = 0;
     pRelief[j] = 0;
+    pHeard[j] = 0;
+    pTeller[j] = 0;
+    pCred[j] = 0;
   }
 
   function remember(a: number, k: number, cell: number, channel: number, relief: number, tick: number): void {
@@ -885,6 +911,9 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
         pCell[o + t] = pCell[o + t + 1];
         pChannel[o + t] = pChannel[o + t + 1];
         pRelief[o + t] = pRelief[o + t + 1];
+        pHeard[o + t] = pHeard[o + t + 1];
+        pTeller[o + t] = pTeller[o + t + 1];
+        pCred[o + t] = pCred[o + t + 1];
       }
       at = T - 1;
     }
@@ -892,6 +921,10 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     pCell[o + at] = cell;
     pChannel[o + at] = channel;
     pRelief[o + at] = relief;
+    // Found by the agent itself: a thing heard of at the same key and cell is now its own (§6.8.7).
+    pHeard[o + at] = 0;
+    pTeller[o + at] = 0;
+    pCred[o + at] = 0;
   }
 
   function forget(a: number, k: number, cell: number): void {
@@ -900,7 +933,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     const o = r * T;
     let left = 0;
     for (let t = 0; t < T; t++) {
-      if (pKey[o + t] === k && pCell[o + t] === cell) clearThing(o + t);
+      if (pKey[o + t] === k && pCell[o + t] === cell && pHeard[o + t] === 0) clearThing(o + t);
       if (pKey[o + t] !== 0) left++;
     }
     if (left === 0) {
@@ -908,6 +941,110 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       pSeen[r] = 0;
     }
   }
+
+  // ---- things heard of (§6.8.7)
+
+  const heightM = config.world.heightCells * cs;
+  const widthM = W * cs;
+
+  /** The map cell at the centre of 400 m place `place` (of the part of it inside the world). */
+  function centreCell(place: number): number {
+    const M = PERCEPTION.placeM;
+    const x0 = (place % placeColumns) * M;
+    const y0 = Math.floor(place / placeColumns) * M;
+    const x1 = x0 + M < widthM ? x0 + M : widthM;
+    const y1 = y0 + M < heightM ? y0 + M : heightM;
+    return Math.floor((y0 + y1) / 2 / cs) * W + Math.floor((x0 + x1) / 2 / cs);
+  }
+
+  /** The thing heard of with key `k` at place `place` that agent `a` holds, as an index into the things' columns, or −1. */
+  function heardAt(a: number, place: number, k: number): number {
+    const r = findPlace(a, place);
+    if (r < 0) return -1;
+    const cell = centreCell(place);
+    for (let t = 0; t < T; t++) {
+      const j = r * T + t;
+      if (pHeard[j] > 0 && pKey[j] === k && pCell[j] === cell) return j;
+    }
+    return -1;
+  }
+
+  function tellCount(a: number, place: number, k: number, teller: number): number {
+    const j = heardAt(a, place, k);
+    if (j < 0) return 1;
+    const n = pHeard[j];
+    return teller !== 0 && teller !== pTeller[j] && n < 255 ? n + 1 : n;
+  }
+
+  /**
+   * Agent `a` was told by `teller` of (class, act) key `k` at place `place` (§6.8.7), its tell count now `n` and its
+   * credence `q`: updated if held as heard; else in an empty place in the place's record, or in place of the thing
+   * heard of of least credence there (the first on a tie), never of a thing it found itself; a place not held takes a
+   * record as §4.10.4 says. Returns 1 entered, 2 told again, 0 no room.
+   */
+  function hear(a: number, place: number, k: number, teller: number, n: number, q: number, tick: number): number {
+    const cell = centreCell(place);
+    let r = findPlace(a, place);
+    if (r < 0) {
+      const base = a * P;
+      for (let x = 0; x < P; x++) {
+        const j = base + x;
+        if (pId[j] === 0) {
+          r = j;
+          break;
+        }
+        if (r < 0 || pSeen[j] < pSeen[r]) r = j;
+      }
+      pId[r] = place + 1;
+      pSeen[r] = tick;
+      for (let t = 0; t < T; t++) clearThing(r * T + t);
+    }
+    const o = r * T;
+    let at = -1;
+    for (let t = 0; t < T; t++) {
+      const j = o + t;
+      if (pHeard[j] > 0 && pKey[j] === k && pCell[j] === cell) {
+        pHeard[j] = n < 255 ? n : 255;
+        pTeller[j] = teller;
+        pCred[j] = q;
+        tally[ActTally.HEARD_RETOLD] += 1;
+        return 2;
+      }
+    }
+    for (let t = 0; t < T && at < 0; t++) if (pKey[o + t] === 0) at = t;
+    if (at < 0) {
+      for (let t = 0; t < T; t++) {
+        if (pHeard[o + t] > 0 && (at < 0 || pCred[o + t] < pCred[o + at])) at = t;
+      }
+    }
+    if (at < 0) {
+      tally[ActTally.HEARD_NO_ROOM] += 1;
+      return 0;
+    }
+    const j = o + at;
+    pKey[j] = k;
+    pCell[j] = cell;
+    pChannel[j] = 0;
+    pRelief[j] = 0;
+    pHeard[j] = n < 1 ? 1 : n < 255 ? n : 255;
+    pTeller[j] = teller;
+    pCred[j] = q;
+    tally[ActTally.HEARD_ENTERED] += 1;
+    return 1;
+  }
+
+  /** Remove thing `j` of agent `a` (an index into the things' columns), and its place's record if it held nothing else. */
+  function removeThing(j: number): void {
+    clearThing(j);
+    const r = Math.floor(j / T);
+    for (let t = 0; t < T; t++) if (pKey[r * T + t] !== 0) return;
+    pId[r] = 0;
+    pSeen[r] = 0;
+  }
+
+  /** After learn(): [0] −1 if no walk to a thing heard of was checked at this look, 0 a miss, 1 a hit; [1] its teller. */
+  const heardCheck = new Float64Array(2);
+  heardCheck[0] = -1;
 
   // ---- hidden-cause nodes (§4.11)
 
@@ -1164,6 +1301,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     const gutBefore = gutAt[slot];
     const gutNow = Math.fround(gutPain);
     gutAt[slot] = gutNow;
+    heardCheck[0] = -1;
     if (act === Act.NONE) return;
     const tick = state.tick;
     readDials(slot);
@@ -1253,6 +1391,25 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
         }
         if (outcome[ch] < 0) remember(slot, targetKey, cell, ch, -outcome[ch], tick);
       }
+    } else if (act === Act.APPROACH && actSource[slot] === PLACE_TARGET) {
+      // A walk to a thing heard of (§6.8.7): done, this look checks it, a hit if the class is among its percepts
+      // and a miss if not; failed, it is removed uncounted, as a failed walk forgets a thing found; either way it goes.
+      const how = actEnd[slot];
+      const k = actRef[slot] >>> 0;
+      const j = how === ActEnd.DONE || how === ActEnd.FAILED ? heardAt(slot, cuePayload(target), k) : -1;
+      if (j >= 0) {
+        if (how === ActEnd.DONE) {
+          const c = cueOfKey(k);
+          let hit = false;
+          for (let i = 0; i < look.n && !hit; i++) hit = look.cue[i] === c;
+          heardCheck[0] = hit ? 1 : 0;
+          heardCheck[1] = pTeller[j];
+          tally[hit ? ActTally.HEARD_HITS : ActTally.HEARD_MISSES] += 1;
+        } else {
+          tally[ActTally.HEARD_FAILED] += 1;
+        }
+        removeThing(j);
+      }
     }
   }
 
@@ -1271,11 +1428,30 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       for (let t = 0; t < T; t++) {
         const j = (base + r) * T + t;
         if (pKey[j] === 0) continue;
-        // What it would be worth now: the relief it gave, to the drive as it is now.
-        const d = drives[offset + pChannel[j]];
-        let next = d - pRelief[j];
-        if (next < 0) next = 0;
-        const score = d * d - next * next;
+        let score: number;
+        if (pHeard[j] > 0) {
+          // A thing heard of (§6.8.7): q × the worth now of the relief the agent's own prediction for it gives on its
+          // most relieving channel, now and later; never offered if it predicts no relief, or nothing.
+          const s = find(slot, pKey[j]);
+          if (s < 0) continue;
+          let most = 0;
+          for (let ch = 0; ch < CHANNELS; ch++) {
+            const c = now[s * CHANNELS + ch] + later[s * CHANNELS + ch];
+            if (!(c < 0)) continue;
+            const d = drives[offset + ch];
+            let next = d + c;
+            if (next < 0) next = 0;
+            const w = d * d - next * next;
+            if (w > most) most = w;
+          }
+          score = pCred[j] * most;
+        } else {
+          // What it would be worth now: the relief it gave, to the drive as it is now.
+          const d = drives[offset + pChannel[j]];
+          let next = d - pRelief[j];
+          if (next < 0) next = 0;
+          score = d * d - next * next;
+        }
         if (!(score > 0)) continue;
         // Into the best few; ties keep the earlier thing.
         let at = found;
@@ -1300,6 +1476,21 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       const c = cueOfKey(k);
       const act = actOfKey(k);
       const cell = pCell[j];
+      if (pHeard[j] > 0) {
+        // Valued as the act on the class heard of, at its credence; chosen, a walk to the place (§6.8.7).
+        const cx = ((cell % W) + 0.5) * cs;
+        const cy = (Math.floor(cell / W) + 0.5) * cs;
+        const dx = cx - x;
+        const dy = cy - y;
+        const n0 = cands.n;
+        cands.add(act, c, PLACE_TARGET, k, cx, cy, Math.sqrt(dx * dx + dy * dy), there);
+        if (cands.n > n0) {
+          cands.heard[n0] = 1;
+          cands.cred[n0] = pCred[j];
+          tally[ActTally.HEARD_OFFERED] += 1;
+        }
+        continue;
+      }
       let seen = false;
       for (let i = 0; i < cands.n; i++) {
         if (cands.source[i] === PerceptSource.CELL && cands.ref[i] === cell && cands.cue[i] === c && cands.act[i] === act) seen = true;
@@ -1408,7 +1599,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     ctxDone |= 1 << act;
   }
 
-  function predict(c: number, act: number, distM: number, out: Float64Array, there = 0): void {
+  function predict(c: number, act: number, distM: number, out: Float64Array, there = 0, credence = 1): void {
     if ((ctxDone & (1 << act)) === 0) contextFor(act);
     const o = act * CHANNELS;
     for (let ch = 0; ch < CHANNELS; ch++) out[ch] = pav[ch] + ctxAct[o + ch] + trip[ch] * distM;
@@ -1453,7 +1644,9 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       return;
     }
     const f = s * CHANNELS;
-    for (let ch = 0; ch < CHANNELS; ch++) out[ch] += now[f + ch] + later[f + ch];
+    if (credence === 1) for (let ch = 0; ch < CHANNELS; ch++) out[ch] += now[f + ch] + later[f + ch];
+    // A thing heard of (§6.8.7): what the act on it brings, now and later, at its credence.
+    else for (let ch = 0; ch < CHANNELS; ch++) out[ch] += credence * (now[f + ch] + later[f + ch]);
     out[CHANNELS] = effective(vNow[s], s, k, tickNow);
     out[CHANNELS + 1] = vPain[s];
   }
@@ -1564,5 +1757,13 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     remember,
     forget,
     placeOfCell,
+    tellCount,
+    hear,
+    heardCheck,
+    heardOf: (slot, place, k) => {
+      const j = heardAt(slot, place, k);
+      return j < 0 ? null : [pHeard[j], pTeller[j], pCred[j]];
+    },
+    centreCell,
   };
 }

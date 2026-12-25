@@ -125,7 +125,7 @@ function emptyLook(place: number): Percepts {
 }
 
 test('the dial and the act: coining a liability centred on 0, appended 23rd; signal act 17; speaking a little above standing', () => {
-  assert.equal(GENE_DIALS[GENE_DIALS.length - 1].dial, COINING_PROPENSITY, 'appended last');
+  assert.equal(GENE_DIALS[DialIndex.COINING_PROPENSITY].dial, COINING_PROPENSITY, 'appended 23rd (5.4 appended two after it)');
   assert.equal(DialIndex.COINING_PROPENSITY, 22);
   const g = GENE_DIALS[DialIndex.COINING_PROPENSITY];
   assert.equal(COINING_PROPENSITY.neutral, 0);

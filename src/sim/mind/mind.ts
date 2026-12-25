@@ -14,19 +14,19 @@ import { ticksPerYear } from '../core/clock.ts';
 import { LIFECOURSE, bodyYears, clockFactorOf } from '../body/lifecourse.ts';
 import { SLEEP, SLEEP_COLUMNS } from '../body/sleep.ts';
 import { OBJECT_STORE } from '../world/materials.ts';
-import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, createActs, declareActs } from './acts.ts';
+import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, PLACE_TARGET, createActs, declareActs } from './acts.ts';
 import { CHOICE, Candidates, DEFAULT_CHOICE_DIALS, PREDICTION_LENGTH, choose, gatherCandidates, interrupts } from './choice.ts';
 import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
-import { CueKind, SELF_CUE, cue, cueKind } from './cues.ts';
+import { CueKind, SELF_CUE, cue, cueKind, cuePayload } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
 import { Looks, PerceptSource, Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
-import { createMemory, declareMemory } from './memory.ts';
+import { createMemory, declareMemory, keyOf } from './memory.ts';
 import { createLedger, declareLedger } from './ledger.ts';
 import type { Ledger, LedgerOptions } from './ledger.ts';
 import { createCopying, declareCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
-import { createSignals, declareSignals } from './signals.ts';
+import { CREDENCE, createSignals, credence, declareSignals, heardOfIn } from './signals.ts';
 import { MIND_DIAL_DEFAULTS } from './dials.ts';
 import type { SignalOptions } from './signals.ts';
 
@@ -53,7 +53,8 @@ export interface RearingActsOptions {
 /**
  * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
  * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), `otherSex` false
- * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), and `signals` and `coining` false (§6.8.11) are null models.
+ * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), and `signals`, `coining` and `transmission` false
+ * (§6.8.11) are null models.
  */
 export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions;
 
@@ -125,6 +126,36 @@ export function sucklingTerm(cands: Candidates, dial: number, u: number): void {
 }
 
 /**
+ * disclosureTendency (§6.8.9): for agent `slot` (id `me`) with the dial at `dial` and softmax temperature `temperature`,
+ * a signal at a person the look names and sees attending the chooser gains max(0, dial) × the chooser's bond to that
+ * person now × the temperature on its innate term, so the dial × the bond is added to its log-odds against every other
+ * candidate. A person the ledger does not hold, or not seen attending, gains nothing; so does every other candidate.
+ * Returns how many candidates gained.
+ */
+export function disclosureTerm(ledger: Ledger, slot: number, me: number, look: Percepts, cands: Candidates, dial: number, temperature: number): number {
+  if (!(dial > 0)) return 0;
+  const atMe = cue(CueKind.INDIVIDUAL, me);
+  let gained = 0;
+  for (let i = 0; i < cands.n; i++) {
+    if (cands.act[i] !== Act.SIGNAL) continue;
+    const who = cands.ref[i];
+    for (let j = 0; j < look.n; j++) {
+      if (look.source[j] !== PerceptSource.AGENT || look.ref[j] !== who || cueKind(look.cue[j]) !== CueKind.INDIVIDUAL) continue;
+      if (look.doing[j] === Act.ATTEND && look.doingOn[j] === atMe) {
+        const e = ledger.find(slot, who);
+        const b = e >= 0 ? ledger.bond(slot, e) : 0;
+        if (b > 0) {
+          cands.innate[i] += dial * b * temperature;
+          gained++;
+        }
+      }
+      break;
+    }
+  }
+  return gained;
+}
+
+/**
  * Build the mind system with a given predictor factory: memory in the real pipeline (`mind` below), the
  * blank predictor for the random-policy baseline (`blankMind`), or a stand-in in tests. `options.copying`
  * false leaves out practice by watching (§5.11.6), the null model for copying; `options.separation` false
@@ -166,6 +197,12 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       // out; the columns are there either way.
       const signalling = options.signals !== false;
       const signals = createSignals(sim, tally, options);
+      // What is decoded of an absent place enters place memory as a thing heard of (§6.8.7), unless left out; how
+      // far a teller is credited (§6.8.8) and the pull to signal at those watching (§6.8.9) read the genome.
+      const transmitting = signalling && options.transmission !== false && predictor.hear !== undefined && predictor.tellCount !== undefined;
+      const heardOf = new Uint32Array(3);
+      const reliabilityName = GENETICS_COLUMNS.reliabilityBias.name;
+      const disclosureName = GENETICS_COLUMNS.disclosureTendency.name;
       const recallEpisode = predictor.recallEpisode ? predictor.recallEpisode.bind(predictor) : undefined;
       const hearingContext = predictor.hearingContext ? predictor.hearingContext.bind(predictor) : undefined;
       const rateOf = (slot: number) => (predictor.learningRateOf ? predictor.learningRateOf(slot) : MIND_DIAL_DEFAULTS.learningRate);
@@ -227,6 +264,30 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         sucklingTerm(cands, agents.column<Float64Array>(pullName).data[slot], h > t ? h : t);
       }
 
+      /** Agent `slot`'s credence in what the person with id `teller` (0: no one known) told it, the `count`th to tell it (§6.8.8). */
+      function credenceOf(slot: number, teller: number, count: number): number {
+        const e = teller !== 0 ? ledger.find(slot, teller) : -1;
+        const r = e >= 0 ? ledger.reliability(slot, e) : 1;
+        const others = count - 1 < CREDENCE.othersMost ? count - 1 : CREDENCE.othersMost;
+        const rb = agents.hasColumn(reliabilityName) ? agents.column<Float64Array>(reliabilityName).data[slot] : MIND_DIAL_DEFAULTS.reliabilityBias;
+        return credence(r, rb, copying.modelWeight(slot, e, others));
+      }
+
+      /** What agent `slot` just decoded, if it names an absent place, a class and an act, enters place memory (§6.8.7). */
+      function transmit(slot: number): void {
+        if (!heardOfIn(signals.decoded, look.place, heardOf)) return;
+        const place = cuePayload(heardOf[0]);
+        const key = keyOf(heardOf[1], heardOf[2]);
+        const teller = signals.decoded.from;
+        const count = predictor.tellCount!(slot, place, key, teller);
+        predictor.hear!(slot, place, key, teller, count, credenceOf(slot, teller, count), state.tick);
+      }
+
+      function disclosed(slot: number, temperature: number): void {
+        if (!agents.hasColumn(disclosureName)) return;
+        tally[ActTally.DISCLOSED] += disclosureTerm(ledger, slot, agents.id.data[slot], look, cands, agents.column<Float64Array>(disclosureName).data[slot], temperature);
+      }
+
       function heldCuesOf(slot: number): number {
         const n = acts.heldBy(slot, heldIds);
         const material = objects.column<Uint8Array>('material').data;
@@ -255,8 +316,12 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         look.touchN = acts.touchOf(slot, look.touch);
         // The act that just ended is learned from before the next is chosen (§4.10.2).
         if (predictor.learn) predictor.learn(slot, look, drives, 0, intero.gutPain(slot));
-        // A message waiting is decoded at the look, before anything is chosen, and forgotten (§6.8.6).
-        if (signalling) signals.decode(slot, look, state.tick, hearingContext, rateOf(slot));
+        // A walk to a thing heard of, checked at this look, counts for or against its teller (§6.8.7, §6.8.8).
+        const check = predictor.heardCheck;
+        if (check !== undefined && check[0] >= 0) ledger.checked(slot, check[1], check[0] === 1);
+        // A message waiting is decoded at the look, before anything is chosen, and forgotten (§6.8.6); an absent place
+        // it names with a class and an act is a thing heard of (§6.8.7).
+        if (signalling && signals.decode(slot, look, state.tick, hearingContext, rateOf(slot)) && transmitting) transmit(slot);
         if (mustSleep(slot)) {
           // Not a choice: the body sleeps, and the act is marked as a sleep it could not refuse (ref 1).
           acts.begin(slot, Act.SLEEP, SELF_CUE, 0, UNREFUSED, 0, 0, drives, 0);
@@ -278,8 +343,17 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const dials = predictor.dials ?? DEFAULT_CHOICE_DIALS;
         // What it saw others do pulls toward the same acts (§5.14.4).
         copying.pull(slot, cands, dials.explorationTemperature);
+        // A signal at a person watching it gains by the bond (§6.8.9).
+        if (says) disclosed(slot, dials.explorationTemperature);
         const rng = agents.column<Uint32Array>('rng').data;
         const i = choose(cands, predictor, drives, 0, prediction, rng, slot * STREAM_WORDS, dials);
+        if (cands.heard[i] === 1) {
+          // A thing heard of: a walk to the place it was heard of, to see (§6.8.7).
+          acts.begin(slot, Act.APPROACH, cands.place[i], PLACE_TARGET, cands.ref[i], cands.x[i], cands.y[i], drives, 0);
+          tally[ActTally.HEARD_GONE] += 1;
+          tally[ActTally.DECISIONS] += 1;
+          return;
+        }
         // What the person to be attended looks like now, to tell an injury that appears while it is watched (§5.14.2).
         if (cands.act[i] === Act.ATTEND) copying.began(slot, look, cands.ref[i]);
         // The message is fixed as the signal begins (§6.8.1), from the look it was chosen by.
