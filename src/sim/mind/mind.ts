@@ -14,15 +14,15 @@ import { ticksPerYear } from '../core/clock.ts';
 import { LIFECOURSE, bodyYears, clockFactorOf } from '../body/lifecourse.ts';
 import { SLEEP, SLEEP_COLUMNS } from '../body/sleep.ts';
 import { OBJECT_STORE } from '../world/materials.ts';
-import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, PLACE_TARGET, createActs, declareActs } from './acts.ts';
+import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, PERSON_PLACE, PLACE_TARGET, createActs, declareActs } from './acts.ts';
 import { CHOICE, Candidates, DEFAULT_CHOICE_DIALS, PREDICTION_LENGTH, choose, gatherCandidates, interrupts } from './choice.ts';
 import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
 import { CueKind, SELF_CUE, cue, cueKind, cuePayload } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
-import { Looks, PerceptSource, Percepts, createPerception, declarePerception, touchClass } from './perception.ts';
+import { Looks, PerceptSource, Percepts, createPerception, declarePerception, placeColumnsOf, placeIndex, touchClass } from './perception.ts';
 import { createMemory, declareMemory, keyOf } from './memory.ts';
-import { createLedger, declareLedger } from './ledger.ts';
+import { LEDGER, createLedger, declareLedger } from './ledger.ts';
 import type { Ledger, LedgerOptions } from './ledger.ts';
 import { createCopying, declareCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
@@ -51,12 +51,20 @@ export interface RearingActsOptions {
 }
 
 /**
+ * Whether "go there" offers the spot where each of the persons perceived most recently was last perceived (§5.18.2);
+ * false is the null model for §5.18 (§5.18.6). Default true.
+ */
+export interface LastSeenOptions {
+  lastSeen?: boolean;
+}
+
+/**
  * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
  * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), `otherSex` false
- * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), and `signals`, `coining` and `transmission` false
- * (§6.8.11) are null models.
+ * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), `signals`, `coining` and `transmission` false
+ * (§6.8.11), and `lastSeen` false (§5.18.6) are null models.
  */
-export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions;
+export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions & LastSeenOptions;
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -156,6 +164,48 @@ export function disclosureTerm(ledger: Ledger, slot: number, me: number, look: P
 }
 
 /**
+ * "Go there" for persons (§5.18.2, §5.18.3): for agent `slot` standing at (`x`, `y`), the spots where the persons its
+ * ledger holds and `look` does not name were last perceived, the `LEDGER.recalled` most recent farther than reach, each
+ * added to `cands` as approach on the person's individual cue, target kind `PERSON_PLACE`, reference the person's id,
+ * at the spot, with the spot's 400 m place (`columns` from `placeColumnsOf`) as where it is valued. `spots` is room for
+ * 3 × `LEDGER.recalled` numbers. Returns how many were added.
+ */
+export function spotCandidates(ledger: Ledger, slot: number, look: Percepts, x: number, y: number, columns: number, cands: Candidates, spots: Float64Array): number {
+  const n = ledger.recent(slot, look, x, y, ACTS.reachM, spots);
+  let added = 0;
+  for (let q = 0; q < n; q++) {
+    const id = spots[q * 3];
+    const sx = spots[q * 3 + 1];
+    const sy = spots[q * 3 + 2];
+    const dx = sx - x;
+    const dy = sy - y;
+    const n0 = cands.n;
+    cands.add(Act.APPROACH, cue(CueKind.INDIVIDUAL, id), PERSON_PLACE, id, sx, sy, Math.sqrt(dx * dx + dy * dy), cue(CueKind.PLACE, placeIndex(sx, sy, columns)));
+    if (cands.n > n0) added++;
+  }
+  return added;
+}
+
+/** How a walk to where a person was last perceived ended, as the next look checks it (§5.18.4). */
+export const SpotCheck = { NONE: 0, FOUND: 1, MISSED: 2, FAILED: 3 } as const;
+
+/**
+ * Agent `slot`'s walk to where the person with id `id` was last perceived ended `how` (an `ActEnd`), and `look` is the
+ * look that follows (§5.18.4): done and the look names the person, FOUND; done and it does not, MISSED, and failed,
+ * FAILED, both forgetting the spot; still going (out of time or interrupted), NONE, the spot kept.
+ */
+export function spotCheck(ledger: Ledger, slot: number, look: Percepts, how: number, id: number): number {
+  if (how !== ActEnd.DONE && how !== ActEnd.FAILED) return SpotCheck.NONE;
+  if (how === ActEnd.DONE) {
+    for (let j = 0; j < look.n; j++) {
+      if (look.source[j] === PerceptSource.AGENT && cueKind(look.cue[j]) === CueKind.INDIVIDUAL && look.ref[j] === id) return SpotCheck.FOUND;
+    }
+  }
+  ledger.forgetSpot(slot, id);
+  return how === ActEnd.DONE ? SpotCheck.MISSED : SpotCheck.FAILED;
+}
+
+/**
  * Build the mind system with a given predictor factory: memory in the real pipeline (`mind` below), the
  * blank predictor for the random-policy baseline (`blankMind`), or a stand-in in tests. `options.copying`
  * false leaves out practice by watching (§5.11.6), the null model for copying; `options.separation` false
@@ -234,6 +284,16 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       const pull = suckling && options.sucklingPull !== false;
       const pullName = GENETICS_COLUMNS.sucklingPull.name;
       const infantClock = clockFactorOf(config);
+      // Where persons not in sight were last perceived (§5.18): offered by "go there", unless left out.
+      const lastSeen = options.lastSeen !== false;
+      const placeColumns = placeColumnsOf(config);
+      const spots = new Float64Array(3 * LEDGER.recalled);
+      let posX = agents.column<Float64Array>('x').data;
+      let posY = agents.column<Float64Array>('y').data;
+      let actKindOf = agents.column<Uint8Array>(ACT_COLUMNS.actKind.name).data;
+      let actEndOf = agents.column<Uint8Array>(ACT_COLUMNS.actEnd.name).data;
+      let actSourceOf = agents.column<Uint8Array>(ACT_COLUMNS.actSource.name).data;
+      let actRefOf = agents.column<Float64Array>(ACT_COLUMNS.actRef.name).data;
 
       /** Is agent `slot`'s own body old enough to mate (§5.13.4)? */
       function grown(slot: number): boolean {
@@ -288,6 +348,18 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         tally[ActTally.DISCLOSED] += disclosureTerm(ledger, slot, agents.id.data[slot], look, cands, agents.column<Float64Array>(disclosureName).data[slot], temperature);
       }
 
+      function offerSpots(slot: number): void {
+        tally[ActTally.PERSON_OFFERED] += spotCandidates(ledger, slot, look, posX[slot], posY[slot], placeColumns, cands, spots);
+      }
+
+      function checkSpot(slot: number): void {
+        if (actKindOf[slot] !== Act.APPROACH || actSourceOf[slot] !== PERSON_PLACE) return;
+        const r = spotCheck(ledger, slot, look, actEndOf[slot], actRefOf[slot]);
+        if (r === SpotCheck.FOUND) tally[ActTally.PERSON_FOUND] += 1;
+        else if (r === SpotCheck.MISSED) tally[ActTally.PERSON_MISSED] += 1;
+        else if (r === SpotCheck.FAILED) tally[ActTally.PERSON_FAILED] += 1;
+      }
+
       function heldCuesOf(slot: number): number {
         const n = acts.heldBy(slot, heldIds);
         const material = objects.column<Uint8Array>('material').data;
@@ -319,6 +391,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         // A walk to a thing heard of, checked at this look, counts for or against its teller (§6.8.7, §6.8.8).
         const check = predictor.heardCheck;
         if (check !== undefined && check[0] >= 0) ledger.checked(slot, check[1], check[0] === 1);
+        // A walk to where a person was last perceived, checked at this look (§5.18.4).
+        if (lastSeen) checkSpot(slot);
         // A message waiting is decoded at the look, before anything is chosen, and forgotten (§6.8.6); an absent place
         // it names with a class and an act is a thing heard of (§6.8.7).
         if (signalling && signals.decode(slot, look, state.tick, hearingContext, rateOf(slot)) && transmitting) transmit(slot);
@@ -336,6 +410,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const says = signalling && signals.draft(slot, recallEpisode);
         gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckles, lifts, carried, says);
         if (predictor.recall) predictor.recall(slot, look, cands, drives, 0);
+        // And where persons not in sight were last perceived (§5.18.2).
+        if (lastSeen) offerSpots(slot);
         if (mating) averse(slot);
         if (otherSex) drawn(slot);
         if (pull && suckles) pulled(slot);
@@ -358,6 +434,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         if (cands.act[i] === Act.ATTEND) copying.began(slot, look, cands.ref[i]);
         // The message is fixed as the signal begins (§6.8.1), from the look it was chosen by.
         if (cands.act[i] === Act.SIGNAL) signals.commit(slot, look, state.tick);
+        // A walk to where a person was last perceived (§5.18.4).
+        if (cands.source[i] === PERSON_PLACE) tally[ActTally.PERSON_GONE] += 1;
         acts.begin(slot, cands.act[i], cands.cue[i], cands.source[i], cands.ref[i], cands.x[i], cands.y[i], drives, 0, cands.hand[i]);
         tally[ActTally.DECISIONS] += 1;
       }
@@ -378,6 +456,12 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const before = agents.column<Float32Array>(ACT_COLUMNS.actDrives.name).data;
         const refOf = agents.column<Float64Array>(ACT_COLUMNS.actRef.name).data;
         pressure = agents.hasColumn(SLEEP_COLUMNS.sleepPressure.name) ? agents.column<Float64Array>(SLEEP_COLUMNS.sleepPressure.name).data : null;
+        posX = agents.column<Float64Array>('x').data;
+        posY = agents.column<Float64Array>('y').data;
+        actKindOf = kind;
+        actEndOf = end;
+        actSourceOf = agents.column<Uint8Array>(ACT_COLUMNS.actSource.name).data;
+        actRefOf = refOf;
 
         // What a dead body held drops where it lay; a dead body's burden is set down, and no one carries the dead (§5.15.2).
         if (objects.count > 0) {
@@ -447,8 +531,9 @@ export const mind: SystemDef = mindSystem(createMemory);
 
 /**
  * The same mind with a predictor that never learns: the random-policy baseline (§4.9, §7.1). It learns
- * nothing by watching either, keeps no pulls (§5.14.6), and does not signal (§6.8.11).
+ * nothing by watching either, keeps no pulls (§5.14.6), does not signal (§6.8.11), and, remembering no things,
+ * is offered no spot where a person was last perceived (§5.18.6).
  */
-export const blankMind: SystemDef = mindSystem(() => BLANK_PREDICTOR, { vicarious: false, signals: false });
+export const blankMind: SystemDef = mindSystem(() => BLANK_PREDICTOR, { vicarious: false, signals: false, lastSeen: false });
 
 export { CHOICE };
