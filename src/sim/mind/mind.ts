@@ -26,6 +26,8 @@ import { createLedger, declareLedger } from './ledger.ts';
 import type { Ledger, LedgerOptions } from './ledger.ts';
 import { createCopying, declareCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
+import { createSignals, declareSignals } from './signals.ts';
+import type { SignalOptions } from './signals.ts';
 
 /**
  * Whether mate is offered (§5.13.6); false is the null model for mating's description. `otherSex` false leaves
@@ -50,9 +52,9 @@ export interface RearingActsOptions {
 /**
  * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
  * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), `otherSex` false
- * (§5.16.3), and `sucklingPull` and `birthBond` false (§5.17.3) are null models.
+ * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), and `signals` and `coining` false (§6.8.11) are null models.
  */
-export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions;
+export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions;
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -139,6 +141,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       declareMemory(state);
       declareLedger(state);
       declareCopying(state);
+      declareSignals(state);
       state.addPart(actTally());
     },
     create(sim: Sim) {
@@ -158,6 +161,10 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       // learned as pain, and what was seen done pulls toward the same act (§5.14).
       const copying = createCopying(sim, ledger, tally, options);
       const predictor = makePredictor(sim);
+      // Signals (§6.8): offered when there is something to say, unless left out; the columns are there either way.
+      const signalling = options.signals !== false;
+      const signals = createSignals(sim, tally, options);
+      const recallEpisode = predictor.recallEpisode ? predictor.recallEpisode.bind(predictor) : undefined;
       const ticksPerHour = Math.max(1, Math.round(config.time.ticksPerDay / 24));
       const look = new Percepts();
       const cands = new Candidates();
@@ -254,7 +261,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const carried = acts.carryingOf(slot);
         const lifts = carrying && carried === 0 && acts.carriedByOf(slot) === 0;
         const suckles = suckling && young(slot);
-        gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckles, lifts, carried);
+        // Something to say: its record of most worth in about the last day (§6.8.3).
+        const says = signalling && signals.draft(slot, recallEpisode);
+        gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckles, lifts, carried, says);
         if (predictor.recall) predictor.recall(slot, look, cands, drives, 0);
         if (mating) averse(slot);
         if (otherSex) drawn(slot);
@@ -267,6 +276,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const i = choose(cands, predictor, drives, 0, prediction, rng, slot * STREAM_WORDS, dials);
         // What the person to be attended looks like now, to tell an injury that appears while it is watched (§5.14.2).
         if (cands.act[i] === Act.ATTEND) copying.began(slot, look, cands.ref[i]);
+        // The message is fixed as the signal begins (§6.8.1), from the look it was chosen by.
+        if (cands.act[i] === Act.SIGNAL) signals.commit(slot, look, state.tick);
         acts.begin(slot, cands.act[i], cands.cue[i], cands.source[i], cands.ref[i], cands.x[i], cands.y[i], drives, 0, cands.hand[i]);
         tally[ActTally.DECISIONS] += 1;
       }
@@ -277,6 +288,7 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         acts.refresh();
         ledger.refresh();
         copying.refresh();
+        signals.refresh();
         if (predictor.refresh) predictor.refresh();
         const alive = agents.alive.data;
         const sex = agents.column<Uint8Array>(BODY_COLUMNS.sex.name).data;
@@ -342,6 +354,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
           const slot = shuffle[i];
           if (alive[slot] === 1) acts.run(slot);
         }
+
+        // 3. Whoever attends a body that stood signalling, within voice range, takes its message in (§6.8.4).
+        if (signalling) signals.takeIn(acts, tick);
       };
     },
   });
@@ -352,8 +367,8 @@ export const mind: SystemDef = mindSystem(createMemory);
 
 /**
  * The same mind with a predictor that never learns: the random-policy baseline (§4.9, §7.1). It learns
- * nothing by watching either, and keeps no pulls (§5.14.6).
+ * nothing by watching either, keeps no pulls (§5.14.6), and does not signal (§6.8.11).
  */
-export const blankMind: SystemDef = mindSystem(() => BLANK_PREDICTOR, { vicarious: false });
+export const blankMind: SystemDef = mindSystem(() => BLANK_PREDICTOR, { vicarious: false, signals: false });
 
 export { CHOICE };

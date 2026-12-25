@@ -107,6 +107,11 @@ export const MEMORY_COLUMNS = {
   epiNodes: { name: 'epiNodes', dtype: 'u32', category: 'learned', width: E * K.activeNodes },
   /** A consume record's credit on pain from the second kernel, beyond its general credit (§4.13.2). */
   epiGut: { name: 'epiGut', dtype: 'f32', category: 'learned', width: E },
+  /**
+   * Each record's act's outcome valued with the drives at its start, signed: relief positive, harm negative
+   * (`worthOf`, §4.10.4), kept for recall when signalling (§4.7.7, §6.8.3).
+   */
+  epiWorth: { name: 'epiWorth', dtype: 'f32', category: 'learned', width: E },
   /** The part of pain the gut added as the act under way began (§4.13.1): body state, like actDrives. */
   actGutPain: { name: 'actGutPain', dtype: 'f32', category: 'body' },
 } as const satisfies Record<string, ColumnSpec>;
@@ -244,8 +249,13 @@ export interface Memory extends Predictor {
    * with the gut's part of the pain error, `gutError`, by the second kernel (§4.13.2).
    */
   credit(slot: number, error: ArrayLike<number>, tick: number, gutError?: number): void;
-  /** Push an ended act into the buffer, with the (node, act) keys of the nodes active then; closes the oldest record if it is full. */
-  push(slot: number, key: number, placeKey: number, tick: number, node0?: number, node1?: number): void;
+  /**
+   * Push an ended act into the buffer, with the (node, act) keys of the nodes active then and its outcome's worth
+   * (§6.8.3; 0 if not given); closes the oldest record if it is full.
+   */
+  push(slot: number, key: number, placeKey: number, tick: number, node0?: number, node1?: number, worth?: number): void;
+  /** As the Predictor's door (§6.8.3): agent `slot`'s record of most worth, if any reaches the least worth remembered. */
+  recallEpisode(slot: number, out: Uint32Array): boolean;
   /** The error of the last update. */
   readonly error: Float64Array;
   /** What no key of the last update absorbed: error × R ÷ (Σv + R) (§4.11.4). */
@@ -327,6 +337,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   let nSerial: Uint32Array;
   let eNodes: Uint32Array;
   let eGut: Float32Array;
+  let eWorth: Float32Array;
   let gutAt: Float32Array;
   let rng: Uint32Array;
   let ax: Float64Array;
@@ -371,6 +382,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     nSerial = agents.column<Uint32Array>(C.nodeSerial.name).data;
     eNodes = agents.column<Uint32Array>(C.epiNodes.name).data;
     eGut = agents.column<Float32Array>(C.epiGut.name).data;
+    eWorth = agents.column<Float32Array>(C.epiWorth.name).data;
     gutAt = agents.column<Float32Array>(C.actGutPain.name).data;
     rng = agents.column<Uint32Array>('rng').data;
     ax = agents.column<Float64Array>('x').data;
@@ -761,7 +773,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     }
   }
 
-  function push(a: number, k: number, placeKey: number, tick: number, node0 = 0, node1 = 0): void {
+  function push(a: number, k: number, placeKey: number, tick: number, node0 = 0, node1 = 0, worth = 0): void {
     const j = a * E + eNext[a];
     if (eKey[j] !== 0) close(a, j, tick);
     eKey[j] = k;
@@ -770,9 +782,47 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     eNodes[j * K.activeNodes] = node0;
     eNodes[j * K.activeNodes + 1] = node1;
     eGut[j] = 0;
+    eWorth[j] = worth;
     const o = j * CHANNELS;
     for (let ch = 0; ch < CHANNELS; ch++) eCredit[o + ch] = 0;
     eNext[a] = (eNext[a] + 1) % E;
+  }
+
+  /**
+   * Recall for a signal (§6.8.3): the record with the largest |worth|, the newest on a tie, if that reaches the
+   * least worth remembered; its act kind, target cue, place cue, and the cue of its first node if still held.
+   */
+  function recallEpisode(a: number, out: Uint32Array): boolean {
+    let best = -1;
+    let bestW = 0;
+    for (let r = 0; r < E; r++) {
+      const j = a * E + r;
+      if (eKey[j] === 0) continue;
+      const w = Math.abs(eWorth[j]);
+      if (!(w >= K.rememberAbove)) continue;
+      if (best < 0 || w > bestW || (w === bestW && eEnd[j] > eEnd[best])) {
+        best = j;
+        bestW = w;
+      }
+    }
+    if (best < 0) return false;
+    const k = eKey[best];
+    out[0] = actOfKey(k);
+    out[1] = cueOfKey(k);
+    out[2] = cueOfKey(ePlace[best]);
+    out[3] = 0;
+    const nk = eNodes[best * K.activeNodes];
+    if (nk !== 0) {
+      const nc = cueOfKey(nk);
+      const serial = cuePayload(nc);
+      for (let q = 0; q < N; q++) {
+        if (nId[a * N + q] === serial) {
+          out[3] = nc;
+          break;
+        }
+      }
+    }
+    return true;
   }
 
   // ---- place memory (§4.10.4)
@@ -1154,14 +1204,16 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     }
     // What nothing known absorbed may be set aside for a hidden cause (§4.11.5).
     infer(slot, act, place, lightNow, dayNow, tick);
-    push(slot, targetKey, placeKey, tick, node0, node1);
+    // What it was worth, kept with the record for recall (§6.8.3).
+    const worth = worthOf(actDrives, d0, outcome, 0);
+    push(slot, targetKey, placeKey, tick, node0, node1, worth);
 
     // Things worth acting on, where they were.
     if (actSource[slot] === PerceptSource.CELL) {
       const cell = actRef[slot];
       const how = actEnd[slot];
       if (how === ActEnd.FAILED) forget(slot, targetKey, cell);
-      else if (how === ActEnd.DONE && worthOf(actDrives, d0, outcome, 0) > K.rememberAbove) {
+      else if (how === ActEnd.DONE && worth > K.rememberAbove) {
         // Kept: the channel it relieved most, by its worth then, and by how much.
         let ch = 0;
         let most = -Infinity;
@@ -1444,10 +1496,11 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       readDials(slot);
       credit(slot, err, tick, gutErr);
     },
-    push: (slot, k, placeKey, tick, node0 = 0, node1 = 0) => {
+    push: (slot, k, placeKey, tick, node0 = 0, node1 = 0, worth = 0) => {
       readDials(slot);
-      push(slot, k, placeKey, tick, node0, node1);
+      push(slot, k, placeKey, tick, node0, node1, worth);
     },
+    recallEpisode,
     error,
     residual,
     infer: (slot, look, act, tick) => {

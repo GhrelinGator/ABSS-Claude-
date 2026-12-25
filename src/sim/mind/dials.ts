@@ -136,6 +136,13 @@ export const BIRTH_BOND_GAIN: DialDef = defineDial({ name: 'birthBondGain', min:
 // After an act, its outcome counts as 1 + the dial × the highest level among the drives it eased times as reliable
 // (the outcome noise R is divided by that, §4.19.1); every drive alike, and at 0 it changes nothing.
 export const NEED_GAIN: DialDef = defineDial({ name: 'needGain', min: 0, max: 16, neutral: 0 });
+
+// Coining (§6.2, §6.8.9, 5.2): a liability centred on its neutral 0, like hiddenCauseBias; read as min(1, max(0, value)).
+// ALIBI: animals that learn their calls make up new ones (each young bottlenose dolphin makes up its own signature
+// whistle, and others copy it to call that one); a sound bound to something not in view lets a parent and its young,
+// or any two that meet, refer to it, with no group needed. The chance that a speaker makes up a token for a referent
+// it wants to say and has none for, when the referent is not in view (§6.8.3); at or below 0 it never makes one up.
+export const COINING_PROPENSITY: DialDef = defineDial({ name: 'coiningPropensity', min: -4, max: 4, neutral: 0 });
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -168,4 +175,6 @@ export const MIND_DIAL_DEFAULTS = {
   birthBondGain: 0,
   /** Neutral: a mind without a genome learns from every act alike, whatever drive it eased (§4.19.5). */
   needGain: 0,
+  /** Neutral: a mind without a genome makes up no tokens (§6.8.9). */
+  coiningPropensity: 0,
 } as const;
