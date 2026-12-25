@@ -1197,7 +1197,7 @@ Per agent, up to **64 places** [provisional]: a place cell, when it was last see
 #### 4.7.11 What Phases 4–5 will plug in (not built now)
 - **Watching others** (§5.6): an observed act and its visible outcome (eating, being struck, falling ill) updates the observer's (target, act) association as if experienced, with gain scaled by the copying biases and the model's ledger entry. Same table, no new store. *(Side work 13: what "as if experienced" means when another's drives cannot be seen is the owner's, Q19, §5.11.7; the skill boost and the biases are built, §5.11. Since 4.4's rest (D-083): an injury seen to appear teaches pain on the act watched, and acts seen add a pull in choice, §5.14.)*
 - **Individuals** are cues, so "what happens when I approach X" is an ordinary association (§4.3's entity models). The ledger (§5.4) stays its own structure.
-- **Signals** (§6.5) decode into the same updates; coined tokens bind to cues and nodes (§6.2).
+- **Signals** (§6.5) decode into the same updates; coined tokens bind to cues and nodes (§6.2). *(Designed in 5.1, §6.8: a message's content is recalled from the episodic buffer, and decoded content enters lexicons and place memory, not the table's predictions, §6.8.7.)*
 None of this is built or needed in Phase 3; each waits for its own milestone and, where it is a mechanism between agents, for the owner.
 
 #### 4.7.12 Compute budget, measured
@@ -1936,7 +1936,7 @@ Agents present together during the younger one's early childhood get a **co-rear
 Bond strength toward each known individual grows with time in proximity, received gives, physical contact, and co-rearing, and decays with absence. Bonded others' distress and absence feed the separation drive. Harm to bonded others is aversive, which is the alibi for defending offspring. *Built in 4.2's rest, with the co-reared mark of §5.2: §5.12.*
 
 ### 5.4 Per-individual ledger
-For each known individual: familiarity, bond strength, co-reared flag, net gives (received minus given, recency-weighted), harm received from them, **signal reliability** (how often their signals proved accurate), and observed foraging success. Alibi: remembering who's dangerous or helpful matters even among strangers. *Familiarity, net gives, harm received and observed foraging success built in side work 11: §5.10. Bond strength and the co-reared flag built in 4.2's rest: §5.12. Signal reliability waits for Phase 5.*
+For each known individual: familiarity, bond strength, co-reared flag, net gives (received minus given, recency-weighted), harm received from them, **signal reliability** (how often their signals proved accurate), and observed foraging success. Alibi: remembering who's dangerous or helpful matters even among strangers. *Familiarity, net gives, harm received and observed foraging success built in side work 11: §5.10. Bond strength and the co-reared flag built in 4.2's rest: §5.12. Signal reliability waits for Phase 5; designed in 5.1: §6.8.8.*
 
 ### 5.5 Action primitives (closed list)
 Each is a single physical act. Adding one requires an alibi, and it must not be an institution in disguise (`GUARDRAILS.md` T2).
@@ -2452,6 +2452,8 @@ A window opened by anything but a delivery (late pregnancy's hormones before it,
 
 ## 6. Signals (Floor 1)
 
+*§6.1–§6.6 are made concrete for the mind as built in §6.8 (5.1, D-117), written before any code.*
+
 ### 6.1 Pointing (deixis)
 A signal can include **deictic tokens** for perceivable referents: an entity category, a specific individual, a place in view, an action primitive. If the referent is perceivable to the listener, decoding is reliable. Alibi: alarm and food calls plus gaze-following exist widely in social animals, and pointing at present things doesn't need invention.
 
@@ -2481,6 +2483,133 @@ Floor 1 is one implementation. Floor 2 replaces it with learned signaling and no
 
 ### 6.7 Known limit of Floor 1
 Unordered bags of tokens can't express who did what to whom, or why. Claims like "the hidden cause favors this individual" may not be expressible, which would block the legitimation chain (§7.12). If experiments hit this wall, that is the evidence for moving to a higher floor. Don't hack around it.
+
+### 6.8 Floor 1 as designed (Phase 5.1) [provisional]
+
+Written in 5.1 (2026-12-24, side item 15, [F] on Opus, unattended, D-117) before any code, as 3.1 wrote §4.7 for learning. It makes §6.1–§6.6 concrete for the mind as built (§4.7–§4.19, §5.7–§5.17). **Writing only: nothing in `src/` changes until 5.2.** Everything below is either in §6, §5.4–§5.5 and §0.4 as written since Phase 0 (D-003), or a reading of them recorded in D-117; what would go beyond them was set aside rather than asked (D-113), and is listed in §6.8.12 with why. So nothing here waits on the owner.
+
+**The one idea.** A signal is an act: a bout of voice and gesture at a person, carrying up to four referents taken from what mattered most to the speaker in about its last day. Whoever is attending the speaker takes it in. A listener learns what the speaker's made-up sounds refer to from what it is pointed at, what is around it and what it has just done; it adds the absent places it understands to its place memory, weighed by how far it credits the speaker; and its own learned predictions decide what any of it is worth. Nothing in it says what to say for whose good, or what to do with what is heard.
+
+#### 6.8.1 The act: signal(a person) (§5.5)
+- **Act kind 17** (`SIGNAL`), inside the key's 0–23 and the node signature's 32-bit mask (§5.13.1).
+- **Offered** at a choice for each of the four nearest persons the look names (§5.8.8), not seen asleep, when the speaker has something to say (§6.8.3); the message is the same for each. The most candidates a choice holds rises by four. Not offered for a shape too far to tell who [simplification: in daylight a shape is far beyond a voice's reach].
+- **Physics.** The act first walks to within **voice range** *V* of the person, following it as it moves, as follow does (§5.8.6); then the speaker stands and signals, voice and gesture, the message repeated, for **up to an hour** [estimate], **done** once the person has taken it in (§6.8.4), **failed** if the person is gone, farther than 600 m or seen asleep, or a shore stops the way. *V* is how far a raised voice is understood outdoors, and speaking's energy cost above standing: **5.2 reads both at the source before it codes them** (D-113: a number of bodies and the world read at its source); until then the act is still work, as attend is.
+- **What others see** (§5.7.2): `seenAct` SIGNAL and `seenWho` the person addressed, so any look sees who signals at whom ("at me" included), never what: the content reaches only those attending (§6.8.4).
+- **The message is fixed when the act begins** and kept on the speaker's body while it runs (`msgSlot`, four slots, category `body`, like the act's own columns).
+- Its record enters the episodic buffer like any act's (§4.10.3), keyed (the person, SIGNAL) and its place, so what follows signalling at someone, now and in the hours after, is learned as any act's outcome is (§6.8.9).
+
+#### 6.8.2 A message: an unordered bag of four slots (§0.4, §6.1, §6.2)
+A slot is one referent, carried in any of three forms, together or apart:
+- **a pointing**: a reference in the world the speaker perceives now: a cell, a lying object, an animal group, a fire, a person it names, the speaker itself, or the place it stands in;
+- **a token**: a nonzero 32-bit id from the speaker's lexicon (§6.8.5);
+- **a mime**: an act kind, shown with the body.
+
+The listener gets the slots as a set: no order, and not what kind of referent a token stands for (§0.4). K = 4 (§0.4 [provisional]).
+
+#### 6.8.3 What a speaker says (encode, §6.6)
+**What it refers to is its own recall.** §4.7.7 designed the episodic buffer to serve "later recall for signals (Phase 5)". Each record gains **`epiWorth`** (f32, `learned`): its act's outcome valued with the drives at its start, signed (relief positive, harm negative), the number place memory already computes when an act ends (`worthOf`, §4.10.4). The speaker **has something to say** when a record's |worth| reaches `rememberAbove` (0.01, place memory's own bar); it refers to the record with the **largest |worth|**, the newest on a tie [the reading: what mattered most to it in about the last day (24 acts), whatever the listener; not chosen for anyone's gain, §6.8.12].
+
+**Its referents**, in this order while slots remain:
+1. the record's **act kind**, mimed;
+2. its **target**: a class of thing, a person, an animal kind, a fire, or the self cue (the speaker itself);
+3. its **place** (the 400 m square);
+4. the first **hidden-cause node** of the record's node keys (`epiNodes`), if the speaker still holds that node.
+
+**Each referent, present or absent:**
+- **Present** if the speaker perceives it now: a class among its look's percepts (pointing at the nearest instance the look gives), a person the look names, the place it stands in, itself. A node is never present; an act is always shown. A present referent is **pointed at**, and if the speaker's lexicon holds a token for it (§6.8.5), the token is said with the pointing, in the same slot: naming while pointing is how a token comes to be understood (§6.8.6).
+- **Absent** otherwise (§6.2): said by its token if the lexicon holds one; if not, the speaker **coins** one with probability *c* = min(1, max(0, `coiningPropensity`)), drawn from its own stream only when 0 < *c* < 1: a new id from its stream, entered in its own lexicon bound to that referent at weight 1. [Two agents drawing the same id: about *n*² ÷ 2³³ for *n* tokens, negligible.] Not coined, the slot is left out. **Only absent referents are ever coined** (§6.2); present ones are pointed at, named too once a token exists.
+
+Nothing is coined or said by a body in the tick it was spawned (the blank-slate rule).
+
+#### 6.8.4 Who takes it in (§5.5: attend is needed for receiving signals)
+- At the end of each tick of a signal bout, **every body attending the speaker** (its act attend, aimed at the speaker), **awake**, and **within *V*** of it, positions as the tick's index holds them, **takes in the message**: its `heard` columns (category `body`) get the slots, the tick, the speaker's id and the place the speaker stood in. A later message overwrites one not yet decoded [simplification].
+- The person addressed taking it in ends the bout, **done**. Others attending take it in too: **an audience overhears**. The speaker is told nothing of who took it in, beyond what its next look shows.
+- **Attend ends done** at the listener's next act step after taking a message in (what it attended to has happened), so it decides, and decodes, at once. The step reads whether the message was taken in at an earlier tick, so the order agents act in changes nothing.
+- **Light:** a voice needs none, so tokens carry in the dark within *V*; pointing and miming are seen, so in the dark they are decoded only as far as the listener's look reaches (§6.8.6: 7.5 m to tell who on open ground, farther by a fire's light, §4.8). This is §6.4's "near a fire, others can be perceived" made concrete. **Nothing else is heard:** hearing is only the hearing of a signal by one who attends its maker (a predator heard in the dark stays a faculty for the owner, §4.8).
+- Nothing is taken in by a body in the tick it was spawned.
+
+#### 6.8.5 The lexicon (§6.2, §6.3)
+Per agent, up to **128 entries** [estimate: places, persons and kinds of thing worth naming number tens; room for what is misunderstood], each in `learned` columns: `lexTok` (the token), `lexRef` (a cue: a class, a person, a place or a node), `lexW` (an association weight), `lexUsed` (the tick last used or heard). A token may have several entries (its candidate referents), and a referent several tokens. When all 128 are held, a new entry takes the place of the one used least recently. A new agent's lexicon is empty (T5).
+- **What a token means to an agent:** the referent with the largest weight among the token's entries, if that weight is at least **half the token's summed weight** and the sum is at least 1 [estimates: one grounded hearing (§6.8.6) is enough; one hearing among many candidates is not].
+- **The token an agent says for a referent:** among the tokens whose meaning (above) is that referent, the one with the largest weight to it; ties to the lowest id. A coiner's own token starts at weight 1.
+- **No self-reinforcement:** saying a token changes no weight. So a speaker comes to say the token it has heard most often for a thing once that outweighs its own: speakers drift toward what they hear. That is all the convergence the design holds; whether lexicons converge, and into how many dialects, is D5's question (§8.2).
+- No fading beyond replacement [simplification].
+
+#### 6.8.6 Decoding and cross-situational learning (§6.3)
+At the listener's next look, before it chooses, a message waiting is decoded and then forgotten:
+1. **A pointing** gives the listener's own cue for the reference, **if its look perceives it**: the class of a cell, an object, an animal group or a fire it sees; a person it names (or itself: "at me"); the speaker's place, when its look names the speaker. Not perceived, the pointing is lost.
+2. **A mime** gives the act kind if the look names the speaker (a mime is seen), else is lost.
+3. **A token** is learned from, then read:
+   - **Candidates.** If its slot's pointing was decoded, that cue alone, with weight 1: the speaker named what it pointed at (§6.3 (a), and (c): the speaker's apparent focus is what it points at). Otherwise everything active for the listener now and just before (§6.3 (b)), each with an equal share of 1: the place it is in; its active hidden-cause nodes (two at most); its salient percepts (two at most); the targets and places of its last three episodic records ("what just happened"); and the cues decoded from the message's other pointings (§6.3 (a)). Duplicates count once; twelve at most.
+   - **Learning:** each candidate's weight grows by its share × `learningRate` (the dial that sets how far experience moves a mind sets how far a hearing does, as for a sight, §5.14.3), entering the lexicon if missing [associative cross-situational counting, after Yu & Smith 2007, as remembered]. A referent that recurs across the situations a token is heard in gathers weight; the rest spread thin.
+   - **Reading:** the token's meaning, by §6.8.5's rule, or nothing.
+4. The **decoded content** is the set of cues and act kinds so obtained, with who said it (the speaker's id if the look names it, else no one known).
+
+Repeated exposure sharpens the mapping; a token heard only for absent things is learned slowly, from what the listener itself did and saw before hearing it; misunderstandings (a token read as the wrong referent) and synonyms are possible and kept. Candidates are not sorted by kind: a bag has no roles, so a token heard for a place can come to mean a person who was there.
+
+#### 6.8.7 What decoded content changes (§6.5)
+1. **The lexicon** (§6.8.6), always.
+2. **Place memory: a thing heard of.** If the content holds a **place *p* that is not the one the listener is in**, a **class of thing *r*** and an **act *a***, then (*r*, *a*) at *p* enters place memory (§4.10.4) as a **thing heard of**: marked heard, with who said it (when known), its **credence *q*** (§6.8.8) and a tell count; its cell is *p*'s centre. If it is already held as heard, the count rises when a different person tells it, and *q* is worked out again. A thing heard of takes an empty place in *p*'s record, or the place of another thing heard of, **never of one the agent found itself** [estimate]; a place not held takes a record as §4.10.4 says.
+   - **Offered** by "go there" like any remembered thing (§4.10.4), scored by *q* × what the relief of the listener's **own** prediction for (*r*, *a*) is worth now (its largest relieving channel, now and later); a listener that predicts no relief from (*r*, *a*) is never offered it. Valued as the expected outcome: μ = *q* × [now + later of (*r*, *a*)] + *P*(there) − *P*(here) + the context's prediction + trip × distance (§4.10.5), with curiosity's bonus from (*r*, *a*)'s variance.
+   - **Chosen,** it is a walk to *p*: an **approach on the place cue *p*** (act APPROACH, key (*p*, approach)), done within 100 m of *p*'s centre [estimate], failed as any walk fails. The look at the next choice **checks it**: *r* among its percepts is a **hit** for the teller's reliability (§6.8.8), its absence a **miss**; either way the thing heard of is removed, and what the agent then finds and uses is remembered as its own by §4.10.4's rule.
+   - Floor 1's places are 400 m squares and a look sees things on the ground at 60 m, so a true report of a herb can be checked as a miss, and a plant's look (bearing, in leaf, bare) can change before arrival [known limits, measured in 5.4].
+3. **Nothing else.** No association's prediction moves: a message carries no outcome, since Floor 1's bag has no word for better or worse (§6.8.12). No hidden-cause node is posited from a message: a node is an agent's own residual (§4.11), so a heard node token can only come to mean a node the listener already holds, through §6.8.6. A person heard of at a place enters nothing [if the owner answers yes to Q27, where a person was last seen could take it, written then].
+4. **What watching already does still happens** at the look that ends the listener's attend (§5.11, §5.14): the speaker is seen at SIGNAL on the person addressed, so a listener with a positive `imitationPull` gets a pull toward signalling at persons. Nothing new is written for it.
+
+#### 6.8.8 Credibility (§5.4's signal reliability, §6.5)
+- **Signal reliability** joins the ledger (§5.4's seventh entry): `ledSigHit` and `ledSigMiss` (u16), counted when a thing heard of from that person is checked (§6.8.7 item 2). Read as **r = (hits + 1) ÷ (hits + misses + 2) ÷ ½** [Laplace's rule]: 1 for a speaker never checked, toward 2 for one always right, toward 0 for one always wrong.
+- **The weight** w = r ^ `reliabilityBias` × the copying weight of §5.11.4 with the speaker as the model and its conformity count n = the other persons who told the same thing (the tell count less one), at most 4. A speaker the listener does not know counts at r = 1 and ratios of 1. At every dial's neutral 0, w = 1.
+- **Credence** q = w ÷ (1 + w) [estimate: a report counted as w witnesses against one doubt]: ½ at the neutral dials, 0.8 at the bound, toward 0 for a speaker always wrong.
+- **`reliabilityBias`** (a heritable dial: §6.5 names reliability as part of credibility, and `GUARDRAILS.md` rule 2 asks that every given bias be one evolution can turn to neutral): the exponent on r, **−2 to 2, neutral 0, founders −1 to 1**, noise sd 0.05, mutation sd 0.1, as the copying biases (§5.11.5), centred because credibility could feed hoped-for outcomes (§7.10, §7.12). ALIBI: an animal that heeds most the calls of those whose calls have proved true wastes less on false alarms and empty places (vervet monkeys come to ignore one individual's calls after they prove false; Cheney & Seyfarth 1988, as remembered); it needs only that others of its kind call.
+
+#### 6.8.9 Why agents signal (§6.4): consequences of learning, and one disposition
+- **By value, as any act.** The candidate (person, SIGNAL) is valued by the predictor (§4.10.5): what signalling at that person, in this context, has been followed by during the bout and in the hours after (the buffer's delayed credit, §4.7.7), plus curiosity's bonus for what is untried (each new person is worth a try, §7.6's "curiosity"). **Recruiting is not coded:** if signalling at someone has been followed by relief, the key learns it; if not, not.
+- **Disclosure** (§6.4's `disclosureTendency`): a candidate signal at a person **the look sees attending the speaker** gains **D × b × T** in value, D = max(0, `disclosureTendency`), b the speaker's bond to that person (§5.12.3, decayed to now) and T the speaker's own temperature, so D × b is added to the candidate's log-odds against every other, the form of §5.14.4's pull. It sits in choice's innate term beside the pull and §5.13.5's aversion and predicts no outcome. A **liability centred on its neutral 0** (genome −4 to 4, read as max(0, value)), **founders −2 to 2**, noise sd 0.1, mutation sd 0.2, as attachment's (§5.12.5): it feeds hoped-for outcomes (§7.6, §7.8). ALIBI (§6.4): a parent whose young are watching it, and which lets them know what it found or what hurt it, loses fewer young; a hen's food calls draw her chicks to what she found (as remembered); it needs only the two.
+- **`coiningPropensity`** (§6.2): c of §6.8.3. A liability centred on 0 (genome −4 to 4, read as min(1, max(0, value))), **founders −2 to 2**, noise sd 0.1, mutation sd 0.2: about half the founders never coin. ALIBI: animals that learn their calls make new ones (each young bottlenose dolphin makes up its own signature whistle, and others copy it to call that one; Janik 2013, as remembered); a sound bound to something not in view lets a parent and its young, or any two that meet, refer to it, with no group needed.
+- **The idle-time effect is not coded** (§6.4): at night foraging candidates lose value, so where anyone is named a signal wins more often; by a fire more are named.
+
+#### 6.8.10 The swappable interface (§6.6)
+```ts
+interface SignalLayer {
+  encode(speaker: number, look: Percepts, tick: number): Message | null;    // §6.8.3
+  receive(listener: number, msg: Message, from: number, tick: number): void; // §6.8.4
+  decode(listener: number, look: Percepts, tick: number): Decoded | null;   // §6.8.6
+}
+```
+`Message` is opaque slots; `Decoded` is cues, act kinds and who said it. Choice's candidates, the act, place memory's things heard of, credibility and disclosure use only these, never a token or the lexicon, so Floor 2 replaces encode, receive and decode and nothing above them.
+
+#### 6.8.11 The ablations
+- `mindSystem(…, { signals: false })`: no signal candidates, nothing taken in or decoded; the dials are still drawn. **The null model for every Phase 5 description.**
+- `{ coining: false }`: nothing is coined, so no token ever exists and messages are pointing and mime only: §7.8's ablation, and D5's beside a shuffled-token null.
+- `{ transmission: false }`: messages are taken in and teach lexicons but enter nothing in place memory (§6.8.7 item 2): the null for belief transmission.
+- Each dial at 0 for one disposition. `blankMind` is built with signals off and stays §7.1's baseline.
+
+#### 6.8.12 Not in this version, and what was set aside (D-113)
+Each would be a mechanism in minds or between agents beyond §6 as written; none is built, so none waits on the owner. Each comes back as a question only with a measurement that needs it.
+- **Better or worse in a message.** §6.5's examples ("food at [coined place]", "[coined hidden cause] harms near river") carry outcomes, but §6.1–§6.2 give tokens only for things, persons, places, acts and internal nodes. They are read as referents plus an act (avoid or strike in the bag), the listener's own predictions supplying the worth. Tokens bound to the speaker's drive channels would carry an outcome but not its sign. Set aside.
+- **A pull from what is heard.** Setting §5.14.4's pull from a decoded act on a kind of thing was considered: it would let a message about prey in view draw listeners to strike it (recruiting through content). Set aside because content is valence-free: a speaker refers to its most worth-laden recent act, harms included, so a pull would draw listeners toward reported harms as readily as toward reliefs. Without it, a message about things in view teaches words and nothing else (§6.8.13 on recruiting).
+- **Content chosen for gain.** Speakers refer to what mattered most to them, so messages are honest recall; deception is possible only by error (stale memory, a misread token). That makes messages more informative than a strategic speaker's might be: read §7.10's following with it in mind.
+- **Hearing anything but a signal one attends** (a predator, a cry), and **being called** (a signal that interrupts the addressee's act): new faculties (§4.8, §4.7.2). Cries of distress (§5.12.7) wait on a message that could carry distress.
+- **A heard token as a cue** that predicts outcomes (vervet infants learn what alarm calls predict).
+- Signals with no addressee (a call to all), signals at shapes or animals, several episodes to choose among by value, mutual-exclusivity and other word-learning biases, lexicon fading, order and roles (§6.7), Floor 2 (§0.4).
+
+#### 6.8.13 What 5.5 will measure, and the risk
+- **Checks** (`ROADMAP.md` 5.5, preregistered, within founders' lives, D-113): D5 lexicon convergence (per token, agreement across agents on its meaning) against a shuffled-token null and `coining: false`; dialects only if the harness can start founders in separate regions (§7.14); D9, the share of messages with an absent referent (a slot with no pointing) by light and near fire, against a no-darkness ablation (§7.6); recruiting (§7.10): strikes on large animals by listeners after a message against `signals: false`. **Under this design recruiting can come only from learning** (a listener's own keys for following or striking near a signaller), since a message about things in view moves nothing but words (§6.8.12); a negative result is a finding about Floor 1 as built, reported, and the evidence a question would need.
+- **Risk: too little contact to say anything.** A message needs an awake addressee within *V*, and someone attending the speaker to take it in; founders spread over a 3 km disc, know 3–9 persons at day 20 and seldom attend (§5.10.10, §5.11.9, §5.14.10). Signals may be rare. 5.2 measures how many are begun, delivered and overheard before anything decodes. Not tuned (T4).
+
+#### 6.8.14 Cost against the budget (§4.7.12) [estimates, measured in 5.2–5.4]
+- **Encode:** once per choice that names a person, when something is worth saying: a pass over 24 records and at most three lexicon scans of 128 entries, under 1 µs; founders' looks name 0.25–0.32 persons at noon (§5.10.10).
+- **Candidates:** at most four more, one table lookup each, as other acts on persons.
+- **Taking in:** per signalling body per tick, the perception index's bodies within *V* and their acts.
+- **Decode:** at most four tokens × twelve candidates and a few lexicon scans, about 1–3 µs a message.
+- **Memory:** about 4.5 KB an agent beside the mind's 45: lexicon 2 KB; message and heard about 0.1; place memory's heard marks, teller, credence and count about 2; `epiWorth` 0.1; reliability in the ledger 0.25.
+
+#### 6.8.15 Build plan (`ROADMAP.md` 5.2–5.5)
+Small and tested within founders' lives, one at a time (D-113). Each dial is appended to the genome, so runs differ from `main` from tick 0, and the null model is the same branch with the part ablated.
+- **5.2 [O] The act, encode, coining, taking in.** *V* and speaking's cost read at the source first; `epiWorth`; the act (§6.8.1) with its seen columns and attend's new done; encode with pointing, mime and coining (§6.8.3), `coiningPropensity` the 23rd dial; the speaker's own lexicon entries; `heard` columns (§6.8.4); `signals: false` and `coining: false`. Nothing decodes yet: a run differs from `main` only by time spent signalling and attending. Described on seeds 11–18 against signals off: signals begun, delivered and overheard, tokens coined, who was near enough.
+- **5.3 [O] Decoding and lexicons.** §6.8.5–§6.8.6; production from learned tokens; a lexicon observer through `readonly.ts`; a person's words on the page's card. Tests: one grounded hearing gives a meaning; absent use gives one over situations; a speaker comes to say a token heard more often than its own.
+- **5.4 [O] Transmission and credibility.** Things heard of and the approach to a place (§6.8.7), reliability in the ledger and `reliabilityBias` (24th), disclosure (`disclosureTendency`, 25th); `transmission: false`.
+- **5.5 [F] The checks** of §6.8.13.
 
 ---
 
