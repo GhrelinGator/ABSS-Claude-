@@ -1,0 +1,16 @@
+contents seed 11: decoded 4, mime 4, classPointed 1, placePointed 3, placeElsewhere 0, withToken 0, classAndElsewhere 0, allThree 0
+contents seed 12: decoded 3, mime 3, classPointed 0, placePointed 0, placeElsewhere 0, withToken 0, classAndElsewhere 0, allThree 0
+contents seed 13: decoded 9, mime 9, classPointed 4, placePointed 4, placeElsewhere 0, withToken 1, classAndElsewhere 0, allThree 0
+contents seed 14: decoded 5, mime 5, classPointed 4, placePointed 3, placeElsewhere 0, withToken 0, classAndElsewhere 0, allThree 0
+contents seed 15: decoded 8, mime 8, classPointed 1, placePointed 4, placeElsewhere 0, withToken 3, classAndElsewhere 0, allThree 0
+contents seed 16: decoded 8, mime 8, classPointed 5, placePointed 2, placeElsewhere 0, withToken 1, classAndElsewhere 0, allThree 0
+contents seed 17: decoded 9, mime 9, classPointed 4, placePointed 5, placeElsewhere 0, withToken 2, classAndElsewhere 0, allThree 0
+contents seed 18: decoded 9, mime 9, classPointed 3, placePointed 1, placeElsewhere 0, withToken 2, classAndElsewhere 0, allThree 0
+contents seed 19: decoded 14, mime 14, classPointed 5, placePointed 4, placeElsewhere 0, withToken 1, classAndElsewhere 0, allThree 0
+contents seed 20: decoded 6, mime 6, classPointed 1, placePointed 4, placeElsewhere 0, withToken 1, classAndElsewhere 0, allThree 0
+contents seed 21: decoded 5, mime 5, classPointed 4, placePointed 2, placeElsewhere 0, withToken 2, classAndElsewhere 0, allThree 0
+contents seed 22: decoded 5, mime 5, classPointed 1, placePointed 2, placeElsewhere 0, withToken 1, classAndElsewhere 0, allThree 0
+contents seed 23: decoded 27, mime 27, classPointed 4, placePointed 17, placeElsewhere 0, withToken 3, classAndElsewhere 0, allThree 0
+contents seed 24: decoded 8, mime 8, classPointed 1, placePointed 7, placeElsewhere 0, withToken 0, classAndElsewhere 0, allThree 0
+contents seed 25: decoded 5, mime 5, classPointed 3, placePointed 2, placeElsewhere 0, withToken 0, classAndElsewhere 0, allThree 0
+contents seed 26: decoded 9, mime 9, classPointed 3, placePointed 3, placeElsewhere 0, withToken 3, classAndElsewhere 0, allThree 0

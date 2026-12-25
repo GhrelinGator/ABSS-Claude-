@@ -5,13 +5,15 @@
 // §5.11.3), which the copying weight reads with seen eating (§5.11.4). Since 4.2's rest also hours in contact,
 // hours in the younger one's early childhood (the co-reared mark, §5.12.2) and bond strength (§5.12.3), from
 // which each look works out the separation drive (§5.12.4). Since 4.4d bonds to persons seen as infants grow
-// faster for a window after the looker's own body delivers (§5.17.2). Signal reliability waits for Phase 5.
+// faster for a window after the looker's own body delivers (§5.17.2). Since 5.4 signal reliability (§5.4, §6.8.8):
+// how often what each person told proved true or false when the agent went and looked.
 //
 // Everything here is learned content in store columns of category `learned`, so a new agent knows no one
 // (T5) and the blank-slate guardrail covers it. It is written only from what the agent perceives: its own
 // looks (the persons a look names, §4.8, and what they were seen doing, §5.7) and what lands on its body or
-// leaves its hands within reach (a give, a blow, §5.8), and its own body's age and last delivery. Copying reads seen eating and
-// watcher-hours (§5.11); the separation drive reads bonds (§5.12.4); nothing else in the simulation reads it.
+// leaves its hands within reach (a give, a blow, §5.8), and its own body's age and last delivery, and since 5.4 what its
+// own look found where a person had told of something (§6.8.7). Copying reads seen eating and watcher-hours (§5.11); the
+// separation drive reads bonds (§5.12.4); credence reads reliability and disclosure bonds (§6.8.8, §6.8.9).
 
 import { ticksPerYear } from '../core/clock.ts';
 import { exp } from '../core/dmath.ts';
@@ -85,6 +87,9 @@ export const LEDGER_COLUMNS = {
   ledRearH: { name: 'ledRearH', dtype: 'f32', category: 'learned', width: L },
   /** Bond strength, as it stood when the person was last perceived (`ledSeenAt`) (§5.12.3). */
   ledBond: { name: 'ledBond', dtype: 'f32', category: 'learned', width: L },
+  /** Signal reliability (§5.4, §6.8.8): things heard of from this person found where told (hits) and not (misses). */
+  ledSigHit: { name: 'ledSigHit', dtype: 'u16', category: 'learned', width: L },
+  ledSigMiss: { name: 'ledSigMiss', dtype: 'u16', category: 'learned', width: L },
 } as const satisfies Record<string, ColumnSpec>;
 const C = LEDGER_COLUMNS;
 
@@ -143,6 +148,18 @@ export interface Ledger {
    * same over everyone known (0 where nothing was seen).
    */
   rates(slot: number, entry: number, out: Float64Array): void;
+  /**
+   * Agent `slot` went to see a thing the person with id `id` told it of, and found it (`hit`) or not (§6.8.7): counted
+   * in that person's entry, if it holds one (§6.8.8). Each count stops at 65,535.
+   */
+  checked(slot: number, id: number, hit: boolean): void;
+  /** Agent `slot`'s reliability r for the person in entry `entry` (§6.8.8): (hits + 1) ÷ (hits + misses + 2) ÷ ½. */
+  reliability(slot: number, entry: number): number;
+}
+
+/** Signal reliability by Laplace's rule, scaled so a teller never checked counts 1 (§6.8.8): toward 2 always right, 0 always wrong. */
+export function reliabilityOf(hits: number, misses: number): number {
+  return (hits + 1) / (hits + misses + 2) / 0.5;
 }
 
 // ALIBI: telling one animal of one's own kind from another, and remembering which struck, which put food
@@ -181,6 +198,8 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   let touchH = agents.column<Float32Array>(C.ledTouchH.name).data;
   let rearH = agents.column<Float32Array>(C.ledRearH.name).data;
   let bond = agents.column<Float32Array>(C.ledBond.name).data;
+  let sigHit = agents.column<Uint16Array>(C.ledSigHit.name).data;
+  let sigMiss = agents.column<Uint16Array>(C.ledSigMiss.name).data;
   let sepFelt = agents.column<Float32Array>(SEPARATION_COLUMN.name).data;
   let seenAct: Uint8Array | null = null;
   let seenWho: Uint32Array | null = null;
@@ -248,6 +267,8 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
     touchH[e] = 0;
     rearH[e] = 0;
     bond[e] = 0;
+    sigHit[e] = 0;
+    sigMiss[e] = 0;
     return e;
   }
 
@@ -274,6 +295,8 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       touchH = agents.column<Float32Array>(C.ledTouchH.name).data;
       rearH = agents.column<Float32Array>(C.ledRearH.name).data;
       bond = agents.column<Float32Array>(C.ledBond.name).data;
+      sigHit = agents.column<Uint16Array>(C.ledSigHit.name).data;
+      sigMiss = agents.column<Uint16Array>(C.ledSigMiss.name).data;
       sepFelt = agents.column<Float32Array>(SEPARATION_COLUMN.name).data;
       seenAct = agents.hasColumn(SEEN_COLUMNS.seenAct.name) ? agents.column<Uint8Array>(SEEN_COLUMNS.seenAct.name).data : null;
       seenWho = agents.hasColumn(SEEN_COLUMNS.seenWho.name) ? agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data : null;
@@ -436,6 +459,20 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       out[1] = seen > 0 ? eat / seen : 0;
       out[2] = mine > 0 ? watchH[e] / mine : 0;
       out[3] = seen > 0 ? watch / seen : 0;
+    },
+
+    checked(slot, id, hit) {
+      if (id === 0) return;
+      const e = find(slot, id);
+      if (e < 0) return;
+      if (hit) {
+        if (sigHit[e] < 0xffff) sigHit[e]++;
+      } else if (sigMiss[e] < 0xffff) sigMiss[e]++;
+    },
+
+    reliability(slot, entry) {
+      const e = slot * L + entry;
+      return reliabilityOf(sigHit[e], sigMiss[e]);
     },
   };
 }

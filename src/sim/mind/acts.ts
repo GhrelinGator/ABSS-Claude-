@@ -75,6 +75,13 @@ export const Act = {
   SIGNAL: 17,
 } as const;
 export const ACT_KINDS = 18;
+
+/**
+ * An act's target that is a place, beyond the percept sources (PerceptSource CELL 1, OBJECT 2, ANIMAL 3, AGENT 4):
+ * a 400 m square walked to because something was heard of there (§6.8.7). Its cue is the place's, its reference the
+ * association key of the thing heard of, its aim the square's centre; reached within `placeReachM`.
+ */
+export const PLACE_TARGET = 5;
 if (ACT_KINDS > 24) throw new Error('acts: an association key holds act kinds 0..23 (§5.13.1).');
 
 /** The name of the mind's tally part (`mind.acts`), which acts and memory both write. */
@@ -95,6 +102,8 @@ export const ACTS = {
   /** A thing is reached within this many metres; a cell at its nearest point, this far inside (or off a lake's shore). */
   reachM: 2,
   insideM: 0.5,
+  /** A walk to a place heard of (§6.8.7) ends done within this many metres of the place's centre [estimate]. */
+  placeReachM: 100,
   /** Walks are checked for lakes every this many metres. */
   shoreStepM: 20,
   /** Eating plants by hand, an expert's kg an hour at a dense stand, by catalogue name; density at which it is half that, kg a hectare. */
@@ -370,7 +379,22 @@ export const ActTally = {
   TOKENS_HEARD: 106,
   TOKENS_GROUNDED: 107,
   TOKENS_READ: 108,
-  LENGTH: 109,
+  /**
+   * Transmission (§6.8.7–§6.8.9, 5.4): things heard of entered in place memory (new), told again (already held as
+   * heard), and left out for want of room (the place's things all found by the agent itself); things heard of offered
+   * by "go there", walks begun to one, and walks done whose look found the thing (hits), did not (misses), or walks
+   * failed (removed, uncounted); signal candidates given disclosure's term (each candidate once).
+   */
+  HEARD_ENTERED: 109,
+  HEARD_RETOLD: 110,
+  HEARD_NO_ROOM: 111,
+  HEARD_OFFERED: 112,
+  HEARD_GONE: 113,
+  HEARD_HITS: 114,
+  HEARD_MISSES: 115,
+  HEARD_FAILED: 116,
+  DISCLOSED: 117,
+  LENGTH: 118,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
@@ -805,6 +829,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       if ((waterKind as Uint8Array)[k] !== Water.LAKE && cellOf(ax[slot], ay[slot]) === k) return true;
       return d2 <= 1;
     }
+    if (sourceOf[slot] === PLACE_TARGET) return d2 <= K.placeReachM * K.placeReachM;
     return d2 <= K.reachM * K.reachM;
   }
 
@@ -1801,6 +1826,12 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
         load[slot] += bearing(slot);
         return;
       }
+    }
+    if (k0 === Act.APPROACH && sourceOf[slot] === PLACE_TARGET) {
+      // A place heard of: done on arrival, for the next look to see what is there (§6.8.7).
+      finish(slot, ActEnd.DONE);
+      load[slot] += bearing(slot);
+      return;
     }
     if (k0 === Act.APPROACH) {
       // Stay by it, following it if it moves, until the act's hour is out.

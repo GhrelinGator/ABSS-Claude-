@@ -115,6 +115,12 @@ export interface Copying {
   pairOf(look: Percepts, n: number): number;
   /** Agent `slot`'s pull toward act `act` on things of kind `kind` (a class cue) now, 0 if none (§5.14.4). */
   pullOf(slot: number, act: number, kind: number): number;
+  /**
+   * §5.11.4's weight with the person in agent `slot`'s ledger entry `entry` (as the ledger's `find` gives it; −1 for one
+   * it does not hold, whose ratios count 1) as the model and `others` as its conformity count, at most 4: what a teller's
+   * word is weighed by (§6.8.8), the others being those who told the same thing.
+   */
+  modelWeight(slot: number, entry: number, others: number): number;
 }
 
 /** A skill pair as one number: SkillAct × 64 + kind (kinds are fewer than 64). */
@@ -253,26 +259,36 @@ export function createCopying(sim: Sim, ledger: Ledger, tally: Float64Array, opt
     const sb = mine && success ? success[slot] : MIND_DIAL_DEFAULTS.successBias;
     const ab = mine && attended ? attended[slot] : MIND_DIAL_DEFAULTS.attendedModelBias;
     const cb = mine && conformity ? conformity[slot] : MIND_DIAL_DEFAULTS.conformityBias;
-    let w = 1;
-    if (sb !== 0 || ab !== 0) {
-      const e = ledger.find(slot, look.ref[n] >>> 0);
-      if (e >= 0) {
-        ledger.rates(slot, e, rates);
-        const f = K.shareFloor;
-        if (sb !== 0) w *= pow((rates[0] + f) / (rates[1] + f), sb);
-        if (ab !== 0) w *= pow((rates[2] + f) / (rates[3] + f), ab);
-      }
-    }
+    // Others this look names seen working at the same pair.
+    let others = 0;
     if (cb !== 0) {
-      // Others this look names seen working at the same pair.
-      let others = 0;
       for (let m = 0; m < look.n; m++) {
         if (m === n || !named(look, m)) continue;
         if (pair >= 0 ? pairOf(look, m) === pair : look.doing[m] === doing && kindOf(look.doingOn[m]) === kind) others++;
       }
-      if (others > 0) w *= pow(1 + others, cb);
     }
+    return weightWith(sb, ab, cb, slot, sb !== 0 || ab !== 0 ? ledger.find(slot, look.ref[n] >>> 0) : -1, others);
+  }
+
+  /** §5.11.4's product for the dials given, the model in ledger entry `e` (−1: ratios of 1) and `others` conforming. */
+  function weightWith(sb: number, ab: number, cb: number, slot: number, e: number, others: number): number {
+    let w = 1;
+    if ((sb !== 0 || ab !== 0) && e >= 0) {
+      ledger.rates(slot, e, rates);
+      const f = K.shareFloor;
+      if (sb !== 0) w *= pow((rates[0] + f) / (rates[1] + f), sb);
+      if (ab !== 0) w *= pow((rates[2] + f) / (rates[3] + f), ab);
+    }
+    if (cb !== 0 && others > 0) w *= pow(1 + others, cb);
     return w < K.weightMost ? w : K.weightMost;
+  }
+
+  function modelWeight(slot: number, entry: number, others: number): number {
+    const mine = formed !== null && formed[slot] === 1;
+    const sb = mine && success ? success[slot] : MIND_DIAL_DEFAULTS.successBias;
+    const ab = mine && attended ? attended[slot] : MIND_DIAL_DEFAULTS.attendedModelBias;
+    const cb = mine && conformity ? conformity[slot] : MIND_DIAL_DEFAULTS.conformityBias;
+    return weightWith(sb, ab, cb, slot, entry, others < 0 ? 0 : others);
   }
 
   function watched(slot: number, look: Percepts, predictor?: Predictor): void {
@@ -413,5 +429,5 @@ export function createCopying(sim: Sim, ledger: Ledger, tally: Float64Array, opt
     return 0;
   }
 
-  return { refresh, watched, began, pull, weight, actWeight, pairOf, pullOf };
+  return { refresh, watched, began, pull, weight, actWeight, pairOf, pullOf, modelWeight };
 }

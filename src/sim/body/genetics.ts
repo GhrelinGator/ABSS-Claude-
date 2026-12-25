@@ -30,6 +30,8 @@ import {
   BIRTH_BOND_GAIN,
   NEED_GAIN,
   COINING_PROPENSITY,
+  RELIABILITY_BIAS,
+  DISCLOSURE_TENDENCY,
   CURIOSITY,
   EXPLORATION_TEMPERATURE,
   GUT_TRACE_HALF_LIFE,
@@ -76,7 +78,7 @@ export interface GeneDial {
  * (4.4's rest, §5.14.8: the gain of the pull Q19 (b) asks for, answered by D-083), then `otherSexBias`
  * (4.4c, §5.16.1, Q20 answered by D-092), then `sucklingPull` and `birthBondGain` (4.4d, §5.17, Q22 answered by
  * D-098), then `needGain` (4.4f, §4.19, Q23 answered by D-106), then `coiningPropensity` (5.2, §6.8.9, in §6.2 since
- * Phase 0); each
+ * Phase 0), then `reliabilityBias` and `disclosureTendency` (5.4, §6.8.8, §6.8.9, in §6.4–§6.5 since Phase 0); each
  * joins with the mechanism that reads it. A drive, or a bias the design does not already list, still waits for approval
  * (CLAUDE.md). Founders' ranges for the mind's survival-critical dials are viability choices (§0.2),
  * logged; `hiddenCauseBias` starts centred on its neutral value instead (D-005); `gutTraceHalfLife` is
@@ -84,7 +86,8 @@ export interface GeneDial {
  * biases start centred on their neutral 0, like `hiddenCauseBias` (§0.2, D-005), and so do attachment's
  * two, the aversion and the pull, as liabilities like it (§5.12.5, §5.13.5, §5.14.8); `otherSexBias` is drawn
  * from its neutral 0 up, as D-092 asks (§5.16.1), and so are 4.4d's two, as D-098 asks (§5.17.1, §5.17.2), and
- * `needGain` (§4.19.5); `coiningPropensity` starts centred on its neutral 0, a liability like attachment's (§6.8.9).
+ * `needGain` (§4.19.5); `coiningPropensity` starts centred on its neutral 0, a liability like attachment's (§6.8.9), and
+ * so does `disclosureTendency`; `reliabilityBias` starts centred on its neutral 0 like the copying biases (§6.8.8).
  */
 export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   { dial: FRAME_SCALE, foundersFrom: 0.75, foundersTo: 1.25, noiseSd: 0.04, mutationSd: 0.05 },
@@ -121,6 +124,10 @@ export const GENE_DIALS: readonly GeneDial[] = Object.freeze([
   { dial: NEED_GAIN, foundersFrom: 0, foundersTo: 4, noiseSd: 0.1, mutationSd: 0.2 },
   // 5.2 (§6.8.9): coining, a liability centred on 0 like attachment's, so about half the founders never coin.
   { dial: COINING_PROPENSITY, foundersFrom: -2, foundersTo: 2, noiseSd: 0.1, mutationSd: 0.2 },
+  // 5.4 (§6.8.8): how much a teller's checked record counts, centred on 0 like the copying biases.
+  { dial: RELIABILITY_BIAS, foundersFrom: -1, foundersTo: 1, noiseSd: 0.05, mutationSd: 0.1 },
+  // 5.4 (§6.8.9): disclosure, a liability centred on 0 like attachment's, so about half the founders never feel it.
+  { dial: DISCLOSURE_TENDENCY, foundersFrom: -2, foundersTo: 2, noiseSd: 0.1, mutationSd: 0.2 },
 ]);
 const DIALS = GENE_DIALS.length;
 /** Index of each dial in GENE_DIALS (and in the `alleles` and `fetusDials` columns). */
@@ -148,6 +155,8 @@ export const DialIndex = {
   BIRTH_BOND_GAIN: 20,
   NEED_GAIN: 21,
   COINING_PROPENSITY: 22,
+  RELIABILITY_BIAS: 23,
+  DISCLOSURE_TENDENCY: 24,
 } as const;
 
 /** Every number of genetics, in one place. Estimates unless a source is named (docs/RESEARCH.md, *Genetics*). */
@@ -208,6 +217,8 @@ export const GENETICS_COLUMNS = {
   birthBondGain: { name: 'birthBondGain', dtype: 'f64', category: 'body' },
   needGain: { name: 'needGain', dtype: 'f64', category: 'body' },
   coiningPropensity: { name: 'coiningPropensity', dtype: 'f64', category: 'body' },
+  reliabilityBias: { name: 'reliabilityBias', dtype: 'f64', category: 'body' },
+  disclosureTendency: { name: 'disclosureTendency', dtype: 'f64', category: 'body' },
   /** Age, years, at which a recessive disorder kills the body; 0 if none will. */
   disorderAtYears: { name: 'disorderAtYears', dtype: 'f64', category: 'body' },
   /** The fetus's genome, on its mother's row while she is pregnant: alleles, broken loci, expressed values. */
@@ -241,6 +252,8 @@ const EXPRESSED: readonly string[] = [
   C.birthBondGain.name,
   C.needGain.name,
   C.coiningPropensity.name,
+  C.reliabilityBias.name,
+  C.disclosureTendency.name,
 ];
 if (EXPRESSED.length !== GENE_DIALS.length || GENE_DIALS.some((g, d) => g.dial.name !== EXPRESSED[d])) {
   throw new Error('genetics: the expressed columns do not match the dials on the genome.');
