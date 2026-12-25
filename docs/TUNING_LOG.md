@@ -592,3 +592,15 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Plausibility target:** the associative cross-situational learner of Yu & Smith 2007 (as remembered: the referent most often co-present with a word is chosen), which §6.8.6 cites.
 - **Owner approval:** none needed: a correction to a designed rule so that it does what its design says, no new mechanism; listed in `SECOND_LOOK.md` for a Fable look (D-121).
 - **Null-model re-run:** 5.3 is described against `signals: false`, where no lexicon exists; nothing about convergence is claimed.
+
+### T-046: Hides from carcasses, a mechanism in the world (side item 26)
+- **Date / session model:** 2026-12-25 (US Central, morning), Opus 5.5 (unattended run, side item 26, tagged [O]). Logged before any code changed, with `DESIGN.md` §2.15's text and `experiments/P4-hides/preregistration.md`.
+- **Social metrics involved:** none, as a target or otherwise. Survival is read, not tuned (T4).
+- **Symptom:** side work 25 (D-116) found that a 2 kg hide wrapped round a newborn through the night keeps it warm, and that no hide ever comes into being in a run: §2.15 had the material and the heat physics read it, but nothing made one ("cutting hides from carcasses" was in "Not in this version").
+- **Broken link:** a material the world's carcasses hold (skin) had no physical way to become an object.
+- **Classification:** (c), a missing mechanism in the world, which goes in without waiting; the owner is told (D-034).
+- **Change:** carcasses of deer, aurochs, wolves and big cats keep their skin (a layer, mass by species read at the source: 5.1%, 4.8% and 12% of live mass); it goes as the carcass goes; a body that takes meat from a carcass with a keen edge held cuts it away as one hide object lying where it stands (§2.15). Nothing in minds changes: whether anyone picks a hide up, holds it or wraps anything in it is what the minds as built do with any hide.
+- **Alibi:** skin is a sheet laid over meat; an edge that cuts meat away frees it (§2.15).
+- **Plausibility targets:** the skin masses (fallow deer, Czajkowska & Bogdaszewski 2021; a steer's cured hide, USDA AMS; a dog's skin, MSD Veterinary Manual); butchery with stone flakes, skinning included, at least 6 kg of carcass an hour (Hester et al., ARF Contributions 33), which leaves the 2 kg an hour of §4.9.3 room for skinning inside it.
+- **Owner approval:** none needed (D-034, a mechanism in the world); he is told.
+- **Null-model re-run:** `hides: false` must match 4.4l's founders exactly (L in `experiments/P4-last-seen/logs/analysis.md`); no social outcome is claimed.

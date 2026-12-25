@@ -21,7 +21,7 @@ import { BODY_COLUMNS, Effort, METABOLISM, fatKgOf, ingest } from '../body/metab
 import { REPRODUCTION, REPRODUCTION_COLUMNS, mate, nurse } from '../body/reproduction.ts';
 import { SLEEP, SLEEP_COLUMNS, sleepiness } from '../body/sleep.ts';
 import { SkillAct, SkillKind, animalKind, bySkill, createSkillAccess, materialKind, plantKind } from '../body/skills.ts';
-import { ANIMAL_STORE, CARCASS_LAYER, CARCASS_LOAD_LAYER, MOVED_TICK_COLUMN, bitesOf, strikeAnimal } from '../world/animals.ts';
+import { ANIMAL_STORE, CARCASS_HIDE_LAYER, CARCASS_LAYER, CARCASS_LOAD_LAYER, MOVED_TICK_COLUMN, bitesOf, strikeAnimal } from '../world/animals.ts';
 import type { StrikeOutcome } from '../world/animals.ts';
 import { sparksAt, rubWood } from '../world/fire.ts';
 import {
@@ -33,7 +33,9 @@ import {
   foodSpecies,
   isFoodMaterial,
   plantFoodMaterial,
+  materialById,
   portionLength,
+  spawnObject,
   spawnPortion,
   strikeObjects,
   takeStone,
@@ -133,6 +135,13 @@ export const ACTS = {
   meatNoviceShareHand: 0.7,
   meatNoviceShareEdge: 0.4,
   cuttingEdge: 0.5,
+  /**
+   * The least skin on a carcass that comes away as a hide, kg, and a hide's thickness, m, and length over width
+   * (§2.15, side item 26) [estimates].
+   */
+  leastHideKg: 0.1,
+  hideThicknessM: 0.003,
+  hideAspect: 1.5,
   meatKcalPerKg: 1500,
   meatDigestible: 0.9,
   /** Share of raw lean meat that is water (§4.14.2, T-017) [estimate: raw venison about 73%]. */
@@ -410,7 +419,10 @@ export const ActTally = {
   PERSON_FOUND: 120,
   PERSON_MISSED: 121,
   PERSON_FAILED: 122,
-  LENGTH: 123,
+  /** Hides from carcasses (§2.15, side item 26): hides cut away by an edge that cut meat, and their kg. */
+  HIDES_CUT: 123,
+  HIDE_KG: 124,
+  LENGTH: 125,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
@@ -418,6 +430,8 @@ if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally
 
 export function declareActs(state: SimState): void {
   for (const spec of Object.values(C)) state.agents.ensureColumn(spec);
+  // The skin an edge cuts away with meat (§2.15), so a pipeline without animals still holds the layer.
+  state.world.ensureLayer(CARCASS_HIDE_LAYER, 'f32');
 }
 
 export interface Acts {
@@ -455,9 +469,10 @@ function clamp(x: number, lo: number, hi: number): number {
 
 /**
  * The acts of the mind system. `ledger`, when given, is told of every give and every blow on a person as it
- * lands (§5.10.7); without it nothing is recorded, and the acts do the same.
+ * lands (§5.10.7); without it nothing is recorded, and the acts do the same. `hides` false is the null model of
+ * hides from carcasses (§2.15, side item 26): an edge that cuts meat cuts no skin away.
  */
-export function createActs(sim: Sim, perception: Perception, tally: Float64Array, ledger: Ledger | null = null): Acts {
+export function createActs(sim: Sim, perception: Perception, tally: Float64Array, ledger: Ledger | null = null, hides = true): Acts {
   const { config, state } = sim;
   const { widthCells: W, heightCells: H, cellSizeM: cs } = config.world;
   const world = state.world;
@@ -505,6 +520,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let food: Float32Array[] = [];
   let carcass: Float32Array | null = null;
   let carcassLoad: Float32Array | null = null;
+  let carcassHide: Float32Array | null = null;
   let pathogen: Float32Array | null = null;
   function layers(): void {
     if (elevation) return;
@@ -513,6 +529,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     food = PLANT_SPECIES.map((sp) => world.layer<Float32Array>(foodLayer(sp)));
     carcass = world.layer<Float32Array>(CARCASS_LAYER);
     carcassLoad = world.layer<Float32Array>(CARCASS_LOAD_LAYER);
+    carcassHide = world.layer<Float32Array>(CARCASS_HIDE_LAYER);
     pathogen = world.layer<Float32Array>(WATER_PATHOGEN_LAYER);
   }
 
@@ -876,6 +893,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     return (perHour * density) / (density + K.halfRateKgHa) * handsOf(slot) * mouthOf(slot);
   }
 
+  /** Set by `meatKgPerHourNow`: whether a keen edge held cut the meat. */
+  let edgeUsed = false;
+
   /** Kg an hour agent `slot` gets of carcass meat: by hand, or faster with a keen edge held, by skill (§4.9.3, §4.12). */
   function meatKgPerHourNow(slot: number): number {
     // A keen edge held cuts meat away; hands alone tear it slowly.
@@ -883,6 +903,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     let edged = false;
     const edge = objF32('edge');
     for (let h = 0; h < n; h++) if (edge[objects.slotOf(heldScratch[h])] >= K.cuttingEdge) edged = true;
+    edgeUsed = edged;
     const expert = edged ? K.meatKgPerHourEdge : K.meatKgPerHourHand;
     const novice = expert * (edged ? K.meatNoviceShareEdge : K.meatNoviceShareHand);
     return bySkill(novice, expert, skills.level(slot, SkillAct.CONSUME, SkillKind.CARCASS)) * handsOf(slot) * mouthOf(slot);
@@ -952,6 +973,29 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     return false;
   }
 
+  const hideDensity = materialById(Material.HIDE).densityKgM3;
+
+  // ALIBI: an animal's skin is a sheet of tissue laid over its meat; an edge that cuts the meat away cuts through the
+  // skin and frees it, and what is freed is matter like any other piece. It would come off a carcass that a forager
+  // alone in the world cut meat from (§2.15, side item 26).
+  /**
+   * Agent `slot` has just taken meat from the carcass in cell `k`: if a keen edge held cut it, the skin on the
+   * carcass comes away with it, as one hide lying where the body stands, held by no one. Its time is inside the
+   * rate meat is cut at (§2.15).
+   */
+  function cutHide(slot: number, k: number): void {
+    if (!hides || !edgeUsed) return;
+    const skin = carcassHide as Float32Array;
+    const kg = skin[k];
+    if (!(kg >= K.leastHideKg)) return;
+    // A sheet `hideThicknessM` thick, `hideAspect` times as long as it is wide.
+    const length = Math.sqrt((K.hideAspect * kg) / (hideDensity * K.hideThicknessM));
+    spawnObject(sim, Material.HIDE, ax[slot], ay[slot], kg, length, 0);
+    skin[k] = 0;
+    tally[ActTally.HIDES_CUT] += 1;
+    tally[ActTally.HIDE_KG] += kg;
+  }
+
   function eatMeat(slot: number, seconds: number): void {
     const k = refOf[slot];
     const meat = carcass as Float32Array;
@@ -987,6 +1031,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       perception.invalidate(k);
       tally[ActTally.MEAT_KG] += kg;
       got[slot] += kg;
+      cutHide(slot, k);
     }
     workUsed = (kg / rate) * 3600;
     if (kg > 0) skills.add(slot, SkillAct.CONSUME, SkillKind.CARCASS, workUsed);
@@ -1102,6 +1147,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     }
     layer[k] = stock - kg;
     perception.invalidate(k);
+    if (meat) cutHide(slot, k);
     tally[ActTally.PORTION_KG] += kg;
     if (stick) tally[ActTally.STICK_KG] += kg;
     got[slot] += kg;
