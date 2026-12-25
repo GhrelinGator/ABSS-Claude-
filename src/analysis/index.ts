@@ -5,6 +5,7 @@ import { bodies } from './observers/bodies.ts';
 import { census } from './observers/census.ts';
 import { landscape } from './observers/landscape.ts';
 import { ledgers } from './observers/ledgers.ts';
+import { lexicons } from './observers/lexicons.ts';
 import { fauna } from './observers/fauna.ts';
 import { fire } from './observers/fire.ts';
 import { genetics } from './observers/genetics.ts';
@@ -21,7 +22,7 @@ export { Pedigree, pedigreeOf } from './genealogy.ts';
 export type { GenealogyRecord } from './genealogy.ts';
 export * from './detectors/index.ts';
 
-const OBSERVERS: readonly Observer[] = [census, landscape, weather, vegetation, fauna, pathogens, materials, fire, bodies, genetics, minds, ledgers];
+const OBSERVERS: readonly Observer[] = [census, landscape, weather, vegetation, fauna, pathogens, materials, fire, bodies, genetics, minds, ledgers, lexicons];
 
 export function observerNames(): string[] {
   return OBSERVERS.map((observer) => observer.name);

@@ -79,6 +79,15 @@ export interface Predictor {
    * with nothing to say (the blank predictor).
    */
   recallEpisode?(slot: number, out: Uint32Array): boolean;
+  /**
+   * What is active for agent `slot` now and just before (§6.8.6), the candidates for what a heard token refers to
+   * when nothing was pointed at with it: the cues of its active hidden-cause nodes in `look` (two at most), its
+   * salient percepts (two at most), then the target and place of each of its `records` newest episodic records,
+   * newest first, written into `out` as they are; returns how many. Absent: none of these are candidates.
+   */
+  hearingContext?(slot: number, look: Percepts, records: number, out: Uint32Array): number;
+  /** Agent `slot`'s `learningRate`, read without changing the dials of the agent last begun (§6.8.6). Absent: the toy's. */
+  learningRateOf?(slot: number): number;
   /** A choice is about to be valued by agent `slot`, in the context of this look. */
   begin(slot: number, look: Percepts): void;
   /**

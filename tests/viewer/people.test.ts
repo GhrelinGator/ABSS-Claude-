@@ -4,9 +4,9 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { climate, createStandardSim, cues, defaultConfig, hashSim, metabolism, stepSim, validateConfig, viewOf } from '../../src/sim/index.ts';
+import { LEXICON_COLUMNS, SIGNALS, climate, createStandardSim, cues, defaultConfig, hashSim, metabolism, stepSim, validateConfig, viewOf } from '../../src/sim/index.ts';
 import type { Sim } from '../../src/sim/index.ts';
-import { DRIVE_NAMES, PeopleWatch, causeWords, classWords, createPersonReader, cueWords, driveWords } from '../../src/viewer/people.ts';
+import { DRIVE_NAMES, PeopleWatch, causeWords, classWords, createPersonReader, cueWords, driveWords, tokenWords } from '../../src/viewer/people.ts';
 
 function smallWorld(founders: number, warm: boolean): Sim {
   const raw = JSON.parse(JSON.stringify(defaultConfig(11)));
@@ -98,7 +98,7 @@ test('every person is put into words, and watching and reading leave the run unc
     if (t % 25 !== 0) continue;
     reader.refresh();
     for (const [slot] of watch.living()) {
-      const words = [reader.who(slot), reader.doing(slot), ...reader.holding(slot), reader.learned(slot), reader.known(slot), ...reader.body(slot).flat()];
+      const words = [reader.who(slot), reader.doing(slot), ...reader.holding(slot), reader.learned(slot), reader.known(slot), reader.words(slot), ...reader.body(slot).flat()];
       for (const w of words) assert.ok(w.length > 0 && !/undefined|NaN/.test(w), w);
       reader.drives(slot, drives);
       for (const d of drives) assert.ok(d >= 0 && d <= 1);
@@ -119,4 +119,32 @@ test('every perceived class has a plain name', () => {
   }
   assert.equal(cueWords(cues.cue(cues.CueKind.INDIVIDUAL, 7)), 'person #7');
   assert.equal(cueWords(cues.SELF_CUE), '');
+});
+
+test('a person’s words: tokens spelt as syllables, with what those it understands mean to it, and how many it holds without a meaning', () => {
+  const sim = smallWorld(3, true);
+  stepSim(sim, 1);
+  const view = viewOf(sim);
+  const reader = createPersonReader(sim, view);
+  reader.refresh();
+  const agents = sim.state.agents;
+  let slot = -1;
+  for (let k = 0; k < agents.highWater && slot < 0; k++) if (agents.alive.data[k] === 1) slot = k;
+  assert.equal(reader.words(slot), 'none yet');
+  const L = SIGNALS.lexicon;
+  const tok = agents.column<Uint32Array>(LEXICON_COLUMNS.lexTok.name).data;
+  const ref = agents.column<Uint32Array>(LEXICON_COLUMNS.lexRef.name).data;
+  const w = agents.column<Float32Array>(LEXICON_COLUMNS.lexW.name).data;
+  const put = (e: number, t: number, r: number, wt: number) => {
+    tok[slot * L + e] = t;
+    ref[slot * L + e] = r;
+    w[slot * L + e] = wt;
+  };
+  put(0, 123456, cues.cue(cues.CueKind.INDIVIDUAL, 7), 2);
+  put(1, 999, cues.cue(cues.CueKind.INDIVIDUAL, agents.id.data[slot]), 1);
+  put(2, 31, cues.cue(cues.CueKind.CLASS, 1), 0.3);
+  const words = reader.words(slot);
+  assert.equal(words, `3 tokens; “${tokenWords(123456)}” for person #7, “${tokenWords(999)}” for itself; 1 heard without a meaning yet`);
+  assert.match(tokenWords(123456), /^([bdfgklmnprstvz][aeiou]){3}$/);
+  assert.notEqual(tokenWords(123456), tokenWords(123457));
 });

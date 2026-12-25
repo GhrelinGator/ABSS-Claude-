@@ -27,6 +27,7 @@ import type { Ledger, LedgerOptions } from './ledger.ts';
 import { createCopying, declareCopying } from './copying.ts';
 import type { CopyingOptions } from './copying.ts';
 import { createSignals, declareSignals } from './signals.ts';
+import { MIND_DIAL_DEFAULTS } from './dials.ts';
 import type { SignalOptions } from './signals.ts';
 
 /**
@@ -161,10 +162,13 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       // learned as pain, and what was seen done pulls toward the same act (§5.14).
       const copying = createCopying(sim, ledger, tally, options);
       const predictor = makePredictor(sim);
-      // Signals (§6.8): offered when there is something to say, unless left out; the columns are there either way.
+      // Signals (§6.8): offered when there is something to say, and decoded at the listener's next look, unless left
+      // out; the columns are there either way.
       const signalling = options.signals !== false;
       const signals = createSignals(sim, tally, options);
       const recallEpisode = predictor.recallEpisode ? predictor.recallEpisode.bind(predictor) : undefined;
+      const hearingContext = predictor.hearingContext ? predictor.hearingContext.bind(predictor) : undefined;
+      const rateOf = (slot: number) => (predictor.learningRateOf ? predictor.learningRateOf(slot) : MIND_DIAL_DEFAULTS.learningRate);
       const ticksPerHour = Math.max(1, Math.round(config.time.ticksPerDay / 24));
       const look = new Percepts();
       const cands = new Candidates();
@@ -251,6 +255,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         look.touchN = acts.touchOf(slot, look.touch);
         // The act that just ended is learned from before the next is chosen (§4.10.2).
         if (predictor.learn) predictor.learn(slot, look, drives, 0, intero.gutPain(slot));
+        // A message waiting is decoded at the look, before anything is chosen, and forgotten (§6.8.6).
+        if (signalling) signals.decode(slot, look, state.tick, hearingContext, rateOf(slot));
         if (mustSleep(slot)) {
           // Not a choice: the body sleeps, and the act is marked as a sleep it could not refuse (ref 1).
           acts.begin(slot, Act.SLEEP, SELF_CUE, 0, UNREFUSED, 0, 0, drives, 0);

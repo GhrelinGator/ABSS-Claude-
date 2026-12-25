@@ -357,7 +357,20 @@ export const ActTally = {
   SLOTS_SAID: 98,
   SLOTS_POINTED: 99,
   SLOTS_TOKEN: 100,
-  LENGTH: 101,
+  /**
+   * Decoding (§6.8.6, 5.3): messages decoded at a listener's look; pointings heard, and of them those the look
+   * perceived (each gave a cue); mimes heard, and of them those seen (the look named the speaker); tokens heard (each
+   * learned from), of them those heard with their slot's pointing decoded (grounded), and those read to a meaning.
+   */
+  MESSAGES_DECODED: 101,
+  POINTINGS_HEARD: 102,
+  POINTINGS_DECODED: 103,
+  MIMES_HEARD: 104,
+  MIMES_DECODED: 105,
+  TOKENS_HEARD: 106,
+  TOKENS_GROUNDED: 107,
+  TOKENS_READ: 108,
+  LENGTH: 109,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
