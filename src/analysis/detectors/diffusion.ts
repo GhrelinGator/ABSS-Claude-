@@ -31,6 +31,8 @@ export interface Diffusion {
   readonly firsts: number;
   /** First performances by one who had watched the technique done first. */
   readonly exposedFirsts: number;
+  /** Each first performance as a choice among those at risk (1 exposed, 0 not), for pooling across seeds (4.5). */
+  readonly events: readonly ChoiceEvent[];
   readonly test: ChoiceTest;
   /** Each technique's spread: how many had done it by the end of each day (day 0 first). */
   readonly spread: ReadonlyMap<number, readonly number[]>;
@@ -109,6 +111,7 @@ export function techniqueDiffusion(records: Records, options: DiffusionOptions =
     techniques: byTech.size,
     firsts: events.length,
     exposedFirsts,
+    events,
     test,
     spread,
     fires: test.informative > 0 && test.statistic > 0 && test.p < (options.alpha ?? 0.05),
