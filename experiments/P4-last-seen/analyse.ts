@@ -1,4 +1,4 @@
-// 4.4i: pools newborns.ts's JSON (out/<arm>-<seed>.json, not committed) over seeds 11–18 into logs/analysis.md.
+// 4.4i's analysis (copied for 4.4l): pools newborns.ts's JSON (out-newborns/<arm>-<seed>.json, not committed) over seeds 11–18 into logs/analysis-newborns.md.
 //
 //   node experiments/P4-last-seen/analyse.ts [dir=experiments/P4-last-seen/out-newborns]
 // Copied for 4.4l from ../P4-newborn-deaths/analyse.ts: arms A and A0 only (A0: `lastSeen: false`); its title still
@@ -269,5 +269,5 @@ for (const [d0, d1] of [[0, 1], [1, 3], [3, 5], [5, 8], [8, 14], [14, 24]]) {
 }
 p();
 p('Checks: every watched choice recomputed exactly (weights and the act begun), by arm: ' + ARMS.map((a) => `${a} ${sum(runs[a].map((r: Run) => r.check.decisions))} choices`).join(', ') + '.');
-writeFileSync('experiments/P4-newborn-deaths/logs/analysis.md', L.join('\n') + '\n');
+writeFileSync('experiments/P4-last-seen/logs/analysis-newborns.md', L.join('\n') + '\n');
 console.log(L.join('\n'));
