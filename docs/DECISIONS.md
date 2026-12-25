@@ -1399,7 +1399,7 @@ Format: ID, date, status, decision, why, alternatives considered.
 ### D-126: Luck, amnesia, starting close: chance needs 31 of 800 to be beaten, learning keeps survivors alive, and where founders start is not why they are alone
 - **Date:** 2026-12-25 · **Status:** Accepted
 - **Who:** the owner chose the three in claude.ai chat ("I want you to do 2, 4, and 6") from twelve proposed; preregistered, run and written up by Opus 5.6 in the same session. Not one of the week's 26 runs.
-- **Found** (`experiments/P5-luck-amnesia-close/results.md`; 288 runs and 16 worlds' survivors, nothing in `src/` changed):
+- **Found** (`experiments/P5-luck-amnesia-close/results.md`; 224 full runs, and 16 worlds' survivors carried on 144 times; nothing in `src/` changed):
   1. **Luck.** 20 throws of the dice for the same founders, places and weather: 84.5% of the variance in who lives a year is luck. Arms of eight groups must differ by about 31 of 800 to be told from chance.
   2. **Amnesia.** Survivors of a year with everything learned wiped live another at 0.35 times the rate of those who keep it (11.6% against 33.2%, p = 0.0001); with skill kept, 0.56 times.
   3. **Starting close.** Founders placed within 100 m are as far apart by the year's end as those placed within 3 km, with or without hunger. The preregistered rule for ending the isolation is not met.
