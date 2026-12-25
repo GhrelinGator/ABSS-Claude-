@@ -1,0 +1,128 @@
+KL seed 12 floor hold: hash 2651e7d55fa7c53737d9f71dfdd98688; alive d96 32; starved 0, dried 0, animals 51; 165774 choices recomputed, 165774 acts checked (0 heard, 0 gone); 36 s
+KL seed 11 floor hold: hash eef68d64f6e295fd3f249a26a94c9b1d; alive d96 65; starved 0, dried 0, animals 29; 226353 choices recomputed, 226353 acts checked (0 heard, 0 gone); 39 s
+KL seed 13 floor hold: hash f13b0e7616e58baa6d85cc5b54949c3c; alive d96 64; starved 0, dried 0, animals 33; 226343 choices recomputed, 226343 acts checked (0 heard, 0 gone); 42 s
+KL seed 14 floor hold: hash 2bc2afdd44e4ff08a569a81b48611e97; alive d96 51; starved 1, dried 0, animals 23; 250860 choices recomputed, 250860 acts checked (0 heard, 0 gone); 47 s
+KL seed 15 floor hold: hash c5349b771f3f9a382ea44089f8a04900; alive d96 39; starved 1, dried 0, animals 46; 221913 choices recomputed, 221913 acts checked (0 heard, 0 gone); 37 s
+KL seed 16 floor hold: hash 69d58f12194982d7c32933411d5f6d5e; alive d96 37; starved 0, dried 0, animals 28; 201245 choices recomputed, 201245 acts checked (0 heard, 0 gone); 42 s
+KL seed 17 floor hold: hash 0b45c364172891316bd2c0eef1570edf; alive d96 46; starved 1, dried 0, animals 45; 193887 choices recomputed, 193887 acts checked (0 heard, 0 gone); 38 s
+KL seed 18 floor hold: hash f26339483f29be623c0b17c19442ceac; alive d96 57; starved 1, dried 0, animals 27; 231637 choices recomputed, 231637 acts checked (0 heard, 0 gone); 41 s
+KL seed 19 floor hold: hash 027d262d2b1ed9ce7d2d118512c4d910; alive d96 67; starved 1, dried 0, animals 21; 230289 choices recomputed, 230289 acts checked (0 heard, 0 gone); 51 s
+KL seed 20 floor hold: hash f39a073246a3fa195ea6409e46cce21f; alive d96 40; starved 2, dried 0, animals 27; 197085 choices recomputed, 197085 acts checked (0 heard, 0 gone); 48 s
+KL seed 21 floor hold: hash d7e21eed0dac528def75ff4897abbbeb; alive d96 57; starved 1, dried 0, animals 22; 228921 choices recomputed, 228921 acts checked (0 heard, 0 gone); 50 s
+KL seed 22 floor hold: hash 09a947392c0866dbd0738a808a753cab; alive d96 63; starved 4, dried 0, animals 25; 251520 choices recomputed, 251520 acts checked (0 heard, 0 gone); 56 s
+KL seed 23 floor hold: hash 99ea6752184778f3d797f3d6fc6bf2f3; alive d96 26; starved 1, dried 0, animals 36; 164215 choices recomputed, 164215 acts checked (0 heard, 0 gone); 52 s
+KL seed 24 floor hold: hash db02e02ca082a7259d5b91117fcce095; alive d96 56; starved 0, dried 0, animals 21; 218938 choices recomputed, 218938 acts checked (0 heard, 0 gone); 57 s
+KL seed 25 floor hold: hash e416ed733003c4ad8741066b8a96fb01; alive d96 61; starved 0, dried 0, animals 21; 214415 choices recomputed, 214415 acts checked (0 heard, 0 gone); 55 s
+KL seed 26 floor hold: hash 3970ff3dffaf36556039dd295cc90e78; alive d96 67; starved 2, dried 0, animals 21; 263362 choices recomputed, 263362 acts checked (0 heard, 0 gone); 57 s
+KL0 seed 11 floor hold: hash 6345aadf0c36514b75825459005cdea6; alive d96 51; starved 0, dried 0, animals 41; 201594 choices recomputed, 201594 acts checked (0 heard, 0 gone); 51 s
+KL0 seed 12 floor hold: hash aa958ae788a3a043437b340549e43ae3; alive d96 47; starved 0, dried 0, animals 44; 197573 choices recomputed, 197573 acts checked (0 heard, 0 gone); 55 s
+KL0 seed 13 floor hold: hash 07e6d065bf76252e8f34d8a6aa20b922; alive d96 67; starved 0, dried 0, animals 25; 226924 choices recomputed, 226924 acts checked (0 heard, 0 gone); 51 s
+KL0 seed 14 floor hold: hash 8127cd4c59770d2187311e46f52c101b; alive d96 43; starved 0, dried 0, animals 24; 233156 choices recomputed, 233156 acts checked (0 heard, 0 gone); 68 s
+KL0 seed 15 floor hold: hash 21470e578119b450e4dfff60418bd0d8; alive d96 62; starved 0, dried 0, animals 23; 270140 choices recomputed, 270140 acts checked (0 heard, 0 gone); 55 s
+KL0 seed 17 floor hold: hash 186cb645376be45328b6c79164295a9c; alive d96 45; starved 0, dried 0, animals 42; 192245 choices recomputed, 192245 acts checked (0 heard, 0 gone); 51 s
+KL0 seed 16 floor hold: hash 8db4b2d28a1b36a2020f5bea1e55348f; alive d96 37; starved 0, dried 0, animals 32; 211941 choices recomputed, 211941 acts checked (0 heard, 0 gone); 68 s
+KL0 seed 18 floor hold: hash 456132bacb7bc6cd6f1bf79c02cd47b1; alive d96 59; starved 0, dried 0, animals 26; 252207 choices recomputed, 252207 acts checked (0 heard, 0 gone); 64 s
+KL0 seed 19 floor hold: hash 0b067f6454512241a102e0dea670610a; alive d96 58; starved 0, dried 0, animals 27; 233890 choices recomputed, 233890 acts checked (0 heard, 0 gone); 56 s
+KL0 seed 20 floor hold: hash 8dbb61919eda3c080a8b7cb1885a3ae1; alive d96 45; starved 0, dried 0, animals 17; 200650 choices recomputed, 200650 acts checked (0 heard, 0 gone); 54 s
+KL0 seed 21 floor hold: hash ea9639697d89d36cb0c7f08ca95c3b04; alive d96 55; starved 0, dried 0, animals 18; 228843 choices recomputed, 228843 acts checked (0 heard, 0 gone); 56 s
+KL0 seed 22 floor hold: hash 759277c12d4349c43b5c18d92a42ad93; alive d96 60; starved 1, dried 0, animals 33; 237977 choices recomputed, 237977 acts checked (0 heard, 0 gone); 44 s
+KL0 seed 23 floor hold: hash ef531112b5a0119984b93b68dd9e69eb; alive d96 31; starved 2, dried 0, animals 32; 183359 choices recomputed, 183359 acts checked (0 heard, 0 gone); 46 s
+KL0 seed 24 floor hold: hash 61681a3608464fb799c965bb340c8f84; alive d96 50; starved 0, dried 0, animals 31; 222340 choices recomputed, 222340 acts checked (0 heard, 0 gone); 52 s
+KL0 seed 25 floor hold: hash a033dda801dd5ea805f1441fd12265a9; alive d96 65; starved 0, dried 0, animals 16; 241503 choices recomputed, 241503 acts checked (0 heard, 0 gone); 67 s
+KL0 seed 26 floor hold: hash 3b5bfaf4940691545064241df8d773cc; alive d96 56; starved 1, dried 0, animals 24; 252665 choices recomputed, 252665 acts checked (0 heard, 0 gone); 66 s
+KH seed 11 floor high: hash 810df9e6ff0d6ec2e1989115f8e821bb; alive d96 60; starved 0, dried 0, animals 33; 221313 choices recomputed, 221313 acts checked (0 heard, 0 gone); 58 s
+KH seed 12 floor high: hash 0efcb17927d142330b867dc51fcbb3ab; alive d96 72; starved 0, dried 0, animals 24; 238756 choices recomputed, 238756 acts checked (0 heard, 0 gone); 57 s
+KH seed 13 floor high: hash b43c334b4802b4f1b93e746b43aeea30; alive d96 72; starved 0, dried 0, animals 16; 233647 choices recomputed, 233647 acts checked (0 heard, 0 gone); 57 s
+KH seed 14 floor high: hash c62c338fdc575d4529ecfd0d82e3850d; alive d96 56; starved 0, dried 0, animals 33; 229421 choices recomputed, 229421 acts checked (0 heard, 0 gone); 52 s
+KH seed 15 floor high: hash 0e6c4a816b70a5a4cba2b5c7a3dce395; alive d96 78; starved 0, dried 0, animals 19; 300202 choices recomputed, 300202 acts checked (0 heard, 0 gone); 58 s
+KH seed 16 floor high: hash 097f2634ad7a85c8336b4553ff0b1b85; alive d96 68; starved 0, dried 0, animals 20; 262722 choices recomputed, 262722 acts checked (0 heard, 0 gone); 54 s
+KH seed 17 floor high: hash 2d79e1e961be82d6da0a68347e81f546; alive d96 71; starved 0, dried 0, animals 14; 225045 choices recomputed, 225045 acts checked (0 heard, 0 gone); 40 s
+KH seed 18 floor high: hash 87bc9b6e09e66d4df935a658978532b1; alive d96 77; starved 0, dried 0, animals 10; 279471 choices recomputed, 279471 acts checked (0 heard, 0 gone); 43 s
+KH seed 19 floor high: hash 9aae8decb8f38ca6f130ee0254de419c; alive d96 83; starved 0, dried 0, animals 8; 272632 choices recomputed, 272632 acts checked (0 heard, 0 gone); 46 s
+KH seed 20 floor high: hash bac8f42ac0f693eaa15b60abb3bdc167; alive d96 68; starved 0, dried 0, animals 19; 278581 choices recomputed, 278581 acts checked (0 heard, 0 gone); 57 s
+KH seed 21 floor high: hash fca4be7dc1bde982d89fab5ab1c63b4f; alive d96 72; starved 0, dried 0, animals 14; 259020 choices recomputed, 259020 acts checked (0 heard, 0 gone); 55 s
+KH seed 22 floor high: hash f38c5df6e7bc679cc436245dff6f5fb9; alive d96 62; starved 0, dried 0, animals 21; 225444 choices recomputed, 225444 acts checked (0 heard, 0 gone); 53 s
+KH seed 23 floor high: hash 6f580d560bcf782b2c442e15681c55f9; alive d96 67; starved 0, dried 0, animals 13; 251454 choices recomputed, 251454 acts checked (0 heard, 0 gone); 56 s
+KH seed 24 floor high: hash 7d735476bf73049f7048c954a39500f5; alive d96 66; starved 0, dried 0, animals 21; 240673 choices recomputed, 240673 acts checked (0 heard, 0 gone); 50 s
+KH seed 25 floor high: hash a9aca1b49081944971ed6b6a6cdeffe1; alive d96 76; starved 0, dried 0, animals 17; 253187 choices recomputed, 253187 acts checked (0 heard, 0 gone); 55 s
+PL seed 11 floor none: hash e09c29870765b091b07738c4b56643a0; alive d96 5; starved 44, dried 19, animals 28; 103386 choices recomputed, 103386 acts checked (0 heard, 0 gone); 39 s
+KH seed 26 floor high: hash a247406c1834463220e034aedf31caae; alive d96 83; starved 0, dried 0, animals 9; 310939 choices recomputed, 310939 acts checked (0 heard, 0 gone); 63 s
+PL seed 12 floor none: hash a27377e1ccf297f9c63943b4d33116f9; alive d96 5; starved 32, dried 39, animals 18; 75531 choices recomputed, 75531 acts checked (0 heard, 0 gone); 34 s
+PL seed 13 floor none: hash f2a94edb3524b47c67d626ff79f129c3; alive d96 3; starved 54, dried 12, animals 26; 89951 choices recomputed, 89951 acts checked (0 heard, 0 gone); 36 s
+PL seed 14 floor none: hash 70ecef3584401ebfcd78d001a4bab1a5; alive d96 0; starved 47, dried 20, animals 20; 92262 choices recomputed, 92262 acts checked (0 heard, 0 gone); 33 s
+PL seed 15 floor none: hash 7e16495b79108f66ec72745a6c20174a; alive d96 11; starved 67, dried 6, animals 14; 131752 choices recomputed, 131752 acts checked (0 heard, 0 gone); 33 s
+PL seed 16 floor none: hash 8f137af4af1c5e1728a27864e47baa84; alive d96 6; starved 60, dried 15, animals 9; 106553 choices recomputed, 106553 acts checked (0 heard, 0 gone); 46 s
+PL seed 17 floor none: hash be5b4a715880195af340eed196631430; alive d96 6; starved 26, dried 39, animals 22; 92575 choices recomputed, 92575 acts checked (0 heard, 0 gone); 37 s
+PL seed 18 floor none: hash 11af12b2e6b8d3c43120eb1e92d70ad7; alive d96 7; starved 64, dried 9, animals 9; 112214 choices recomputed, 112214 acts checked (0 heard, 0 gone); 37 s
+PL seed 19 floor none: hash e24ed64e3b2553c25f5bb036a8635f71; alive d96 6; starved 59, dried 6, animals 16; 98904 choices recomputed, 98904 acts checked (0 heard, 0 gone); 34 s
+PL seed 20 floor none: hash 722c410c10dcabba8b219bd32f13e655; alive d96 3; starved 55, dried 14, animals 11; 93304 choices recomputed, 93304 acts checked (0 heard, 0 gone); 39 s
+PL seed 21 floor none: hash 9c53fdfeb6137d7cd182508ccb6bd4e9; alive d96 3; starved 62, dried 11, animals 10; 94995 choices recomputed, 94995 acts checked (0 heard, 0 gone); 36 s
+PL seed 22 floor none: hash 0d29cb43fefb481f5435c3a54cb7843a; alive d96 4; starved 47, dried 27, animals 19; 100823 choices recomputed, 100823 acts checked (0 heard, 0 gone); 41 s
+PL seed 23 floor none: hash 97344cb7d72b28b88bb5d6fbcd391c64; alive d96 5; starved 49, dried 18, animals 11; 86634 choices recomputed, 86634 acts checked (0 heard, 0 gone); 44 s
+PL seed 24 floor none: hash 6c6b153aa4d52a8e62ee87bbd8a5a1b0; alive d96 4; starved 61, dried 8, animals 16; 108305 choices recomputed, 108305 acts checked (0 heard, 0 gone); 33 s
+PL seed 25 floor none: hash 73eca73144b3a9f2a778b99848e736ea; alive d96 3; starved 65, dried 9, animals 13; 98613 choices recomputed, 98613 acts checked (0 heard, 0 gone); 37 s
+PL seed 26 floor none: hash 38ef66f4f20628e6a65b1650b469c6d6; alive d96 12; starved 56, dried 16, animals 12; 110849 choices recomputed, 110849 acts checked (0 heard, 0 gone); 42 s
+BARE KL seed 11 floor hold: hash d48 7b4fb2cfa085982d7a0e245742ecd3d8, d96 eef68d64f6e295fd3f249a26a94c9b1d; 54 s
+BARE KL seed 12 floor hold: hash d48 40c58a12642c4e4f89e9623e63d56c9b, d96 2651e7d55fa7c53737d9f71dfdd98688; 48 s
+BARE KL seed 13 floor hold: hash d48 883a8ffeb0b49cbe63d6b20c9422d075, d96 f13b0e7616e58baa6d85cc5b54949c3c; 49 s
+BARE KL seed 14 floor hold: hash d48 325a1d8546c2904aee971efdbc556c39, d96 2bc2afdd44e4ff08a569a81b48611e97; 67 s
+BARE KL seed 15 floor hold: hash d48 c715ca024e30fcbe236543ab4a744755, d96 c5349b771f3f9a382ea44089f8a04900; 50 s
+BARE KL seed 17 floor hold: hash d48 b30c319471094765aceeb84c221dea14, d96 0b45c364172891316bd2c0eef1570edf; 47 s
+BARE KL seed 16 floor hold: hash d48 50057b8adc1a4edd96ca92be02a74279, d96 69d58f12194982d7c32933411d5f6d5e; 63 s
+BARE KL seed 18 floor hold: hash d48 c6b0caf149b107ab05dc85070550aaf6, d96 f26339483f29be623c0b17c19442ceac; 57 s
+BARE KL seed 19 floor hold: hash d48 f0afaf94e969f0487b53f5a2e2d3b612, d96 027d262d2b1ed9ce7d2d118512c4d910; 56 s
+BARE KL seed 20 floor hold: hash d48 b87a2d488fb6a28142e2321424c3e79e, d96 f39a073246a3fa195ea6409e46cce21f; 40 s
+BARE KL seed 21 floor hold: hash d48 31d4fc777c3e83d63b0942764059071e, d96 d7e21eed0dac528def75ff4897abbbeb; 43 s
+BARE KL seed 22 floor hold: hash d48 8bb1a4a143c209ca1038bb5ebd6031e0, d96 09a947392c0866dbd0738a808a753cab; 52 s
+BARE KL seed 23 floor hold: hash d48 4def64a987810cdcab1292b84a942c85, d96 99ea6752184778f3d797f3d6fc6bf2f3; 49 s
+BARE KL seed 24 floor hold: hash d48 8912264dd76db5475a9ca32e193cca8c, d96 db02e02ca082a7259d5b91117fcce095; 48 s
+BARE KL seed 25 floor hold: hash d48 b6e2b65f0999deb7c53ab5eae557c3d5, d96 e416ed733003c4ad8741066b8a96fb01; 44 s
+BARE KL seed 26 floor hold: hash d48 20cec841e289ee24d3d4d67cfa814bfa, d96 3970ff3dffaf36556039dd295cc90e78; 54 s
+BARE KL0 seed 11 floor hold: hash d48 96913a71c903d3ff289c9f6fa2d129aa, d96 6345aadf0c36514b75825459005cdea6; 48 s
+BARE KL0 seed 12 floor hold: hash d48 640b3b08c9d07ba539adb69c6979e8ee, d96 aa958ae788a3a043437b340549e43ae3; 45 s
+BARE KL0 seed 13 floor hold: hash d48 5ac427b48ec09e497450819d0e1c9e3b, d96 07e6d065bf76252e8f34d8a6aa20b922; 48 s
+BARE KL0 seed 15 floor hold: hash d48 f7291317ef4e342077a79eb3212f0160, d96 21470e578119b450e4dfff60418bd0d8; 56 s
+BARE KL0 seed 14 floor hold: hash d48 dfa3a742d2ec7dc058ae76f601553358, d96 8127cd4c59770d2187311e46f52c101b; 62 s
+BARE KL0 seed 17 floor hold: hash d48 2cc91b896e5eece899e45e27793a22e7, d96 186cb645376be45328b6c79164295a9c; 44 s
+BARE KL0 seed 16 floor hold: hash d48 3ee227c3cc3926342f72ba57ee450e2a, d96 8db4b2d28a1b36a2020f5bea1e55348f; 58 s
+BARE KL0 seed 18 floor hold: hash d48 556320ce301864d73c71edbe85a21a0c, d96 456132bacb7bc6cd6f1bf79c02cd47b1; 55 s
+BARE KL0 seed 19 floor hold: hash d48 31ef88b916dbd31f5857c4a23a3ee3e8, d96 0b067f6454512241a102e0dea670610a; 51 s
+BARE KL0 seed 20 floor hold: hash d48 1f3fd6e09fa02cc2338c71393ab5ffe1, d96 8dbb61919eda3c080a8b7cb1885a3ae1; 45 s
+BARE KL0 seed 21 floor hold: hash d48 5d456a9a20853a9d282c09d62c8ce2c5, d96 ea9639697d89d36cb0c7f08ca95c3b04; 48 s
+BARE KL0 seed 22 floor hold: hash d48 3928bbcb715ca373424ab7478cd129af, d96 759277c12d4349c43b5c18d92a42ad93; 40 s
+BARE KL0 seed 23 floor hold: hash d48 67f6ec1632a3d1095f1f957dc383d9fe, d96 ef531112b5a0119984b93b68dd9e69eb; 40 s
+BARE KL0 seed 24 floor hold: hash d48 5514b1efe61656193e395dc429f8c003, d96 61681a3608464fb799c965bb340c8f84; 48 s
+BARE KL0 seed 25 floor hold: hash d48 b13b807fb66bf512f5e8c5d0b3949b60, d96 a033dda801dd5ea805f1441fd12265a9; 64 s
+BARE KL0 seed 26 floor hold: hash d48 8e2cb90db1816ee68fe8a18229482376, d96 3b5bfaf4940691545064241df8d773cc; 53 s
+BARE KH seed 11 floor high: hash d48 c8789af8ca6748c97b3e4ca5efcd2f9d, d96 810df9e6ff0d6ec2e1989115f8e821bb; 40 s
+BARE KH seed 12 floor high: hash d48 89348cd9bf3ad16bb81c5e3e6b92d49a, d96 0efcb17927d142330b867dc51fcbb3ab; 44 s
+BARE KH seed 13 floor high: hash d48 7a839749031add91f7721b4de933f832, d96 b43c334b4802b4f1b93e746b43aeea30; 45 s
+BARE KH seed 14 floor high: hash d48 53ef2cbb19b741fd221d32cca5b0b1e6, d96 c62c338fdc575d4529ecfd0d82e3850d; 40 s
+BARE KH seed 15 floor high: hash d48 8a2b131648d7a1ac81485d19e90b6db6, d96 0e6c4a816b70a5a4cba2b5c7a3dce395; 47 s
+BARE KH seed 16 floor high: hash d48 2f90753e1044dc68f0cbba6a6302af6c, d96 097f2634ad7a85c8336b4553ff0b1b85; 55 s
+BARE KH seed 17 floor high: hash d48 0b02c395e35beddd6638eeb1c1d96fcc, d96 2d79e1e961be82d6da0a68347e81f546; 46 s
+BARE KH seed 18 floor high: hash d48 940775c8d7d1bc718f1ed921184dd90d, d96 87bc9b6e09e66d4df935a658978532b1; 50 s
+BARE KH seed 19 floor high: hash d48 f3dd05926085653316745e7fa39c7022, d96 9aae8decb8f38ca6f130ee0254de419c; 45 s
+BARE KH seed 20 floor high: hash d48 b659f3148b5d0ff8c346a5bff44af90b, d96 bac8f42ac0f693eaa15b60abb3bdc167; 48 s
+BARE KH seed 21 floor high: hash d48 73434e04c4bc43fdfac0592301b2e149, d96 fca4be7dc1bde982d89fab5ab1c63b4f; 43 s
+BARE KH seed 22 floor high: hash d48 6eafa805c9be25c45d50cc2038f1b285, d96 f38c5df6e7bc679cc436245dff6f5fb9; 51 s
+BARE KH seed 23 floor high: hash d48 55570c472261b4eab3f460683d0c5ad4, d96 6f580d560bcf782b2c442e15681c55f9; 52 s
+BARE KH seed 24 floor high: hash d48 e2ea2144b2d34f57d6b0cef40236538f, d96 7d735476bf73049f7048c954a39500f5; 41 s
+BARE KH seed 25 floor high: hash d48 eb2fa56497f582eef34c71fa3bcc01ef, d96 a9aca1b49081944971ed6b6a6cdeffe1; 46 s
+BARE PL seed 11 floor none: hash d48 952cddc71055e4035223c0f4e472f378, d96 e09c29870765b091b07738c4b56643a0; 36 s
+BARE KH seed 26 floor high: hash d48 eb54c6bbab3364aa6979049b1b4c685c, d96 a247406c1834463220e034aedf31caae; 59 s
+BARE PL seed 12 floor none: hash d48 eda93e133add5ff0003027e7b9acf5dc, d96 a27377e1ccf297f9c63943b4d33116f9; 24 s
+BARE PL seed 13 floor none: hash d48 87ed452c3666e20f32535285937d9aa7, d96 f2a94edb3524b47c67d626ff79f129c3; 24 s
+BARE PL seed 14 floor none: hash d48 8e3685fd0a05fe57389dc926d64331df, d96 70ecef3584401ebfcd78d001a4bab1a5; 30 s
+BARE PL seed 15 floor none: hash d48 bb0d7c9486b77231ec9b377a8726ddc1, d96 7e16495b79108f66ec72745a6c20174a; 34 s
+BARE PL seed 16 floor none: hash d48 45bc2faed6340d957523f00c445f630a, d96 8f137af4af1c5e1728a27864e47baa84; 43 s
+BARE PL seed 17 floor none: hash d48 e8629e358385dddf8104b4a72d413b47, d96 be5b4a715880195af340eed196631430; 32 s
+BARE PL seed 18 floor none: hash d48 34ab9628547f8b0c9de14a4d43cec19e, d96 11af12b2e6b8d3c43120eb1e92d70ad7; 37 s
+BARE PL seed 19 floor none: hash d48 4f9ffb16779c1ab7a8bb9f21bd4291be, d96 e24ed64e3b2553c25f5bb036a8635f71; 36 s
+BARE PL seed 20 floor none: hash d48 a5f8d1c40e874e80bc5ffdd579a7cd0f, d96 722c410c10dcabba8b219bd32f13e655; 37 s
+BARE PL seed 21 floor none: hash d48 a039738c717616b60d6c2841f813235b, d96 9c53fdfeb6137d7cd182508ccb6bd4e9; 34 s
+BARE PL seed 22 floor none: hash d48 23a41e443ac2fc655f6174780e5e2081, d96 0d29cb43fefb481f5435c3a54cb7843a; 36 s
+BARE PL seed 23 floor none: hash d48 55a9dbd12fa3aa1670e01ffbf8e7e11b, d96 97344cb7d72b28b88bb5d6fbcd391c64; 39 s
+BARE PL seed 24 floor none: hash d48 baa048b03e3c120d509bf0b2bb76b18e, d96 6c6b153aa4d52a8e62ee87bbd8a5a1b0; 32 s
+BARE PL seed 25 floor none: hash d48 9d762ee6d8566e47f6fb34c64e65dffe, d96 73eca73144b3a9f2a778b99848e736ea; 34 s
+BARE PL seed 26 floor none: hash d48 e3abcaf55b745812578979399ab84d7e, d96 38ef66f4f20628e6a65b1650b469c6d6; 25 s
