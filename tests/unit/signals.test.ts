@@ -244,7 +244,7 @@ test('present referents are pointed at and never made up; named too once a token
   assert.deepEqual(message(sim, a)[1], [PerceptSource.AGENT, idOf(sim, a), personCue(sim, a), 0, 0]);
 });
 
-test('the lexicon: a token means the referent with most of its weight; said only for what it means; the least used replaced', () => {
+test('the lexicon: a token means its strongest referent once that reaches 1 (T-045); said only for what it means; the least used replaced', () => {
   const { sim, x, y } = patch(44);
   const a = spawnWithBody(sim, x, y);
   const { sig } = signalsOn(sim);
@@ -260,21 +260,21 @@ test('the lexicon: a token means the referent with most of its weight; said only
     used[a * L + e] = u;
   };
   const P = cue(CueKind.PLACE, 9);
-  put(0, 501, BERRY, 0.6);
-  put(1, 501, P, 0.6);
-  assert.equal(sig.meaningOf(a, 501), BERRY, 'a tie goes to the lower cue, and half the weight is enough');
-  put(1, 501, P, 0.7);
+  put(0, 501, BERRY, 1);
+  put(1, 501, P, 1);
+  assert.equal(sig.meaningOf(a, 501), BERRY, 'a tie goes to the lower cue');
+  put(1, 501, P, 1.2);
   assert.equal(sig.meaningOf(a, 501), P);
   assert.equal(sig.tokenFor(a, BERRY), 0, 'not said for what it does not mean');
   assert.equal(sig.tokenFor(a, P), 501);
   put(2, 502, P, 0.5);
-  assert.equal(sig.meaningOf(a, 502), 0, 'a sum under 1 means nothing');
+  assert.equal(sig.meaningOf(a, 502), 0, 'a weight under 1 means nothing');
   put(2, 502, P, 2);
   assert.equal(sig.tokenFor(a, P), 502, 'the token with the largest weight to it');
   put(3, 503, BERRY, 0.4);
-  put(4, 503, P, 0.4);
+  put(4, 503, P, 0.6);
   put(5, 503, cue(CueKind.PLACE, 10), 0.4);
-  assert.equal(sig.meaningOf(a, 503), 0, 'no referent with half the weight');
+  assert.equal(sig.meaningOf(a, 503), 0, 'weight spread over referents means nothing until one reaches 1');
   // Full: a made-up token takes the place of the entry used least recently.
   for (let e = 0; e < L; e++) put(e, 1000 + e, cue(CueKind.CLASS, 1 + (e % 50)), 1, 500 + e);
   used[a * L + 37] = 3;

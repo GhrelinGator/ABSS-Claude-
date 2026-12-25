@@ -49,6 +49,8 @@ export { MEMORY, MEMORY_COLUMNS } from './mind/memory.ts';
 export { LEDGER, LEDGER_COLUMNS, bondAfter, netGivesNow } from './mind/ledger.ts';
 export { SEPARATION_COLUMN } from './mind/interoception.ts';
 export { HELD_COLUMN, Looks, Motion, OTHERS, PerceptSource, SEEN_COLUMNS } from './mind/perception.ts';
+export { LEXICON_COLUMNS, SIGNALS, lexiconMeaning } from './mind/signals.ts';
+export { HEARD_COLUMNS, MESSAGE_COLUMNS, MESSAGE_SLOTS, POINT_PLACE } from './mind/message.ts';
 
 /** A numeric array that can be read but not written. */
 export interface RoArray {

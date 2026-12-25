@@ -8,8 +8,12 @@ import {
   GUT_COLUMNS,
   LEDGER,
   LEDGER_COLUMNS,
+  LEXICON_COLUMNS,
   MEMORY_COLUMNS,
+  SIGNALS,
   bondAfter,
+  lexiconMeaning,
+  worldWidthM,
   netGivesNow,
   acts,
   clock,
@@ -337,6 +341,26 @@ export function driveWords(drives: ArrayLike<number>, from = 0.4): string {
   return felt.map(([, w]) => w).join(', ');
 }
 
+// ---------------------------------------------------------------- tokens on the page
+
+const CONSONANTS = 'bdfgklmnprstvz';
+const VOWELS = 'aeiou';
+
+/**
+ * A token as the page writes it (§6.8.5): its 32-bit id spelt as three syllables, so that two people's tokens can be
+ * told apart and compared by eye. Only the page spells tokens; a mind has the id, never a sound.
+ */
+export function tokenWords(tok: number): string {
+  let v = tok >>> 0;
+  let out = '';
+  for (let i = 0; i < 3; i++) {
+    const syllable = v % (CONSONANTS.length * VOWELS.length);
+    v = Math.floor(v / (CONSONANTS.length * VOWELS.length));
+    out += CONSONANTS[Math.floor(syllable / VOWELS.length)] + VOWELS[syllable % VOWELS.length];
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- reading a person
 
 export interface PersonReader {
@@ -354,6 +378,8 @@ export interface PersonReader {
   learned(slot: number): string;
   /** The persons its ledger holds (§5.10), in words: how many, the most seen, gives and harm. */
   known(slot: number): string;
+  /** Its lexicon (§6.8.5), in words: the tokens it holds and what those it understands mean to it. */
+  words(slot: number): string;
   /** "woman, 31" */
   who(slot: number): string;
 }
@@ -598,6 +624,44 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
       if (bonds.length > 0) parts.push(`bonds ${bonds.slice(0, 3).map(([e, b]) => `#${ids[e]} ${b.toFixed(2)}`).join(', ')}`);
       const reared = entries.filter((e) => rearH[e] >= LEDGER.coRearedHours);
       if (reared.length > 0) parts.push(`reared beside ${reared.slice(0, 4).map((e) => `#${ids[e]}`).join(', ')}`);
+      return parts.join('; ');
+    },
+
+    words(slot) {
+      const L = SIGNALS.lexicon;
+      const tok = col(LEXICON_COLUMNS.lexTok.name);
+      const ref = col(LEXICON_COLUMNS.lexRef.name);
+      const w = col(LEXICON_COLUMNS.lexW.name);
+      const base = slot * L;
+      // Each token once, with what it means to this person (0: nothing yet) and the weight of that meaning.
+      const tokens = new Map<number, [number, number]>();
+      for (let e = base; e < base + L; e++) {
+        const t = tok[e];
+        if (t === 0) continue;
+        if (!tokens.has(t)) tokens.set(t, [lexiconMeaning(tok, ref, w, base, t), 0]);
+        const entry = tokens.get(t)!;
+        if (entry[0] !== 0 && ref[e] === entry[0]) entry[1] = w[e];
+      }
+      if (tokens.size === 0) return 'none yet';
+      const placeColumns = Math.ceil(worldWidthM(sim.config) / perception.PERCEPTION.placeM);
+      const meaningWords = (c: number): string => {
+        const kind = cues.cueKind(c);
+        const payload = cues.cuePayload(c);
+        if (kind === CueKind.PLACE) {
+          const half = perception.PERCEPTION.placeM / 2;
+          const x = ((payload % placeColumns) * perception.PERCEPTION.placeM + half) / 1000;
+          const y = (Math.floor(payload / placeColumns) * perception.PERCEPTION.placeM + half) / 1000;
+          return `the place around ${x.toFixed(1)} km, ${y.toFixed(1)} km`;
+        }
+        if (kind === CueKind.NODE) return 'a hidden cause it set aside';
+        if (kind === CueKind.INDIVIDUAL && payload === view.agents.column('id')[slot]) return 'itself';
+        return theWords(c) || 'something';
+      };
+      const meant = [...tokens].filter(([, [m]]) => m !== 0).sort((a, b) => b[1][1] - a[1][1] || a[0] - b[0]);
+      const unread = tokens.size - meant.length;
+      const parts = [`${tokens.size} token${tokens.size === 1 ? '' : 's'}`];
+      if (meant.length > 0) parts.push(`“${meant.slice(0, 5).map(([t, [m]]) => `${tokenWords(t)}” for ${meaningWords(m)}`).join(', “')}${meant.length > 5 ? `, and ${meant.length - 5} more` : ''}`);
+      if (unread > 0) parts.push(`${unread} heard without a meaning yet`);
       return parts.join('; ');
     },
   };

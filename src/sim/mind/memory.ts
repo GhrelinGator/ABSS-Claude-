@@ -256,6 +256,10 @@ export interface Memory extends Predictor {
   push(slot: number, key: number, placeKey: number, tick: number, node0?: number, node1?: number, worth?: number): void;
   /** As the Predictor's door (§6.8.3): agent `slot`'s record of most worth, if any reaches the least worth remembered. */
   recallEpisode(slot: number, out: Uint32Array): boolean;
+  /** As the Predictor's door (§6.8.6): active nodes, salient percepts, and the targets and places of the newest records. */
+  hearingContext(slot: number, look: Percepts, records: number, out: Uint32Array): number;
+  /** As the Predictor's door (§6.8.6): the agent's learningRate, the dials of the agent last begun unchanged. */
+  learningRateOf(slot: number): number;
   /** The error of the last update. */
   readonly error: Float64Array;
   /** What no key of the last update absorbed: error × R ÷ (Σv + R) (§4.11.4). */
@@ -1126,6 +1130,26 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     if (c1 !== 0) salient[salientN++] = c1;
   }
 
+  // ---- what is active for a listener now and just before (§6.8.6)
+
+  const heardNodes = new Int32Array(K.activeNodes);
+
+  function hearingContext(a: number, look: Percepts, records: number, out: Uint32Array): number {
+    let n = 0;
+    const m = activeAt(a, cuePayload(look.place), cuePayload(look.light), cuePayload(look.dayLength), state.tick, heardNodes);
+    for (let i = 0; i < m; i++) out[n++] = nodeCue(heardNodes[i]);
+    salientOf(look);
+    for (let i = 0; i < salientN; i++) out[n++] = salient[i];
+    const most = records < E ? records : E;
+    for (let back = 1; back <= most; back++) {
+      const j = a * E + ((eNext[a] + E - back) % E);
+      if (eKey[j] === 0) continue;
+      out[n++] = cueOfKey(eKey[j]);
+      if (ePlace[j] !== 0) out[n++] = cueOfKey(ePlace[j]);
+    }
+    return n;
+  }
+
   // ---- learning when an act ends (§4.10.2)
 
   // At most 22: the target, six context keys, two salient percepts and two nodes with two keys each, three
@@ -1501,6 +1525,8 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       push(slot, k, placeKey, tick, node0, node1, worth);
     },
     recallEpisode,
+    hearingContext,
+    learningRateOf: (slot) => (formed && formed[slot] === 1 ? dialColumns[0][slot] : MIND_DIAL_DEFAULTS.learningRate),
     error,
     residual,
     infer: (slot, look, act, tick) => {

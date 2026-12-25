@@ -1,7 +1,9 @@
-// Signals, Floor 1 (docs/DESIGN.md §6.8; 5.2): what a speaker says when it signals at a person (encode,
-// §6.8.3), its own lexicon (§6.8.5), making up tokens (§6.2), and who takes a message in (§6.8.4). Nothing is
-// decoded yet (5.3), so a message changes nothing a listener knows: a run differs from one without signals only
-// by the time spent signalling and attending, and the draws that choosing among more candidates takes.
+// Signals, Floor 1 (docs/DESIGN.md §6.8; 5.2, 5.3): what a speaker says when it signals at a person (encode,
+// §6.8.3), its own lexicon (§6.8.5), making up tokens (§6.2), who takes a message in (§6.8.4), and, since 5.3,
+// decoding at the listener's next look (§6.8.6): pointings and mimes read from what the look perceives, and each
+// token learned from by cross-situational counting, then read to a meaning. What is decoded changes only the
+// listener's lexicon until 5.4 (§6.8.7), so a run differs from one without signals only by the time spent
+// signalling and attending, the draws that choosing among more candidates takes, and the tokens said.
 
 import { STREAM_WORDS, nextFloat, nextU32 } from '../core/rng.ts';
 import type { ColumnSpec } from '../core/store.ts';
@@ -20,11 +22,14 @@ export const SIGNALS = {
   /** Entries in an agent's lexicon (§6.8.5). */
   lexicon: 128,
   /**
-   * What a token means to an agent (§6.8.5): the referent with the largest weight among the token's entries, if
-   * that weight is at least this share of the token's summed weight, and the sum is at least `meaningLeast`.
+   * What a token means to an agent (§6.8.5, as corrected in 5.3, T-045): the referent with the largest weight among
+   * the token's entries, once that weight is at least this. One grounded hearing at a learningRate of 1 reaches it.
    */
-  meaningShare: 0.5,
   meaningLeast: 1,
+  /** A token heard with no pointing (§6.8.6): the newest episodic records whose targets and places are candidates. */
+  heardRecords: 3,
+  /** The most candidates such a token is shared among (§6.8.6). */
+  heardCandidates: 12,
 } as const;
 const L = SIGNALS.lexicon;
 const M = MESSAGE_SLOTS;
@@ -52,6 +57,41 @@ export function declareSignals(state: SimState): void {
   for (const spec of Object.values(LEXICON_COLUMNS)) state.agents.ensureColumn(spec);
 }
 
+/**
+ * What token `token` means in the lexicon whose entries for one agent start at `base` in columns `tok`, `ref` and `w`
+ * (§6.8.5, T-045): the referent with the largest weight among the token's entries (the lowest cue on a tie), once
+ * that weight is at least `meaningLeast`; 0 for nothing. A referent that recurs across the situations a token is
+ * heard in gathers weight while the rest spread thin (§6.8.6), so it is the strongest, not a share of the sum, that
+ * is read. Pure, so that observers and the page read meanings by the rule minds use.
+ */
+export function lexiconMeaning(tok: ArrayLike<number>, ref: ArrayLike<number>, w: ArrayLike<number>, base: number, token: number): number {
+  if (token === 0) return 0;
+  let best = 0;
+  let bestW = 0;
+  for (let e = base; e < base + L; e++) {
+    if (tok[e] !== token) continue;
+    const we = w[e];
+    const r = ref[e];
+    if (best === 0 || we > bestW || (we === bestW && r < best)) {
+      best = r;
+      bestW = we;
+    }
+  }
+  return bestW >= SIGNALS.meaningLeast ? best : 0;
+}
+
+/**
+ * What one decoding gave (§6.8.6): the cues obtained from pointings and from tokens read to a meaning (each once),
+ * the act kinds of mimes seen, and who said it (the speaker's id when the look named it, 0 for no one known).
+ */
+export class Decoded {
+  n = 0;
+  readonly cue = new Uint32Array(2 * MESSAGE_SLOTS);
+  acts = 0;
+  readonly act = new Uint8Array(MESSAGE_SLOTS);
+  from = 0;
+}
+
 /** The chance a speaker with the dial at `dial` makes up a token (§6.8.3): min(1, max(0, dial)). */
 export function coiningChance(dial: number): number {
   return dial > 0 ? (dial < 1 ? dial : 1) : 0;
@@ -75,6 +115,16 @@ export interface Signals {
    * range, takes its message in; a bout whose addressee took it in ends done, and one out of time ends failed.
    */
   takeIn(acts: Acts, tick: number): void;
+  /**
+   * At agent `slot`'s look, before it chooses (§6.8.6): decode the message waiting, if any, and forget it. Pointings
+   * give the look's own cue for what was pointed at, if it perceives it; mimes give the act if the look names the
+   * speaker; each token is learned from (its pointing's cue alone if decoded, else what `context` gives as active now
+   * and just before, the place and the other pointings' cues, each an equal share), the weights growing by share ×
+   * `rate` (the listener's learningRate), then read. False when nothing waited. What was decoded is in `decoded`.
+   */
+  decode(slot: number, look: Percepts, tick: number, context: ((slot: number, look: Percepts, records: number, out: Uint32Array) => number) | undefined, rate: number): boolean;
+  /** What the last decode gave. */
+  readonly decoded: Decoded;
   /** The token agent `slot` says for referent cue `ref`, 0 for none (§6.8.5). */
   tokenFor(slot: number, ref: number): number;
   /** What token `tok` means to agent `slot`, a cue, 0 for nothing (§6.8.5). */
@@ -118,22 +168,7 @@ export function createSignals(sim: Sim, tally: Float64Array, options: SignalOpti
   // ---- the lexicon (§6.8.5)
 
   function meaningOf(slot: number, tok: number): number {
-    if (tok === 0) return 0;
-    const base = slot * L;
-    let sum = 0;
-    let best = 0;
-    let bestW = 0;
-    for (let e = 0; e < L; e++) {
-      if (lexTok[base + e] !== tok) continue;
-      const w = lexW[base + e];
-      sum += w;
-      const r = lexRef[base + e];
-      if (best === 0 || w > bestW || (w === bestW && r < best)) {
-        best = r;
-        bestW = w;
-      }
-    }
-    return sum >= SIGNALS.meaningLeast && bestW >= SIGNALS.meaningShare * sum ? best : 0;
+    return lexiconMeaning(lexTok, lexRef, lexW, slot * L, tok);
   }
 
   function tokenFor(slot: number, ref: number): number {
@@ -179,6 +214,19 @@ export function createSignals(sim: Sim, tally: Float64Array, options: SignalOpti
     lexRef[base + at] = ref;
     lexW[base + at] = w;
     lexUsed[base + at] = tick;
+  }
+
+  /** Add `dw` to the weight binding `tok` to `ref`, marked heard at `tick`, entering it if missing (§6.8.6). */
+  function strengthen(slot: number, tok: number, ref: number, dw: number, tick: number): void {
+    const base = slot * L;
+    for (let e = 0; e < L; e++) {
+      if (lexTok[base + e] === tok && lexRef[base + e] === ref) {
+        lexW[base + e] += dw;
+        lexUsed[base + e] = tick;
+        return;
+      }
+    }
+    enter(slot, tok, ref, dw, tick);
   }
 
   /**
@@ -361,11 +409,143 @@ export function createSignals(sim: Sim, tally: Float64Array, options: SignalOpti
     tally[ActTally.MESSAGES_TAKEN_IN] += 1;
   }
 
+  // ---- decode (§6.8.6)
+
+  const decoded = new Decoded();
+  const ptCue = new Uint32Array(M);
+  const context = new Uint32Array(2 + 2 + 2 * SIGNALS.heardRecords);
+  const situation = new Uint32Array(SIGNALS.heardCandidates);
+
+  /** Does `look` name the person with id `id` (a percept of a person, not a shape)? */
+  function names(look: Percepts, id: number): boolean {
+    for (let i = 0; i < look.n; i++) {
+      if (look.source[i] === PerceptSource.AGENT && look.ref[i] === id && cueKind(look.cue[i]) === CueKind.INDIVIDUAL) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The listener's own cue for a pointing (§6.8.6 item 1), 0 if its look does not perceive what was pointed at: a
+   * person it names, or itself ("at me", its own person); the place the speaker stood in, when it names the speaker;
+   * a cell, object or animal group it sees (on a cell with several things, the one of the speaker's cue if seen there,
+   * else the nearest).
+   */
+  function pointed(self: number, look: Percepts, src: number, ref: number, spoken: number, speakerNamed: boolean): number {
+    if (src === POINT_PLACE) return speakerNamed ? spoken : 0;
+    if (src === PerceptSource.AGENT && ref === self) return cue(CueKind.INDIVIDUAL, self);
+    let at = -1;
+    for (let i = 0; i < look.n; i++) {
+      if (look.source[i] !== src || look.ref[i] !== ref) continue;
+      if (src === PerceptSource.AGENT && cueKind(look.cue[i]) !== CueKind.INDIVIDUAL) continue;
+      if (look.cue[i] === spoken) return spoken;
+      if (at < 0 || look.dist[i] < look.dist[at]) at = i;
+    }
+    return at >= 0 ? look.cue[at] : 0;
+  }
+
+  /** Add `c` to the decoded cues, once. */
+  function obtained(c: number): void {
+    for (let i = 0; i < decoded.n; i++) if (decoded.cue[i] === c) return;
+    decoded.cue[decoded.n++] = c;
+  }
+
+  /** Add `c` to the situation's candidates, once, if it is a kind a token can refer to and there is room. */
+  function candidate(self: number, c: number, n: number): number {
+    if (c === SELF_CUE) c = cue(CueKind.INDIVIDUAL, self);
+    const k = cueKind(c);
+    if (k !== CueKind.CLASS && k !== CueKind.INDIVIDUAL && k !== CueKind.PLACE && k !== CueKind.NODE) return n;
+    if (n === SIGNALS.heardCandidates) return n;
+    for (let i = 0; i < n; i++) if (situation[i] === c) return n;
+    situation[n] = c;
+    return n + 1;
+  }
+
+  function decode(
+    slot: number,
+    look: Percepts,
+    tick: number,
+    contextOf: ((slot: number, look: Percepts, records: number, out: Uint32Array) => number) | undefined,
+    rate: number,
+  ): boolean {
+    decoded.n = 0;
+    decoded.acts = 0;
+    decoded.from = 0;
+    const heardN = u8(HC.heardN.name);
+    const n = heardN[slot];
+    if (n === 0) return false;
+    heardN[slot] = 0;
+    // Nothing is learned by a body in the tick it was spawned (the blank-slate rule).
+    if (f64('spawnTick')[slot] === tick) return false;
+    const self = agents.id.data[slot];
+    const speaker = u32(HC.heardFrom.name)[slot];
+    const speakerNamed = names(look, speaker);
+    if (speakerNamed) decoded.from = speaker;
+    tally[ActTally.MESSAGES_DECODED] += 1;
+    const o = slot * M;
+    const hp = u8(HC.heardPtSrc.name);
+    const hr = f64(HC.heardPtRef.name);
+    const hc = u32(HC.heardPtCue.name);
+    const ht = u32(HC.heardTok.name);
+    const hm = u8(HC.heardMime.name);
+    // 1–2. Pointings and mimes.
+    for (let q = 0; q < n; q++) {
+      ptCue[q] = 0;
+      const src = hp[o + q];
+      if (src !== 0) {
+        tally[ActTally.POINTINGS_HEARD] += 1;
+        const c = pointed(self, look, src, hr[o + q], hc[o + q], speakerNamed);
+        if (c !== 0) {
+          ptCue[q] = c;
+          obtained(c);
+          tally[ActTally.POINTINGS_DECODED] += 1;
+        }
+      }
+      const mime = hm[o + q];
+      if (mime !== 0) {
+        tally[ActTally.MIMES_HEARD] += 1;
+        if (speakerNamed) {
+          decoded.act[decoded.acts++] = mime;
+          tally[ActTally.MIMES_DECODED] += 1;
+        }
+      }
+    }
+    // 3. Tokens: learned from, then read.
+    let k = -1;
+    for (let q = 0; q < n; q++) {
+      const tok = ht[o + q];
+      if (tok === 0) continue;
+      tally[ActTally.TOKENS_HEARD] += 1;
+      if (ptCue[q] !== 0) {
+        // Named while pointed at: the pointing's cue alone, weight 1 (§6.3 (a), (c)).
+        tally[ActTally.TOKENS_GROUNDED] += 1;
+        if (rate > 0) strengthen(slot, tok, ptCue[q], rate, tick);
+      } else {
+        // What is active now and just before, each an equal share (§6.3 (b)), gathered once a message.
+        if (k < 0) {
+          k = candidate(self, look.place, 0);
+          const m = contextOf ? contextOf(slot, look, SIGNALS.heardRecords, context) : 0;
+          for (let i = 0; i < m; i++) k = candidate(self, context[i], k);
+          for (let i = 0; i < n; i++) if (ptCue[i] !== 0) k = candidate(self, ptCue[i], k);
+        }
+        const dw = k > 0 ? rate / k : 0;
+        if (dw > 0) for (let i = 0; i < k; i++) strengthen(slot, tok, situation[i], dw, tick);
+      }
+      const meaning = meaningOf(slot, tok);
+      if (meaning !== 0) {
+        obtained(meaning);
+        tally[ActTally.TOKENS_READ] += 1;
+      }
+    }
+    return true;
+  }
+
   return {
     refresh,
     draft,
     commit,
     takeIn,
+    decode,
+    decoded,
     tokenFor,
     meaningOf,
     lexiconSize(slot) {

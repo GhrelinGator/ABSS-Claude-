@@ -139,7 +139,7 @@ Nothing interesting happens in this phase. It builds the rails that keep everyth
 
 - **5.1 [F]** Detailed design of encode/decode for Floor 1 and the credibility weighting, added to `DESIGN.md` §6 first. *Done 2026-12-24 (side item 15, D-117): `DESIGN.md` §6.8; nothing in it waits on the owner. Its build plan, §6.8.15, details 5.2–5.5.*
 - **5.2 [O]** Deictic tokens, coined tokens, the coining dial. *(§6.8.15: also the signal act itself, voice range and speaking's cost read at the source, the content recalled from the episodic buffer, and taking a message in while attending; nothing decodes yet.)*
-- **5.3 [O]** Listener cross-situational inference, per-agent lexicons.
+- **5.3 [O]** Listener cross-situational inference, per-agent lexicons. *Done 2026-12-24 (D-121, `experiments/P5-decoding/results.md`): a message taken in is decoded at the listener's next look (pointings, mimes, tokens learned from and read); the meaning rule corrected so that an unpointed token can come to mean something (T-045); the `lexicons` observer; a person's words on the page. On 16 seeds' first 48 days all 174 messages taken in were decoded, 31 tokens heard, 2 read to a meaning, none shared; survival identical to 5.2's.*
 - **5.4 [O]** Signaling motives (recruiting, disclosure), belief transmission into world models. *(§6.8.15: things heard of in place memory, credibility with reliability in the ledger, the disclosure dial; recruiting is learned, not coded.)*
 - **5.5 [F]** Emergence checks.
 

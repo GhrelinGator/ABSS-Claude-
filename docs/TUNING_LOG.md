@@ -581,3 +581,14 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Change:** none in `src/`.
 - **Owner approval:** none needed (a reading; nothing changed). He is told.
 - **Null-model re-run:** not applicable (no social outcome; nothing changed).
+
+### T-045: What a token means: the strongest referent once it reaches 1, not one holding half the token's weight (5.3)
+- **Date / session model:** 2026-12-24 (US Central, night), Opus 5.5 (unattended run, 5.3, tagged [O]). Logged before the rule in `src/sim/mind/signals.ts` changed, after writing 5.3's tests and before any run.
+- **Social metrics involved:** none as a target. Lexicon convergence across agents (D5) is 5.5's preregistered check and was not run; this is about whether one agent's lexicon can ever learn an unpointed token at all.
+- **Symptom:** the build plan's test "absent use gives one over situations" (§6.8.15) cannot pass under §6.8.5's rule as written. A token heard with nothing pointed at shares a total weight of `learningRate` among its *k* candidates (§6.8.6), so after *n* hearings its summed weight is *n* × rate and a referent present at every hearing holds *n* × rate ÷ *k*: exactly 1/*k* of the sum, never the half the rule asks, for any *k* ≥ 3. §6.8.6's own words ("a referent that recurs across the situations a token is heard in gathers weight; the rest spread thin"; "repeated exposure sharpens the mapping") describe convergence the rule forbids.
+- **Broken link:** the bracketed estimate in §6.8.5 compares the best referent with the token's summed weight, where the learning it reads compares referents with one another.
+- **Classification:** (a), a bug in a design estimate, found by its own test.
+- **Change:** a token means the referent with the largest weight among its entries (the lowest cue on a tie, as before) once that weight is at least `meaningLeast` (1); `meaningShare` is removed. One grounded hearing at `learningRate` 1 still gives a meaning, one hearing among two or more candidates still does not, ties still go to the lowest cue, and a recurring referent now comes to mean the token after about *k* ÷ rate hearings.
+- **Plausibility target:** the associative cross-situational learner of Yu & Smith 2007 (as remembered: the referent most often co-present with a word is chosen), which §6.8.6 cites.
+- **Owner approval:** none needed: a correction to a designed rule so that it does what its design says, no new mechanism; listed in `SECOND_LOOK.md` for a Fable look (D-121).
+- **Null-model re-run:** 5.3 is described against `signals: false`, where no lexicon exists; nothing about convergence is claimed.
