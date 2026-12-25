@@ -66,7 +66,9 @@ function run(seed: number, cond: string, DAYS: number): void {
   const carcassCue = cue(CueKind.CLASS, CLASS.carcass);
 
   const hides = new Map<number, Hide>();
-  const meat = { ticks: 0, edged: 0, byHand: 0 };
+  // withSkin, edgedWithSkin: added after the first results (none cut though 26 ticks had an edge): the carcass's cell
+  // held at least 0.1 kg of skin as the act ran (read after the mind, so an edge's cut has already taken it).
+  const meat = { ticks: 0, edged: 0, byHand: 0, withSkin: 0, edgedWithSkin: 0 };
   let got = new Float64Array(0);
   let cx = NaN;
   let cy = NaN;
@@ -114,6 +116,8 @@ function run(seed: number, cond: string, DAYS: number): void {
       const gotOf = a.column<Float64Array>(ACT_COLUMNS.actGot.name).data;
       const start = a.column<Float64Array>(ACT_COLUMNS.actStart.name).data;
       const held = a.column<Uint32Array>(ACT_COLUMNS.held.name).data;
+      const ref = a.column<Float64Array>(ACT_COLUMNS.actRef.name).data;
+      const skin = sim.state.world.layer<Float32Array>(CARCASS_HIDE_LAYER);
       if (got.length < a.highWater) {
         const g = new Float64Array(a.highWater * 2);
         g.set(got);
@@ -132,6 +136,11 @@ function run(seed: number, cond: string, DAYS: number): void {
           }
           if (edged) meat.edged++;
           else meat.byHand++;
+          const k = ref[s];
+          if (k >= 0 && k < skin.length && skin[k] >= ACTS.leastHideKg) {
+            meat.withSkin++;
+            if (edged) meat.edgedWithSkin++;
+          }
         }
         got[s] = gotOf[s];
       }
@@ -257,6 +266,8 @@ function summary(): void {
   p(`| ticks a body took meat from a carcass | ${sum(H, (x) => x.meat.ticks)} | ${sum(H0, (x) => x.meat.ticks)} |`);
   p(`| … with a keen edge held | ${sum(H, (x) => x.meat.edged)} | ${sum(H0, (x) => x.meat.edged)} |`);
   p(`| … by hand | ${sum(H, (x) => x.meat.byHand)} | ${sum(H0, (x) => x.meat.byHand)} |`);
+  p(`| … at a carcass whose cell held 0.1 kg of skin or more (added after the first results) | ${sum(H, (x) => x.meat.withSkin ?? 0)} | ${sum(H0, (x) => x.meat.withSkin ?? 0)} |`);
+  p(`| … of them with a keen edge held (added after) | ${sum(H, (x) => x.meat.edgedWithSkin ?? 0)} | ${sum(H0, (x) => x.meat.edgedWithSkin ?? 0)} |`);
   p(`| meat eaten, kg (\`MEAT_KG\`) | ${sum(H, (x) => x.tally.MEAT_KG).toFixed(1)} | ${sum(H0, (x) => x.tally.MEAT_KG).toFixed(1)} |`);
   p(`| hides cut (\`HIDES_CUT\`) | ${sum(H, (x) => x.tally.HIDES_CUT)} | ${sum(H0, (x) => x.tally.HIDES_CUT)} |`);
   p(`| their kg (\`HIDE_KG\`) | ${sum(H, (x) => x.tally.HIDE_KG).toFixed(1)} | ${sum(H0, (x) => x.tally.HIDE_KG).toFixed(1)} |`);
