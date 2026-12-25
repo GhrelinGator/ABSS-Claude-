@@ -147,7 +147,7 @@ test('passing on: a fair draw of each parent\'s two copies, mutation at the desi
   let newLethals = 0;
   const midparent: number[] = [];
   const offspring: number[] = [];
-  const n = 5000;
+  const n = 20000;
   for (let i = 0; i < n; i++) {
     const mother = founder(sim, Sex.FEMALE);
     const father = founder(sim, Sex.MALE);

@@ -46,10 +46,12 @@ import { ClassKind, classKind, classWhat, cuePayload, touchCue } from './cues.ts
 import { HELD_COLUMN, Motion, PerceptSource, SEEN_COLUMNS, touchClass } from './perception.ts';
 import type { Perception } from './perception.ts';
 import type { Ledger } from './ledger.ts';
+import { HEARD_COLUMNS } from './message.ts';
 
 /**
  * Act kinds (§5.5). 0 is "whatever was done" in an association key (§4.7.5), never an act. Since 4.3 the
- * acts on persons (§5.8): GIVE to TAKE (strike a person is STRIKE), and since 4.3's last act MATE (§5.13).
+ * acts on persons (§5.8): GIVE to TAKE (strike a person is STRIKE), and since 4.3's last act MATE (§5.13);
+ * since 5.2 SIGNAL, a bout of voice and gesture at a person (§6.8.1).
  * An association key holds act kinds 0..23 and a node's signature a 32-bit mask of them (§5.13.1).
  */
 export const Act = {
@@ -70,8 +72,9 @@ export const Act = {
   FOLLOW: 14,
   ATTEND: 15,
   MATE: 16,
+  SIGNAL: 17,
 } as const;
-export const ACT_KINDS = 17;
+export const ACT_KINDS = 18;
 if (ACT_KINDS > 24) throw new Error('acts: an association key holds act kinds 0..23 (§5.13.1).');
 
 /** The name of the mind's tally part (`mind.acts`), which acts and memory both write. */
@@ -208,10 +211,18 @@ export const ACTS = {
    */
   carryMostKg: 14,
   /**
-   * Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1; §5.13: mate 1).
+   * Voice range, m (§6.8.1, D-119): how far a raised voice is understood outdoors, the distance at which half of
+   * isolated words spoken at 65.3 dB(A) at 1 m (ISO 9921's raised effort is 66) were recognised in a rural
+   * open field's daytime noise of 41.6 dB(A): 77.8% at 11 m, 35.9% at 33 m (Meyer, Dentel & Meunier 2013),
+   * interpolated in level (6 dB a doubling of distance, ISO 9921-1).
+   */
+  voiceM: 23,
+  /**
+   * Each act's time limit from its start, hours (§5.8: give, take, touch 1; follow 3; attend 1; §5.13: mate 1;
+   * §6.8.1: signal 1, the walk to within voice range and the bout together).
    * Pick up 3 since side work 10, as eating: gathering a portion works for up to 2 hours after a walk (§5.9.2).
    */
-  limitHours: [0, 3, 1, 1, 1, 1, 12, 3, 1, 1, 1, 1, 1, 1, 3, 1, 1] as readonly number[],
+  limitHours: [0, 3, 1, 1, 1, 1, 12, 3, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1] as readonly number[],
 } as const;
 const K = ACTS;
 
@@ -283,57 +294,70 @@ const B = BODY_COLUMNS;
 
 /**
  * Running tallies of what acts did, by index (`mind.acts`). Read them by name: since 4.3's last act made 17
- * act kinds, every index from DONE on moved by 1, 2 or 3 (§5.13.6).
+ * act kinds, every index from DONE on moved by 1, 2 or 3 (§5.13.6), and since 5.2's signal (18 kinds) by 1,
+ * 2 or 3 again (§6.8.1).
  */
 export const ActTally = {
-  /** Acts begun, done and failed, by kind: 0..16, 17..33, 34..50. */
+  /** Acts begun, done and failed, by kind: 0..17, 18..35, 36..53. */
   BEGUN: 0,
-  DONE: 17,
-  FAILED: 34,
-  /** Kg of each plant species eaten: 51..58. */
-  PLANT_KG: 51,
-  MEAT_KG: 59,
-  WATER_KG: 60,
-  KCAL: 61,
-  DECISIONS: 62,
-  AWAKE_TICKS: 63,
-  INTERRUPTS: 64,
-  POISON_UNITS: 65,
-  PIECES: 66,
-  EMBERS: 67,
-  FIRES_LIT: 68,
+  DONE: 18,
+  FAILED: 36,
+  /** Kg of each plant species eaten: 54..61. */
+  PLANT_KG: 54,
+  MEAT_KG: 62,
+  WATER_KG: 63,
+  KCAL: 64,
+  DECISIONS: 65,
+  AWAKE_TICKS: 66,
+  INTERRUPTS: 67,
+  POISON_UNITS: 68,
+  PIECES: 69,
+  EMBERS: 70,
+  FIRES_LIT: 71,
   /** Blows landed on animals, and animals killed by them (§2.17). */
-  BLOWS_ON_ANIMALS: 69,
-  ANIMALS_KILLED: 70,
+  BLOWS_ON_ANIMALS: 72,
+  ANIMALS_KILLED: 73,
   /** Hidden-cause nodes posited and strengthened, and unexplained residuals that were salient (§4.11). */
-  NODES_POSITED: 71,
-  NODES_STRENGTHENED: 72,
-  RESIDUALS_SALIENT: 73,
+  NODES_POSITED: 74,
+  NODES_STRENGTHENED: 75,
+  RESIDUALS_SALIENT: 76,
   /** Kg of plant food dug with a held stick (§4.15.5), and sleeps a body could not refuse (§4.15.6). */
-  STICK_KG: 74,
-  SLEEPS_UNREFUSED: 75,
+  STICK_KG: 77,
+  SLEEPS_UNREFUSED: 78,
   /** Acts on persons (§5.8): things given, contests of grip won and lost, blows landed on persons. */
-  GIVEN: 76,
-  TAKES_WON: 77,
-  TAKES_LOST: 78,
-  BLOWS_ON_PERSONS: 79,
+  GIVEN: 79,
+  TAKES_WON: 80,
+  TAKES_LOST: 81,
+  BLOWS_ON_PERSONS: 82,
   /** Food that can be held (§5.9): portions made, kg gathered into them, kg eaten from them. */
-  PORTIONS: 80,
-  PORTION_KG: 81,
-  PORTION_EATEN_KG: 82,
+  PORTIONS: 83,
+  PORTION_KG: 84,
+  PORTION_EATEN_KG: 85,
   /** Copying (§5.11): looks ending an attend that added practice, and the seconds of practice they added. */
-  WATCHES: 83,
-  WATCH_PRACTICE_S: 84,
+  WATCHES: 86,
+  WATCH_PRACTICE_S: 87,
   /** Mating (§5.13): pairs that mated (each pair once; each body's act also counts as done). */
-  MATINGS: 85,
+  MATINGS: 88,
   /** Watching (§5.14): injuries seen to appear that moved a predicted pain, and pulls set. */
-  WATCH_PAINS: 86,
-  WATCH_PULLS: 87,
+  WATCH_PAINS: 89,
+  WATCH_PULLS: 90,
   /** Suckling and carrying (§5.15): kg of milk taken by suckling, persons lifted and persons set down. */
-  MILK_KG: 88,
-  PERSONS_LIFTED: 89,
-  PERSONS_SET_DOWN: 90,
-  LENGTH: 91,
+  MILK_KG: 91,
+  PERSONS_LIFTED: 92,
+  PERSONS_SET_DOWN: 93,
+  /**
+   * Signals (§6.8): ticks a body stood signalling within voice range of the person it addressed; bodies that took a
+   * message in (each body each bout once), of them the person addressed (the bout done); tokens coined; slots said,
+   * slots said by pointing, slots said by token.
+   */
+  SIGNAL_TICKS: 94,
+  MESSAGES_TAKEN_IN: 95,
+  MESSAGES_DELIVERED: 96,
+  TOKENS_COINED: 97,
+  SLOTS_SAID: 98,
+  SLOTS_POINTED: 99,
+  SLOTS_TOKEN: 100,
+  LENGTH: 101,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
@@ -356,6 +380,8 @@ export interface Acts {
   run(slot: number): void;
   /** Ticks an act of this kind may last. */
   limitTicks(kind: number): number;
+  /** End agent `slot`'s act as `how` (ActEnd), counted in the tally: a signal taken in, or out of time (§6.8.4). */
+  endAct(slot: number, how: number): void;
   /** Ids of the objects agent `slot` holds, alive and still its own; writes up to two into `out`, returns how many. */
   heldBy(slot: number, out: Float64Array): number;
   /** What agent `slot`'s hands hold, as touch cues (§4.16.1), one for each class held; writes into `out`, returns how many. */
@@ -465,6 +491,11 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
   let seenWho = agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data;
   let effort = agents.column<Uint8Array>(B.effort.name).data;
+  // What a listener took in (§6.8.4), when the pipeline holds it: attend reads it to end done.
+  const hears = () => agents.hasColumn(HEARD_COLUMNS.heardN.name);
+  let heardN: Uint8Array | null = hears() ? agents.column<Uint8Array>(HEARD_COLUMNS.heardN.name).data : null;
+  let heardTick: Float64Array | null = hears() ? f(HEARD_COLUMNS.heardTick.name) : null;
+  let heardFrom: Uint32Array | null = hears() ? agents.column<Uint32Array>(HEARD_COLUMNS.heardFrom.name).data : null;
   let moved = f(B.movedM.name);
   let moving = f(B.movingS.name);
   let climbed = f(B.climbedM.name);
@@ -1593,7 +1624,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     seenMotion[slot] = m;
     let a = 0;
     if (workUsed > 0 && (k0 === Act.CONSUME || k0 === Act.PICK_UP || k0 === Act.DROP || k0 === Act.STRIKE || k0 === Act.MANIPULATE || k0 === Act.GIVE || k0 === Act.TAKE)) a = k0;
-    else if (byTarget) a = k0 === Act.APPROACH || k0 === Act.TOUCH || k0 === Act.FOLLOW || k0 === Act.ATTEND || k0 === Act.MATE ? k0 : Act.APPROACH;
+    else if (byTarget) a = k0 === Act.APPROACH || k0 === Act.TOUCH || k0 === Act.FOLLOW || k0 === Act.ATTEND || k0 === Act.MATE || k0 === Act.SIGNAL ? k0 : Act.APPROACH;
     else if (k0 === Act.MATE && matedNow.length > 0 && matedNow.includes(slot)) a = k0;
     seenAct[slot] = a;
     seenCue[slot] = a === 0 ? 0 : cueOf[slot];
@@ -1708,8 +1739,44 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       } else {
         byTarget = true;
         effort[slot] = Effort.STILL;
+        // What it attended to has happened: a message from that person taken in at an earlier tick of this act
+        // ends it done, so it decides at once (§6.8.4); reading only earlier ticks, the order acts run in changes nothing.
+        if (heardN !== null && heardN[slot] > 0 && (heardFrom as Uint32Array)[slot] === refOf[slot]) {
+          const at = (heardTick as Float64Array)[slot];
+          if (at >= started[slot] && at < state.tick) {
+            finish(slot, ActEnd.DONE);
+            load[slot] += bearing(slot);
+            return;
+          }
+        }
       }
       if (last) finish(slot, ActEnd.DONE);
+      load[slot] += bearing(slot);
+      return;
+    }
+    if (k0 === Act.SIGNAL) {
+      // Walk to within voice range of the person, following it as it moves, then stand and signal at it, voice
+      // and gesture (§6.8.1). Failed if it is gone (targetNow), farther than a shape is seen, seen asleep, or a
+      // shore stops the way; done when it takes the message in, which is seen to at the tick's end (§6.8.4).
+      const t = agents.slotOf(refOf[slot]);
+      if (distToAim(slot) > K.lostM || t < 0 || seenMotion[t] === Motion.ASLEEP) {
+        finish(slot, ActEnd.FAILED);
+        load[slot] += bearing(slot);
+        return;
+      }
+      const used = walkWithin(slot, K.voiceM, rest);
+      workS[slot] += used;
+      if (blocked && distToAim(slot) > K.voiceM) {
+        finish(slot, ActEnd.FAILED);
+        load[slot] += bearing(slot);
+        return;
+      }
+      byTarget = distToAim(slot) <= K.voiceM;
+      if (byTarget) {
+        // Speaking at a raised voice costs a little above standing (Effort.SPEAK, D-119).
+        effort[slot] = Effort.SPEAK;
+        tally[ActTally.SIGNAL_TICKS] += 1;
+      }
       load[slot] += bearing(slot);
       return;
     }
@@ -1860,6 +1927,11 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
       seenCue = agents.column<Uint32Array>(SEEN_COLUMNS.seenCue.name).data;
       seenWho = agents.column<Uint32Array>(SEEN_COLUMNS.seenWho.name).data;
       effort = agents.column<Uint8Array>(B.effort.name).data;
+      if (hears()) {
+        heardN = agents.column<Uint8Array>(HEARD_COLUMNS.heardN.name).data;
+        heardTick = f(HEARD_COLUMNS.heardTick.name);
+        heardFrom = agents.column<Uint32Array>(HEARD_COLUMNS.heardFrom.name).data;
+      }
       moved = f(B.movedM.name);
       moving = f(B.movingS.name);
       climbed = f(B.climbedM.name);
@@ -1882,6 +1954,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
     begin,
     run,
     limitTicks: (k) => limits[k],
+    endAct: finish,
     heldBy,
     touchOf,
     carryingOf: (slot) => carrying[slot],

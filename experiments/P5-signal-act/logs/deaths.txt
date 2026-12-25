@@ -1,0 +1,8 @@
+{"seed":11,"deaths":78,"afterSignal":1,"animal":27,"animalAfterSignal":0,"signalShareOfLiving":0.0009576004915408531,"aliveD48":22,"lexHolders":2,"lexEntries":2}
+{"seed":12,"deaths":92,"afterSignal":2,"animal":16,"animalAfterSignal":0,"signalShareOfLiving":0.001249073522800452,"aliveD48":8,"lexHolders":0,"lexEntries":0}
+{"seed":13,"deaths":84,"afterSignal":0,"animal":16,"animalAfterSignal":0,"signalShareOfLiving":0.0010556686371036095,"aliveD48":17,"lexHolders":2,"lexEntries":2}
+{"seed":14,"deaths":85,"afterSignal":1,"animal":20,"animalAfterSignal":0,"signalShareOfLiving":0.0017092272156451266,"aliveD48":15,"lexHolders":3,"lexEntries":3}
+{"seed":15,"deaths":89,"afterSignal":0,"animal":15,"animalAfterSignal":0,"signalShareOfLiving":0.0017124618853060836,"aliveD48":11,"lexHolders":1,"lexEntries":2}
+{"seed":16,"deaths":88,"afterSignal":2,"animal":9,"animalAfterSignal":0,"signalShareOfLiving":0.0014438391987197285,"aliveD48":12,"lexHolders":4,"lexEntries":7}
+{"seed":17,"deaths":88,"afterSignal":0,"animal":17,"animalAfterSignal":0,"signalShareOfLiving":0.0028988319769063763,"aliveD48":12,"lexHolders":0,"lexEntries":0}
+{"seed":18,"deaths":76,"afterSignal":0,"animal":10,"animalAfterSignal":0,"signalShareOfLiving":0.0016619602619130204,"aliveD48":24,"lexHolders":3,"lexEntries":4}

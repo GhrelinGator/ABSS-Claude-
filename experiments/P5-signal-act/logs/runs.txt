@@ -1,0 +1,16 @@
+S seed 11: begun 86 (d1-48 86) by 44; done 4, out of time 72, other 8, interrupted 1; taken in 4, delivered 4; coined 16; alive d48 22, d96 5, end 0
+N seed 11: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 28, d96 7, end 1
+S seed 12: begun 93 (d1-48 93) by 44; done 6, out of time 78, other 9, interrupted 0; taken in 6, delivered 6; coined 4; alive d48 8, d96 1, end 0
+N seed 12: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 11, d96 4, end 0
+S seed 13: begun 93 (d1-48 91) by 57; done 8, out of time 74, other 9, interrupted 2; taken in 8, delivered 8; coined 17; alive d48 17, d96 7, end 2
+N seed 13: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 24, d96 8, end 3
+S seed 14: begun 135 (d1-48 135) by 49; done 8, out of time 105, other 20, interrupted 1; taken in 9, delivered 8; coined 15; alive d48 15, d96 6, end 0
+N seed 14: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 12, d96 3, end 0
+S seed 15: begun 144 (d1-48 144) by 46; done 5, out of time 121, other 13, interrupted 4; taken in 5, delivered 5; coined 11; alive d48 11, d96 0, end 0
+N seed 15: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 18, d96 4, end 0
+S seed 16: begun 105 (d1-48 105) by 39; done 8, out of time 83, other 8, interrupted 6; taken in 8, delivered 8; coined 16; alive d48 12, d96 1, end 0
+N seed 16: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 22, d96 3, end 0
+S seed 17: begun 215 (d1-48 215) by 67; done 6, out of time 188, other 18, interrupted 3; taken in 10, delivered 6; coined 35; alive d48 12, d96 2, end 0
+N seed 17: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 14, d96 3, end 0
+S seed 18: begun 145 (d1-48 145) by 50; done 8, out of time 117, other 11, interrupted 9; taken in 8, delivered 8; coined 24; alive d48 24, d96 11, end 0
+N seed 18: begun 0 (d1-48 0) by 0; done 0, out of time 0, other 0, interrupted 0; taken in 0, delivered 0; coined 0; alive d48 23, d96 10, end 3

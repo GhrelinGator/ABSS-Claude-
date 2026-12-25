@@ -23,7 +23,7 @@ export const Sex = { NONE: 0, FEMALE: 1, MALE: 2 } as const;
  * index into METABOLISM.effortRatio. STILL is 0, so a tick nobody describes is
  * spent lying or sitting awake.
  */
-export const Effort = { STILL: 0, SLEEP: 1, LIGHT: 2, MODERATE: 3, HEAVY: 4 } as const;
+export const Effort = { STILL: 0, SLEEP: 1, LIGHT: 2, MODERATE: 3, HEAVY: 4, SPEAK: 5 } as const;
 
 /**
  * Causes of death counted in `body.deaths` (index = cause). Starvation is metabolism's;
@@ -106,9 +106,13 @@ export const METABOLISM = {
   starveLeanShare: 2 / 3,
   /**
    * Physical activity ratios, multiples of the basal rate, by Effort index
-   * (FAO/WHO/UNU 2004, Table 5.1; HEAVY is an estimate).
+   * (FAO/WHO/UNU 2004, Table 5.1; HEAVY is an estimate). SPEAK (§6.8.1, D-119): standing while speaking at a
+   * raised voice, STILL's 1.4 and 0.1: speech at 67 dB at about 1 m took about 7 W above rest, 77 dB about
+   * 35 W (Lindblom & Moon 2000, one subject, 20 J a mL of O2), against a basal rate near 70 W; men reading at a
+   * comfortable level took 362 mL O2 a minute against 358 at quiet breathing, loudly 428 (Russell, Cerny &
+   * Stathopoulos 1998, as Lindblom & Moon reproduce it).
    */
-  effortRatio: [1.4, 1.0, 2.2, 4.1, 6.0] as readonly number[],
+  effortRatio: [1.4, 1.0, 2.2, 4.1, 6.0, 1.5] as readonly number[],
   /** The upright body's share while moving, as a multiple of the basal rate. */
   movingRatio: 1.4,
   /** Below this speed the body walks; at or above it, it runs (m/s). */

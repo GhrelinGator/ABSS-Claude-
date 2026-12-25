@@ -8,7 +8,7 @@ import { nextFloat } from '../core/rng.ts';
 import { ACTS, Act } from './acts.ts';
 import { CHANNELS, Channel } from './interoception.ts';
 import { ClassKind, CueKind, classKind, cue, cueKind, cuePayload, SELF_CUE } from './cues.ts';
-import { Looks, PerceptSource } from './perception.ts';
+import { Looks, Motion, PerceptSource } from './perception.ts';
 import type { Percepts } from './perception.ts';
 
 export const CHOICE = {
@@ -19,9 +19,9 @@ export const CHOICE = {
    * Most candidates (§4.9.5; 128 since 4.3, so four persons' acts never push things out, §5.8.8; 136 since
    * side work 10, when plants and carcasses also offer gathering a portion and held portions offer eating, §5.9.6;
    * 140 since 4.3's last act, mate on each of four persons, §5.13.6; 149 since 4.4b, suckling at and lifting each
-   * of four persons and setting down the one carried, §5.15.3).
+   * of four persons and setting down the one carried, §5.15.3; 153 since 5.2, signal at each of four, §6.8.1).
    */
-  most: 149,
+  most: 153,
   /** The choosing dials of a mind with no genome, and of the blank predictor (§4.7.10's toy values; 3.4 puts them on the genome) [provisional]. */
   curiosity: 0.3,
   explorationTemperature: 0.01,
@@ -72,6 +72,13 @@ export interface Predictor {
    * act on that cue, and only up. Returns true if it moved. Absent: nothing is learned by watching.
    */
   observe?(slot: number, c: number, act: number, pain: number, weight: number): boolean;
+  /**
+   * Agent `slot`'s record of most worth in its episodic buffer (§6.8.3): when its |worth| reaches the least worth
+   * remembered, writes its act kind, its target's cue, its place's cue and the cue of its first hidden-cause node
+   * if still held (0 for none) into `out[0..3]` and returns true; false when nothing is worth saying. Absent: a mind
+   * with nothing to say (the blank predictor).
+   */
+  recallEpisode?(slot: number, out: Uint32Array): boolean;
   /** A choice is about to be valued by agent `slot`, in the context of this look. */
   begin(slot: number, look: Percepts): void;
   /**
@@ -161,7 +168,8 @@ export class Candidates {
  * Since 4.4b (§5.15), when `suckles` (the chooser's body is under weaning age) a person seen offers consume;
  * when `lifts` (the chooser neither carries nor is carried) a person seen under 35 kg offers pick up into a
  * free hand; and `carried`, the id of the person the chooser carries (0 for none), takes a hand and offers
- * drop.
+ * drop. Since 5.2, when `says` (the chooser has something to say, §6.8.3), a person the look names and does not
+ * see asleep offers signal (§6.8.1).
  */
 export function gatherCandidates(
   look: Percepts,
@@ -174,6 +182,7 @@ export function gatherCandidates(
   suckles = false,
   lifts = false,
   carried = 0,
+  says = false,
 ): void {
   out.n = 0;
   // Hands free for things: a person carried takes one (§5.15.2).
@@ -242,6 +251,8 @@ export function gatherCandidates(
         // A young body suckles at a person; a small person can be lifted into a free hand's arm (§5.15).
         if (suckles) out.add(Act.CONSUME, c, src, ref, x, y, d);
         if (lifts && free > 0 && ref !== carried && (look.looks[i] & (Looks.SIZE_SMALL | Looks.SIZE_MID)) !== 0) out.add(Act.PICK_UP, c, src, ref, x, y, d);
+        // A person named and not seen asleep can be signalled at, when there is something to say (§6.8.1).
+        if (says && ck === CueKind.INDIVIDUAL && look.motion[i] !== Motion.ASLEEP) out.add(Act.SIGNAL, c, src, ref, x, y, d);
         break;
       default:
         break;

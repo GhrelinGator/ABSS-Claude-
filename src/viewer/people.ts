@@ -279,6 +279,8 @@ function pullWords(act: number, kind: number): string {
       return `watching ${what}`;
     case Act.MATE:
       return `mating with ${what}`;
+    case Act.SIGNAL:
+      return `calling and gesturing at ${what}`;
     default:
       return what;
   }
@@ -446,6 +448,9 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
         case Act.MATE:
           // Mutual (§5.13.3): beside the person, waiting for it to choose the same, or mating once it does.
           return worked === Act.MATE ? `beside ${what}, to mate` : `${moving ? going : 'going'} to ${what} to mate`;
+        case Act.SIGNAL:
+          // A bout of voice and gesture (§6.8.1), once within voice range of the person.
+          return worked === Act.SIGNAL ? `calling and gesturing at ${what}` : `${moving ? going : 'going'} toward ${what} to call to it`;
         default:
           return 'nothing yet';
       }
