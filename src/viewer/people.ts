@@ -436,6 +436,8 @@ export function createPersonReader(sim: Sim, view: SimView): PersonReader {
           return verb;
         }
         case Act.APPROACH:
+          // A walk to where a person was last seen (§5.18.4): it does not know where that person is now.
+          if (col(A.actSource.name)[slot] === acts.PERSON_PLACE) return `${moving ? going : 'going'} back to where ${what} was last seen`;
           if (worked === Act.APPROACH) return `by ${what}`;
           return `${moving ? going : 'going'} to ${what}`;
         case Act.AVOID:

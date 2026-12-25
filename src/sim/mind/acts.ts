@@ -82,6 +82,12 @@ export const ACT_KINDS = 18;
  * association key of the thing heard of, its aim the square's centre; reached within `placeReachM`.
  */
 export const PLACE_TARGET = 5;
+/**
+ * An act's target that is the spot where a person was last perceived (§5.18.4): its cue is the person's individual
+ * cue, its reference the person's id, its aim the spot. A walk there, done on arrival within `reachM`; it does not
+ * follow the person, whose position now is not known.
+ */
+export const PERSON_PLACE = 6;
 if (ACT_KINDS > 24) throw new Error('acts: an association key holds act kinds 0..23 (§5.13.1).');
 
 /** The name of the mind's tally part (`mind.acts`), which acts and memory both write. */
@@ -394,7 +400,17 @@ export const ActTally = {
   HEARD_MISSES: 115,
   HEARD_FAILED: 116,
   DISCLOSED: 117,
-  LENGTH: 118,
+  /**
+   * Where a person was last seen (§5.18, 4.4l): persons offered from memory (each candidate once), walks begun to a
+   * person's spot, and walks done whose look named the person (found), did not (missed), or failed; a spot missed or
+   * failed is forgotten.
+   */
+  PERSON_OFFERED: 118,
+  PERSON_GONE: 119,
+  PERSON_FOUND: 120,
+  PERSON_MISSED: 121,
+  PERSON_FAILED: 122,
+  LENGTH: 123,
 } as const;
 if (ActTally.DONE !== ACT_KINDS || ActTally.FAILED !== 2 * ACT_KINDS || ActTally.PLANT_KG !== 3 * ACT_KINDS) {
   throw new Error('acts: the tally holds begun, done and failed for each act kind.');
@@ -1827,8 +1843,9 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
         return;
       }
     }
-    if (k0 === Act.APPROACH && sourceOf[slot] === PLACE_TARGET) {
-      // A place heard of: done on arrival, for the next look to see what is there (§6.8.7).
+    if (k0 === Act.APPROACH && (sourceOf[slot] === PLACE_TARGET || sourceOf[slot] === PERSON_PLACE)) {
+      // A place heard of, or the spot a person was last perceived: done on arrival, for the next look to see what is
+      // there (§6.8.7, §5.18.4).
       finish(slot, ActEnd.DONE);
       load[slot] += bearing(slot);
       return;

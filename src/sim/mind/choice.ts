@@ -19,9 +19,10 @@ export const CHOICE = {
    * Most candidates (§4.9.5; 128 since 4.3, so four persons' acts never push things out, §5.8.8; 136 since
    * side work 10, when plants and carcasses also offer gathering a portion and held portions offer eating, §5.9.6;
    * 140 since 4.3's last act, mate on each of four persons, §5.13.6; 149 since 4.4b, suckling at and lifting each
-   * of four persons and setting down the one carried, §5.15.3; 153 since 5.2, signal at each of four, §6.8.1).
+   * of four persons and setting down the one carried, §5.15.3; 153 since 5.2, signal at each of four, §6.8.1; 156 since
+   * 4.4l, the spot each of three persons was last perceived, §5.18.2).
    */
-  most: 153,
+  most: 156,
   /** The choosing dials of a mind with no genome, and of the blank predictor (§4.7.10's toy values; 3.4 puts them on the genome) [provisional]. */
   curiosity: 0.3,
   explorationTemperature: 0.01,

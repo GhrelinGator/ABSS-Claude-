@@ -13,6 +13,7 @@ import { NeighbourGrid } from '../core/spatial.ts';
 import type { ColumnSpec } from '../core/store.ts';
 import type { Sim, SimState, StatePart } from '../sim.ts';
 import { worldWidthM } from '../config.ts';
+import type { SimConfig } from '../config.ts';
 import { HEAT_COLUMNS } from '../body/heat.ts';
 import { INJURY_COLUMNS } from '../body/injury.ts';
 import { BODY_COLUMNS, Sex, fatKgOf } from '../body/metabolism.ts';
@@ -141,6 +142,16 @@ export const SEEN_COLUMNS = {
 
 // ALIBI: every animal that grips something feels what it grips, and what happens when it acts depends on
 // it, whether or not anyone else exists (§4.16).
+/** How many 400 m places (§4.8) span the world's width, for `placeIndex`. */
+export function placeColumnsOf(config: SimConfig): number {
+  return Math.ceil(worldWidthM(config) / PERCEPTION.placeM);
+}
+
+/** The 400 m place (§4.8) a position (x, y) is in, with `columns` from `placeColumnsOf`: what a look's place cue carries. */
+export function placeIndex(x: number, y: number, columns: number): number {
+  return Math.floor(y / PERCEPTION.placeM) * columns + Math.floor(x / PERCEPTION.placeM);
+}
+
 /**
  * The class touch reports for a held thing (§4.16.1): the class sight would give it lying, nothing finer.
  * -1 for a material no class names.
@@ -336,7 +347,7 @@ export function createPerception(sim: Sim): Perception {
 
   const widthM = W * cs;
   const heightM = H * cs;
-  const placeColumns = Math.ceil(worldWidthM(config) / P.placeM);
+  const placeColumns = placeColumnsOf(config);
   const ticksPerHour = Math.max(1, Math.round(config.time.ticksPerDay / 24));
   const hareKey = mix32(config.seed ^ 0x5a17e3b1);
 
@@ -861,7 +872,7 @@ export function createPerception(sim: Sim): Perception {
     out.rangeFactor = f;
     out.light = cue(CueKind.LIGHT, band);
     out.dayLength = cue(CueKind.DAY_LENGTH, dayLength);
-    out.place = cue(CueKind.PLACE, Math.floor(py / P.placeM) * placeColumns + Math.floor(px / P.placeM));
+    out.place = cue(CueKind.PLACE, placeIndex(px, py, placeColumns));
     // The air at the skin: what body.exposure gives a body in this cell (§3.9).
     const air = airRef - lapse(k);
     out.warmth = cue(CueKind.WARMTH, air < P.coldBelowC ? Warmth.COLD : air < P.hotFromC ? Warmth.MILD : Warmth.HOT);

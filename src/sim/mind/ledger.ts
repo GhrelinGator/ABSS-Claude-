@@ -6,7 +6,8 @@
 // hours in the younger one's early childhood (the co-reared mark, §5.12.2) and bond strength (§5.12.3), from
 // which each look works out the separation drive (§5.12.4). Since 4.4d bonds to persons seen as infants grow
 // faster for a window after the looker's own body delivers (§5.17.2). Since 5.4 signal reliability (§5.4, §6.8.8):
-// how often what each person told proved true or false when the agent went and looked.
+// how often what each person told proved true or false when the agent went and looked. Since 4.4l where each person was
+// when last perceived (§5.18.1), which "go there" offers for the persons perceived most recently and not in sight (§5.18.2).
 //
 // Everything here is learned content in store columns of category `learned`, so a new agent knows no one
 // (T5) and the blank-slate guardrail covers it. It is written only from what the agent perceives: its own
@@ -29,8 +30,7 @@ import { INTERRUPT } from './choice.ts';
 import { ClassKind, CueKind, classKind, cue } from './cues.ts';
 import { MIND_DIAL_DEFAULTS } from './dials.ts';
 import { INTEROCEPTION, SEPARATION_COLUMN } from './interoception.ts';
-import { Looks, PerceptSource, SEEN_COLUMNS } from './perception.ts';
-import type { Percepts } from './perception.ts';
+import { Looks, PerceptSource, Percepts, SEEN_COLUMNS } from './perception.ts';
 
 /** Every number of the ledger (§5.10) [estimates]. */
 export const LEDGER = {
@@ -63,6 +63,8 @@ export const LEDGER = {
    * birthBondGain (§5.17.2) [source: ewes' sensitive period, the first 4 h after birth, Mora-Medina et al. 2016].
    */
   birthWindowHours: 4,
+  /** Persons whose last spot "go there" offers at a choice: those perceived most recently, not in sight (§5.18.2) [estimate]. */
+  recalled: 3,
 } as const;
 const L = LEDGER.entries;
 const LN2 = 0.6931471805599453;
@@ -72,6 +74,12 @@ export const LEDGER_COLUMNS = {
   /** Who (an agent's id, never reused; 0: empty) and the tick each was last perceived. */
   ledId: { name: 'ledId', dtype: 'u32', category: 'learned', width: L },
   ledSeenAt: { name: 'ledSeenAt', dtype: 'u32', category: 'learned', width: L },
+  /**
+   * Where it was when last perceived, metres (§5.18.1): its position as the look gave it, or the other body's at a give
+   * or a blow. −1 in `ledSeenX`: the spot is forgotten (a walk there found no one, §5.18.4) until it is next perceived.
+   */
+  ledSeenX: { name: 'ledSeenX', dtype: 'f32', category: 'learned', width: L },
+  ledSeenY: { name: 'ledSeenY', dtype: 'f32', category: 'learned', width: L },
   /** Hours seen (familiarity, §5.10.3) and hours seen eating (§5.10.4). */
   ledSeenH: { name: 'ledSeenH', dtype: 'f32', category: 'learned', width: L },
   ledEatH: { name: 'ledEatH', dtype: 'f32', category: 'learned', width: L },
@@ -155,6 +163,17 @@ export interface Ledger {
   checked(slot: number, id: number, hit: boolean): void;
   /** Agent `slot`'s reliability r for the person in entry `entry` (§6.8.8): (hits + 1) ÷ (hits + misses + 2) ÷ ½. */
   reliability(slot: number, entry: number): number;
+  /**
+   * The persons agent `slot`, standing at (`x`, `y`), could walk back to (§5.18.2): of the entries whose spot is known,
+   * whose person `look` does not name and whose spot is farther than `reachM` from (x, y), the `LEDGER.recalled`
+   * perceived most recently (ties: the earlier entry), written into `out` as [id, x, y] each, most recent first.
+   * Returns how many.
+   */
+  recent(slot: number, look: Percepts, x: number, y: number, reachM: number, out: Float64Array): number;
+  /** Agent `slot` went to the spot where the person with id `id` was last perceived and did not find it: the spot is forgotten (§5.18.4). */
+  forgetSpot(slot: number, id: number): void;
+  /** The spot of agent `slot`'s entry `entry` into `out` [x, y]; false if it is not known (tests and readers). */
+  spot(slot: number, entry: number, out: Float64Array): boolean;
 }
 
 /** Signal reliability by Laplace's rule, scaled so a teller never checked counts 1 (§6.8.8): toward 2 always right, 0 always wrong. */
@@ -166,7 +185,9 @@ export function reliabilityOf(hits: number, misses: number): number {
 // in reach and which has been seen at food, is worth having among any others of that kind, whatever comes
 // of it (neighbours known by sight are answered differently from strangers in animals that live alone).
 // It records what was perceived and nothing else (§5.10.9); bonds grow from it by `attachmentStrength`, and
-// the separation drive reads them by `separationSensitivity` (§5.12.5, each with its own alibi).
+// the separation drive reads them by `separationSensitivity` (§5.12.5, each with its own alibi). Where each
+// was last perceived (§5.18.5): an animal that leaves its young, its den mate or its mate to feed has to find
+// it again where it left it, whether or not any group ever forms; whether going back is worth it is learned.
 export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   const { state, config } = sim;
   const agents = state.agents;
@@ -182,6 +203,9 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   const genomes = agents.hasColumn(GENETICS_COLUMNS.genomeFormed.name);
   const bodies = agents.hasColumn(BODY_COLUMNS.born.name);
   const distress = new Float32Array(L);
+  // The persons a look names, and the entries "go there" offers by recency (§5.18.2).
+  const named = new Float64Array(Percepts.CAPACITY);
+  const recentE = new Int32Array(LEDGER.recalled);
 
   let ids = agents.id.data;
   let spawned = agents.column<Float64Array>('spawnTick').data;
@@ -189,6 +213,10 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   let bruise: Float64Array | null = null;
   let ledId = agents.column<Uint32Array>(C.ledId.name).data;
   let seenAt = agents.column<Uint32Array>(C.ledSeenAt.name).data;
+  let spotX = agents.column<Float32Array>(C.ledSeenX.name).data;
+  let spotY = agents.column<Float32Array>(C.ledSeenY.name).data;
+  let px = agents.column<Float64Array>('x').data;
+  let py = agents.column<Float64Array>('y').data;
   let seenH = agents.column<Float32Array>(C.ledSeenH.name).data;
   let eatH = agents.column<Float32Array>(C.ledEatH.name).data;
   let net = agents.column<Float32Array>(C.ledNet.name).data;
@@ -220,14 +248,19 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
     return v > 0 ? v : 0;
   }
 
-  /** Entry `e`'s person is perceived now: its bond is decayed over the absence since it last was, less `notAbsent` ticks. */
-  function perceivedNow(e: number, tick: number, notAbsent: number): void {
+  /**
+   * Entry `e`'s person is perceived now, at (`x`, `y`): its bond is decayed over the absence since it last was, less
+   * `notAbsent` ticks, and where it is is its spot (§5.18.1).
+   */
+  function perceivedNow(e: number, tick: number, notAbsent: number, x: number, y: number): void {
     const b = bond[e];
     if (b > 0) {
       const away = tick - seenAt[e] - notAbsent;
       if (away > 0) bond[e] = bondAfter(b, away, ticksPerDay);
     }
     seenAt[e] = tick;
+    spotX[e] = x;
+    spotY[e] = y;
   }
 
   /** Grow entry `e`'s bond by `x` bond-hours at gain `a` (§5.12.3). */
@@ -258,6 +291,8 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
     const e = empty >= 0 ? empty : oldest;
     ledId[e] = id;
     seenAt[e] = 0;
+    spotX[e] = -1;
+    spotY[e] = 0;
     seenH[e] = 0;
     eatH[e] = 0;
     net[e] = 0;
@@ -286,6 +321,10 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       bruise = agents.hasColumn(INJURY_COLUMNS.bruiseJ.name) ? agents.column<Float64Array>(INJURY_COLUMNS.bruiseJ.name).data : null;
       ledId = agents.column<Uint32Array>(C.ledId.name).data;
       seenAt = agents.column<Uint32Array>(C.ledSeenAt.name).data;
+      spotX = agents.column<Float32Array>(C.ledSeenX.name).data;
+      spotY = agents.column<Float32Array>(C.ledSeenY.name).data;
+      px = agents.column<Float64Array>('x').data;
+      py = agents.column<Float64Array>('y').data;
       seenH = agents.column<Float32Array>(C.ledSeenH.name).data;
       eatH = agents.column<Float32Array>(C.ledEatH.name).data;
       net = agents.column<Float32Array>(C.ledNet.name).data;
@@ -339,7 +378,7 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
         const id = look.ref[n] >>> 0;
         if (id === me) continue;
         const e = entryFor(slot, id);
-        perceivedNow(e, tick, since);
+        perceivedNow(e, tick, since, look.x[n], look.y[n]);
         seenH[e] += hours;
         // Contact, and the younger one's early childhood, as the looker can know them (§5.12.1).
         const other = look.doing[n];
@@ -370,12 +409,12 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       const tick = state.tick;
       if (spawned[giver] !== tick) {
         const e = entryFor(giver, ids[receiver]);
-        perceivedNow(e, tick, 0);
+        perceivedNow(e, tick, 0, px[receiver], py[receiver]);
         addNet(e, -1, tick);
       }
       if (spawned[receiver] !== tick) {
         const e = entryFor(receiver, ids[giver]);
-        perceivedNow(e, tick, 0);
+        perceivedNow(e, tick, 0, px[giver], py[giver]);
         addNet(e, 1, tick);
         // A thing put into the hand grows the receiver's bond (§5.12.3).
         grow(e, liability(attachment, receiver, MIND_DIAL_DEFAULTS.attachmentStrength), LEDGER.giveBondHours);
@@ -390,7 +429,7 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
       if (asleep && (bruise === null || bruise[target] / most < INTERRUPT.painRise)) return;
       const share = joules / most;
       const e = entryFor(target, ids[striker]);
-      perceivedNow(e, tick, 0);
+      perceivedNow(e, tick, 0, px[striker], py[striker]);
       harm[e] += share < 1 ? share : 1;
     },
 
@@ -473,6 +512,55 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
     reliability(slot, entry) {
       const e = slot * L + entry;
       return reliabilityOf(sigHit[e], sigMiss[e]);
+    },
+
+    recent(slot, look, x, y, reachM, out) {
+      let namedN = 0;
+      for (let n = 0; n < look.n; n++) {
+        if (look.source[n] === PerceptSource.AGENT && look.cue[n] >>> 24 === CueKind.INDIVIDUAL) named[namedN++] = look.ref[n];
+      }
+      const base = slot * L;
+      const reach2 = reachM * reachM;
+      let found = 0;
+      for (let e = base; e < base + L; e++) {
+        const id = ledId[e];
+        if (id === 0 || spotX[e] < 0) continue;
+        let seen = false;
+        for (let m = 0; m < namedN && !seen; m++) seen = named[m] === id;
+        if (seen) continue;
+        const dx = spotX[e] - x;
+        const dy = spotY[e] - y;
+        if (dx * dx + dy * dy <= reach2) continue;
+        // Into the most recent few; ties keep the earlier entry.
+        let at = found;
+        while (at > 0 && seenAt[recentE[at - 1]] < seenAt[e]) at--;
+        if (at >= LEDGER.recalled) continue;
+        for (let q = found < LEDGER.recalled ? found : LEDGER.recalled - 1; q > at; q--) recentE[q] = recentE[q - 1];
+        recentE[at] = e;
+        if (found < LEDGER.recalled) found++;
+      }
+      for (let q = 0; q < found; q++) {
+        const e = recentE[q];
+        out[q * 3] = ledId[e];
+        out[q * 3 + 1] = spotX[e];
+        out[q * 3 + 2] = spotY[e];
+      }
+      return found;
+    },
+
+    forgetSpot(slot, id) {
+      const e = find(slot, id);
+      if (e < 0) return;
+      spotX[e] = -1;
+      spotY[e] = 0;
+    },
+
+    spot(slot, entry, out) {
+      const e = slot * L + entry;
+      if (ledId[e] === 0 || spotX[e] < 0) return false;
+      out[0] = spotX[e];
+      out[1] = spotY[e];
+      return true;
     },
   };
 }

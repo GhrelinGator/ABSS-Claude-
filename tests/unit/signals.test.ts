@@ -136,7 +136,8 @@ test('the dial and the act: coining a liability centred on 0, appended 23rd; sig
   assert.equal(ACTS.voiceM, 23);
   assert.equal(ACTS.limitHours[Act.SIGNAL], 1);
   assert.ok(METABOLISM.effortRatio[Effort.SPEAK] > METABOLISM.effortRatio[Effort.STILL] && METABOLISM.effortRatio[Effort.SPEAK] < METABOLISM.effortRatio[Effort.LIGHT]);
-  assert.equal(CHOICE.most, 153);
+  // 153 since 5.2 (signal at each of four persons); 156 since 4.4l (three persons' spots, §5.18.2).
+  assert.equal(CHOICE.most, 156);
 });
 
 test('a speaker mimes the act; absent referents are said by token, made up at the coining dial, or left out', () => {
