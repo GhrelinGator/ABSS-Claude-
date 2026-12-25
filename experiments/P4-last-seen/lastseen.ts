@@ -228,7 +228,8 @@ function summary(): void {
     p(`- hours since the person was last perceived: median ${med(walks.map((w) => w.sinceH)).toFixed(1)}; within 6 h ${pc(walks.filter((w) => w.sinceH <= 6).length / walks.length)}`);
     p(`- the chooser's separation above 0 as it chose: ${pc(walks.filter((w) => w.sep > 0).length / walks.length)}; above 0.1: ${pc(walks.filter((w) => w.sep > 0.1).length / walks.length)}`);
     p(`- the chooser's bond to the person above 0.05: ${pc(walks.filter((w) => w.bond > 0.05).length / walks.length)}`);
-    p(`- by days 1–10, 11–24, 25–48: ${[0, 10, 24].map((d, i) => walks.filter((w) => w.tick >= d * 72 && w.tick < [10, 24, 48][i] * 72).length).join(', ')} (72 ticks a day)`);
+    const perDay = defaultConfig(11).time.ticksPerDay;
+    p(`- by days 1–10, 11–24, 25–48: ${[0, 10, 24].map((d, i) => walks.filter((w) => w.tick >= d * perDay && w.tick < [10, 24, 48][i] * perDay).length).join(', ')}`);
   } else p('No walk begun.');
   p();
   p('## Other tallies (sums over seeds)');
