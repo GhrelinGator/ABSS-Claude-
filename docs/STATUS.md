@@ -33,23 +33,29 @@ The world has land, water, weather, plants, animals, pathogens, materials and fi
 
 ## Next action
 
-The plan made with the owner on 2026-12-23 (D-100). 4.4e (D-101) through 4.5 (D-118) and Phase 5 (5.2–5.5, D-119–D-123, with side items 15 and 27) are done. **Phase 5 closed with its checks not met, and nothing past it is built until a population lasts (D-113)**, so take the first item under "Work while a question waits" (now item 24), as side work on a branch `side-<what>`. A yes to Q27 puts its design and build first in line.
+Phase 5 closed with its checks not met, and **nothing past it is built until a population lasts** (D-113). The owner said yes to Q27 and to six more runs this week, for survival and for tests that prepare later work (D-125). In this order; specs below or in `ROADMAP.md`:
+
+1. **4.4l [F], a mind remembers where it last saw a person** (`ROADMAP.md`, Phase 4). Branch `milestone-4.4l`.
+2. **Side item 26 [O],** hides from carcasses.
+3. **Side item 29 [F],** the kept world: what keeps living agents apart.
+4. **Side item 23 [F],** why thirsty founders and nursing mothers don't drink.
+5. **Side item 24 [F],** whether mothers who strike their newborns strike again.
+6. **Side item 30 [O],** a long run's health.
 
 **What 4.4h, 4.4i and 4.4k find comes first in line.** A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first and measured against the baseline, under the next free number (4.4j on). A mechanism in minds or between agents becomes a question for the owner only when no route without an answer serves (D-113), asked once so one word answers it, and the runs go on down the list. Founders' runs measure against T in `experiments/P5-transmission/logs/analysis.md` (5.4 as built, 16 seeds at day 48, alive and deaths by cause, with X, D0 and N; the same founders' S, N, C0 and L0 in `experiments/P5-checks/logs/analysis.md`; older baselines drew other founders; link-level measures, eaten ÷ spent, in `experiments/P4-infant-warmth/logs/analysis-persist.md`, from before signals; rerun only if `src/` has changed since); newborns' runs against `experiments/P4-infant-warmth/logs/analysis.md` (arms A, carry, water; covers by script in `experiments/P4-infant-cover/logs/analysis.md`).
 
-**Runs:** 20 a week (D-110). In the week ending Wednesday 2026-12-30 at 7:59 pm US Central, all 20 are done (the last, side item 28, on 2026-12-25 at 01:11), so the next run is the hourly wake-up after the reset; count them in `RUNS.md`.
+**Runs:** 20 a week (D-110); 26 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central (D-125), of which 20 are done, so 6 are left; count them in `RUNS.md`.
 
-**Blocked on:** nothing. **Work around questions** (D-113): choose routes that need no answer from the owner, and keep at least three such items in this list. Q27 waits on the owner (one word); nothing in line depends on it.
+**Blocked on:** nothing. **Work around questions** (D-113): choose routes that need no answer from the owner, and keep at least three such items in this list.
 
 Standing facts for experiments: founders' runs take the Hadza's temperatures (`LAKE_EYASI_TEMPERATURE`, D-068) and seeds 11–18; 100 founders for 48 days take about 17 s, for 240 days about 45 s. Side work goes on a branch `side-<what>`, claimed like a milestone's.
 
 ## Decisions needed from the owner
 
-One question waits: **Q27**, asked by 4.4i (D-114), answerable in one word. All others are answered except Q8 and Q1 below, which wait on nothing (`HISTORY.md` has every question and answer).
+Nothing is waiting. Q27 was answered on 2026-12-25: yes (D-125). All are answered except Q8 and Q1 below, which wait on nothing (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
-| Q27 | **Yes or no: may a mind remember where it last saw a person, so it can go back there?** 4.4i (D-114): mothers are away from their newborns 87% of the time, and once the newborn is out of sight (92% of her decisions away) nothing in her mind leads back to it, because "go there" offers remembered places of kinds of things, never a person (§4.10.4: "a person moves"). **Yes** (recommended): "go there" also offers the last place a person in her ledger was seen, valued by what that person predicts, so a mind can learn that going back eases separation; a general faculty, not one for infants (alibi: an animal that leaves young, a den mate or a mate must find it again where it left it, whether or not any group forms), with its ablation. **No:** blank minds don't keep newborns alive, reported as a finding. Not built until he answers; necessary, not sufficient (kept near by script, newborns still die of cold on their first night since 4.4k, D-115, and of their mothers' thirst and blows). | Before newborns are measured again; nothing in line waits |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
@@ -62,6 +68,8 @@ Take the first that doesn't depend on the answer (D-065); delete it from here wh
 - **24. Do mothers who strike their newborns once strike them again?** [F] (4.4i, D-114; the route that needs no answer, D-113): in 4.4i's carry and water arms mothers began 734 and 1,206 strikes on the newborns in their arms, the largest killer once mothers are kept watered. With `newborns.ts`, follow each mother's strikes on her newborn: repeats, the separation and pain she felt after, and what her mind then predicts of striking it. A measurement; an aversion to striking infants would be a new disposition, his to approve, not built.
 - **23. Why thirsty founders and nursing mothers don't drink** [F] (4.4i, D-114): mothers kept near their newborns die of dehydration a median 6–7 days after delivering, drinking 0.8–0.9 kg a day against 1.4–1.6 lost; thirst kills about 120 founders in year 1. A measurement as 4.4h's for hunger (`choices.ts`'s instrument, thirst above 0.5), with the rearing script's fetal catch-up (about 2 kg of water and 9,000 kcal taken at once) made gradual first in a copy.
 - **26. Hides from carcasses** [O] (side work 25, D-116): a mechanism in the world (§2.15 anticipated it; told, not asked, D-034): what a carcass's skin becomes as a material when cut with an edge, as meat already does (§5.9): a hide object, its mass by species read at the source, rotting as §2.15 says. Write it into §2.15 first, with its alibi and an ablation. Whether anyone cuts, holds or wraps one is in minds and stays as it is; a carrier's held hide covering the body she carries is body physics, built only with a source.
+- **29. The kept world: what keeps living agents apart?** [F] (D-125; `experiments/P5-kept-world/PILOT.md`): kept from starving and drying out by script, ten times as many founders live two years, yet signals reach the one addressed as rarely, no word is shared and conceptions go from 5 to 8. Preregister, make the floor hold (82 of 800 still starved), then measure over days: how often a living person has another in sight; who goes toward whom and what beats it, by value term (4.4h's instrument); why the one addressed does not attend; why animals kill more. 4.4l on and off. Then name the first broken link. A measurement, experiment only.
+- **30. A long run's health** [O] (D-125; before Phase 7): 500 founders in the kept world for 240 days: time an agent-tick and memory by month, what grows without end (objects struck, records of the dead), save and load midway to the same hash, Node and Bun alike. Fix only what is a bug or bit-identical and faster.
 - **6. A death record in the state** [O], only when an analysis needs it (none has: scripts read deaths at the death door): one record per death (id, tick, cause, age, place), never read by bodies.
 
 ## Risks that bear on the work in hand

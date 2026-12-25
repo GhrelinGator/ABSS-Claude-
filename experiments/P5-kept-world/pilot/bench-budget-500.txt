@@ -1,0 +1,26 @@
+Machine: Intel(R) Xeon(R) Processor, 2 cores, Node v22.24.0
+World built in 0.6 s; 500 bodies placed, 499 alive after 3 days.
+Timed 288 ticks (2 days) in 0.4 s, probe overhead included.
+
+  world.terrain            0.3 us/tick
+  world.climate           29.6 us/tick
+  world.plants           295.7 us/tick
+  world.animals          447.9 us/tick
+  world.pathogens         24.8 us/tick
+  world.materials         31.3 us/tick
+  world.fire               1.4 us/tick
+  fixture.keeper           8.0 us/tick   (stand-in, not counted)
+  body.exposure          181.8 us/tick   0.364 us per body
+  body.injury             86.4 us/tick   0.173 us per body
+  body.heat               96.3 us/tick   0.193 us per body
+  body.reproduction       27.7 us/tick   0.055 us per body
+  body.gut                 3.9 us/tick   0.008 us per body
+  body.sleep               2.5 us/tick   0.005 us per body
+  body.metabolism         38.7 us/tick   0.078 us per body
+  body.fitness            21.3 us/tick   0.043 us per body
+  body.aging              24.4 us/tick   0.049 us per body
+  body.genetics            1.6 us/tick   0.003 us per body
+
+World systems: 831 us a tick, or 1.66 us per agent per tick at 500 agents.
+Body systems:  0.97 us per agent per tick.
+Left for perception and minds at 500 agents: 4.31 us of the 6.94 us budget (kernel overhead not subtracted; D-016 measured it at about 0.5).
