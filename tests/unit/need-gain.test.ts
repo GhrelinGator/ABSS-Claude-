@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
-import { GENETICS_COLUMNS, GENE_DIALS } from '../../src/sim/body/genetics.ts';
+import { DialIndex, GENETICS_COLUMNS, GENE_DIALS } from '../../src/sim/body/genetics.ts';
 import { Act } from '../../src/sim/mind/acts.ts';
 import { CueKind, cue } from '../../src/sim/mind/cues.ts';
 import { MIND_DIAL_DEFAULTS, NEED_GAIN } from '../../src/sim/mind/dials.ts';
@@ -114,7 +114,8 @@ test('the update at weight m: every gain v ÷ (Σv + R ÷ m), never past the out
 test('the dial on the genome: floored at 0, founders drawn from 0 up', () => {
   const g = GENE_DIALS.find((x) => x.dial === NEED_GAIN)!;
   assert.ok(g, 'on the genome');
-  assert.equal(GENE_DIALS[GENE_DIALS.length - 1].dial, NEED_GAIN, 'appended last');
+  assert.equal(GENE_DIALS[DialIndex.NEED_GAIN].dial, NEED_GAIN, 'appended after the birth dispositions (5.2 appended coining after it)');
+  assert.equal(DialIndex.NEED_GAIN, DialIndex.BIRTH_BOND_GAIN + 1);
   assert.equal(NEED_GAIN.min, 0);
   assert.equal(NEED_GAIN.neutral, 0, 'evolvable to the value at which it does nothing');
   assert.equal(g.foundersFrom, 0);
