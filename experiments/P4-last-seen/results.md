@@ -1,7 +1,7 @@
 # Results: P4 last seen, 4.4l's memory of where a person was last perceived, described
 
 - **Run:** 2026-12-25, unattended, 4.4l ([F] on Opus 5.5). Preregistration (`preregistration.md`) committed before any run, at `c2c4fcb`.
-- **What was built** (`DESIGN.md` §5.18, D-126): the ledger keeps where each person was when last perceived; "go there" offers the spots of the three persons perceived most recently that the look does not name, as an approach on that person valued like any remembered thing; a walk there is done on arrival and checked by the next look, a miss forgetting the spot; what it brought is learned on (person, approach). `mindSystem(…, { lastSeen: false })` is the null.
+- **What was built** (`DESIGN.md` §5.18, D-127): the ledger keeps where each person was when last perceived; "go there" offers the spots of the three persons perceived most recently that the look does not name, as an approach on that person valued like any remembered thing; a walk there is done on arrival and checked by the next look, a miss forgetting the spot; what it brought is learned on (person, approach). `mindSystem(…, { lastSeen: false })` is the null.
 - **Code:** `lastseen.ts` (founders, L and L0, seeds 11–26, 48 days; `logs/runs.txt`, `logs/analysis.md`); `newborns.ts` and `analyse.ts` copied from `../P4-newborn-deaths/` with arm A0 and the category `kinRecalled` (seeds 11–18, 26 days; `logs/newborns-runs.txt`, `logs/analysis-newborns.md`); `recalled.ts` (a mother's decisions while her newborn is away; `logs/recalled.md`).
 - **Nothing social is claimed and nothing was tuned.** A mother's care for the newborn she bore is counted as given (D-102).
 
