@@ -399,7 +399,8 @@ test('a bout fails when its addressee is seen asleep, and runs out of time when 
   u8(sim, SEEN_COLUMNS.seenMotion.name)[t] = Motion.STILL;
   beginSignal(sim, acts, sig, s, t);
   const limit = acts.limitTicks(Act.SIGNAL);
-  for (let i = 0; i < limit && end[s] === ActEnd.GOING; i++) {
+  const going = (slot: number) => end[slot] === ActEnd.GOING;
+  for (let i = 0; i < limit && going(s); i++) {
     acts.run(s);
     sig.takeIn(acts, sim.state.tick);
     sim.state.tick += 1;
