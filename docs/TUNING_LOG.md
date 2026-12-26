@@ -604,3 +604,15 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Plausibility targets:** the skin masses (fallow deer, Czajkowska & Bogdaszewski 2021; a steer's cured hide, USDA AMS; a dog's skin, MSD Veterinary Manual); butchery with stone flakes, skinning included, at least 6 kg of carcass an hour (Hester et al., ARF Contributions 33), which leaves the 2 kg an hour of §4.9.3 room for skinning inside it.
 - **Owner approval:** none needed (D-034, a mechanism in the world); he is told.
 - **Null-model re-run:** `hides: false` must match 4.4l's founders exactly (L in `experiments/P4-last-seen/logs/analysis.md`); no social outcome is claimed.
+
+### T-047: Water that comes with rain, a mechanism in the world (side item 34)
+- **Date / session model:** 2026-12-25 (US Central, night), Opus 5.5 (unattended run, side item 34, tagged [F]; D-034). Logged before any code changed, with `DESIGN.md` §2.18's text and `experiments/P4-rain-water/preregistration.md`.
+- **Social metrics involved:** none, as a target or otherwise. Survival is read, not tuned (T4).
+- **Symptom:** side item 33 (D-131) found that the world rains all year but holds no water that comes with rain: a body can drink only where 7 km² of runoff-weighted catchment drains or from a lake, while every source on a forager's rainy season names pools, pans and streams that the rain brings.
+- **Broken link:** rain that the soil cannot hold ran off and was not tracked (§2.11), so it never stood anywhere a body could drink.
+- **Classification:** (c), a missing mechanism in the world, which goes in without waiting; the owner is told (D-034).
+- **Change:** the soil bucket's overflow is kept as runoff, routed down the world's drains once a day; it fills the hollows the terrain already has (closed basins that are not lakes), one level per hollow, which falls by the climate's own potential evaporation and nothing else; small streams (≥ 0.5 km²) run on a day at least 1 litre a second passes. A cell with water 0.05 m deep or running is seen, drunk from and breeds pathogens as standing or flowing water (§2.18). Nothing in minds changes.
+- **Alibi:** water runs downhill and stands where the ground holds it until the sun takes it back, whether or not anything drinks (§2.18).
+- **Plausibility targets:** Lee 2013, pp. 27–28 (ankle-deep depressions holding water a few weeks after heavy rain; ponds up to 90 m holding it for months); Gras-Holpan pans (*Koedoe* 64, 2022: clayey, poorly drained floors; shallow pans filled February to April, dry about August); open water lost at the world's potential evaporation (4.8 mm a day at the Hadza's mean). Two estimates, stated as such: 0.05 m to drink from, 1 litre a second for a stream to drink from. Neither is moved toward survival.
+- **Owner approval:** none needed (D-034, a mechanism in the world); he is told.
+- **Null-model re-run:** the pipeline without `world.pools` must hash as `main` before side item 34 and match 4.4l's founders (L in `experiments/P4-last-seen/logs/analysis.md`); no social outcome is claimed.

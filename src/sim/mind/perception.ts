@@ -33,6 +33,7 @@ import {
 import { mix32 } from '../world/noise.ts';
 import { PLANT_SPECIES, coverLayer, foodLayer } from '../world/plants.ts';
 import { TERRAIN_LAYERS, Water } from '../world/terrain.ts';
+import { POOL_CONSTANTS, POOL_LAYERS } from '../world/pools.ts';
 import {
   CLASS,
   CueKind,
@@ -310,6 +311,10 @@ export function createPerception(sim: Sim): Perception {
   // Layers of the still world.
   const elevation = world.layer<Float32Array>(TERRAIN_LAYERS.elevation);
   const waterKind = world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind);
+  // Water that comes with rain (§2.18), when the world has it.
+  const hasPools = world.layerNames().includes(POOL_LAYERS.pool);
+  const pool = hasPools ? world.layer<Float32Array>(POOL_LAYERS.pool) : null;
+  const running = hasPools ? world.layer<Uint8Array>(POOL_LAYERS.running) : null;
   const cover = PLANT_SPECIES.map((sp) => world.layer<Float32Array>(coverLayer(sp)));
   const food = PLANT_SPECIES.map((sp) => world.layer<Float32Array>(foodLayer(sp)));
   const bearsInSight = PLANT_SPECIES.map((sp) => sp.visible && sp.food.kind === 'seasonal');
@@ -557,6 +562,14 @@ export function createPerception(sim: Sim): Perception {
     } else if (water === Water.LAKE) {
       m0 |= lowBit[CLASS.standing];
       m1 |= highBit[CLASS.standing];
+    } else if (pool !== null) {
+      if (running![k] === 1) {
+        m0 |= lowBit[CLASS.flowing];
+        m1 |= highBit[CLASS.flowing];
+      } else if (pool[k] >= POOL_CONSTANTS.drinkDepthM) {
+        m0 |= lowBit[CLASS.standing];
+        m1 |= highBit[CLASS.standing];
+      }
     }
     const shelter = shelterKind[k];
     if (shelter === RockShelterKind.OVERHANG) {

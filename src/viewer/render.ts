@@ -68,6 +68,9 @@ const RIVER: [number, number, number] = [64, 118, 206];
 const BIG_RIVER: [number, number, number] = [52, 100, 196];
 const LAKE: [number, number, number] = [44, 86, 172];
 const SPRING: [number, number, number] = [150, 220, 255];
+/** Rain water (§2.18): a pool at least 5 cm deep, and a small stream running today. */
+const RAIN_POOL: [number, number, number] = [90, 200, 220];
+const RAIN_RUNNING: [number, number, number] = [120, 170, 235];
 
 export interface Landscape {
   W: number;
@@ -81,6 +84,9 @@ export interface Landscape {
   flow: RoArray;
   /** Soil moisture, 0 to 1. Changes once a day. */
   moisture: RoArray;
+  /** Water that comes with rain (§2.18), when the world has it: standing depth (m) and running streams. Change once a day. */
+  pool: RoArray | null;
+  running: RoArray | null;
   /** Share of each cell each plant species covers, in catalogue order. Changes once a day. */
   plantCover: RoArray[];
   /** Kilograms of each species' edible part in each cell, in catalogue order. */
@@ -138,6 +144,8 @@ export function readLandscape(view: SimView): Landscape {
     depth: view.layer('water.depth'),
     flow: view.layer('water.flow'),
     moisture: view.layer('water.soilMoisture'),
+    pool: view.layerNames().includes('water.pool') ? view.layer('water.pool') : null,
+    running: view.layerNames().includes('water.running') ? view.layer('water.running') : null,
     plantCover: plants.PLANT_SPECIES.map((s) => view.layer(plants.coverLayer(s))),
     plantFood: plants.PLANT_SPECIES.map((s) => view.layer(plants.foodLayer(s))),
     hare: view.layer(animals.HARE_LAYER),
@@ -312,6 +320,8 @@ export function paint(land: Landscape, mode: LayerMode, out: Uint8ClampedArray, 
       else if (kind[k] === 1) c = SPRING;
       else if (wide[k] === 1) c = BIG_RIVER;
       else if (kind[k] === 2) c = RIVER;
+      else if (land.running && land.running[k] === 1) c = RAIN_RUNNING;
+      else if (land.pool && land.pool[k] >= 0.05) c = RAIN_POOL;
     }
     const o = k * 4;
     out[o] = c[0];
@@ -325,7 +335,11 @@ export function paint(land: Landscape, mode: LayerMode, out: Uint8ClampedArray, 
 export function legendFor(mode: LayerMode, land: Landscape): string {
   const swatch = (rgb: readonly number[], label: string): string =>
     `<span><span class="swatch" style="background:rgb(${rgb.join(',')})"></span>${label}</span>`;
-  const water = swatch(RIVER, 'River') + swatch(LAKE, 'Lake') + swatch(SPRING, 'Spring');
+  const water =
+    swatch(RIVER, 'River') +
+    swatch(LAKE, 'Lake') +
+    swatch(SPRING, 'Spring') +
+    (land.pool ? swatch(RAIN_POOL, 'Rain pool') + swatch(RAIN_RUNNING, 'Stream running after rain') : '');
   switch (mode) {
     case 'land':
       return swatch([86, 128, 62], 'Wet ground') + swatch([214, 188, 128], 'Dry ground') + swatch([134, 128, 120], 'Rock') + water;

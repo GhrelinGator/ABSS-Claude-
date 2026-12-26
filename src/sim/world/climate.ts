@@ -126,6 +126,8 @@ export function stormRainShare(d2: number, r2: number): number {
 
 export const CLIMATE_PARTS = { weather: 'climate.weather', strikes: 'climate.strikes' } as const;
 export const MOISTURE_LAYER = 'water.soilMoisture';
+/** The day's runoff, mm: written only when world.pools declares it (§2.18; the name is `POOL_LAYERS.runoff`). */
+const RUNOFF_LAYER = 'water.runoff';
 
 /** The climate's stored numbers. */
 export class WeatherState implements StatePart {
@@ -294,6 +296,9 @@ export const climate: SystemDef = defineSystem({
     const soil = world.layer<Uint8Array>(TERRAIN_LAYERS.soil);
     const kind = world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind);
     const moisture = world.layer<Float32Array>(MOISTURE_LAYER);
+    // The day's overflow of each bucket, mm, kept only when rain water is in the pipeline (§2.18): without it
+    // the layer does not exist and nothing here changes.
+    const runoff = world.layerNames().includes(RUNOFF_LAYER) ? world.layer<Float32Array>(RUNOFF_LAYER) : null;
     const capacity = new Float64Array(5);
     for (let t = 0; t < 5; t++) capacity[t] = K.soilCapacityMm[t];
     // Water each cell draws up from the water table a day, mm. Derived from the landscape on first
@@ -385,6 +390,11 @@ export const climate: SystemDef = defineSystem({
           // Storms, like ordinary rain, drop less where the climate is drier. A shallow water table
           // tops the soil up from below.
           let held = moisture[k] * cap + rain * rainfall[k] + supply[k];
+          if (runoff) {
+            // The rain's share of the overflow (§2.18 step 1): the table's top-up is capillary rise, not seepage out.
+            const over = moisture[k] * cap + rain * rainfall[k] - cap;
+            runoff[k] = over > 0 ? over : 0;
+          }
           if (held > cap) held = cap;
           const temperature = meanAtReference - K.lapseRatePerM * (elevation[k] - K.referenceElevationM);
           let demand = K.evaporationPerDegreeMm * (temperature + K.evaporationOffsetC);
