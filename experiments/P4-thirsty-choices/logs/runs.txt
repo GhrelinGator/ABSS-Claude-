@@ -1,0 +1,192 @@
+L seed 11 die 0: hash 67e7abe8d9b4becda91b09061782ad39; alive d48 21; dehydration 14; 91913 choices recomputed, 91913 acts checked, 778 term sums (0 heard, 0 gone); 72462 with a spot; 23 s
+L0 seed 11 die 0: hash 094de624e00eafb14caa80e0f02ff9d3; alive d48 23; dehydration 8; 94550 choices recomputed, 94550 acts checked, 983 term sums (0 heard, 0 gone); 0 with a spot; 25 s
+L seed 12 die 0: hash d50b969722c809f57b662eb328e278fa; alive d48 15; dehydration 36; 64494 choices recomputed, 64494 acts checked, 2205 term sums (0 heard, 0 gone); 49269 with a spot; 21 s
+L0 seed 12 die 0: hash b24d06bc531293f577a60bb5ed3b6f27; alive d48 13; dehydration 35; 65720 choices recomputed, 65720 acts checked, 2291 term sums (0 heard, 0 gone); 0 with a spot; 21 s
+L seed 13 die 0: hash b5266c6752a93f24fd67009d5df99278; alive d48 13; dehydration 12; 83195 choices recomputed, 83195 acts checked, 1791 term sums (0 heard, 0 gone); 64006 with a spot; 25 s
+L0 seed 13 die 0: hash e00a5c540d92ce45d51b0f9a388abed1; alive d48 15; dehydration 13; 85256 choices recomputed, 85256 acts checked, 752 term sums (0 heard, 0 gone); 0 with a spot; 23 s
+L0 seed 14 die 0: hash a23af88dddf3c4d2ddb66e0c1d49f45c; alive d48 15; dehydration 16; 92910 choices recomputed, 92910 acts checked, 518 term sums (0 heard, 0 gone); 0 with a spot; 23 s
+L seed 14 die 0: hash 5c14ad739f376934f31cbda6db7eba7e; alive d48 15; dehydration 18; 87218 choices recomputed, 87218 acts checked, 477 term sums (0 heard, 0 gone); 71845 with a spot; 24 s
+L0 seed 15 die 0: hash ca90fae8d128aa44a541845b5dfcbd7c; alive d48 24; dehydration 7; 106105 choices recomputed, 106105 acts checked, 358 term sums (0 heard, 0 gone); 0 with a spot; 30 s
+L seed 15 die 0: hash 0d74a9549d9a871fa3bfec96edf52a9b; alive d48 24; dehydration 5; 106508 choices recomputed, 106508 acts checked, 1117 term sums (0 heard, 0 gone); 82432 with a spot; 32 s
+L seed 16 die 0: hash 70121d8c75e8e3b806be944eeaf7e2c8; alive d48 18; dehydration 13; 91117 choices recomputed, 91117 acts checked, 225 term sums (0 heard, 0 gone); 67036 with a spot; 26 s
+L0 seed 16 die 0: hash 3c3d3839e74ca04b159da5cd8d820c8a; alive d48 11; dehydration 9; 86047 choices recomputed, 86047 acts checked, 316 term sums (0 heard, 0 gone); 0 with a spot; 25 s
+L seed 17 die 0: hash 255241525328a227c869036cb6a860cb; alive d48 17; dehydration 36; 76146 choices recomputed, 76146 acts checked, 1584 term sums (0 heard, 0 gone); 61865 with a spot; 20 s
+L0 seed 17 die 0: hash dea6a0297c4c31a69eebcd00a5f44124; alive d48 21; dehydration 26; 81766 choices recomputed, 81766 acts checked, 1235 term sums (0 heard, 0 gone); 0 with a spot; 22 s
+L seed 18 die 0: hash 88033eb39b804869222fdd75e01c5087; alive d48 16; dehydration 9; 93935 choices recomputed, 93935 acts checked, 344 term sums (0 heard, 0 gone); 69596 with a spot; 27 s
+L0 seed 18 die 0: hash 4ed4bb59b127f9df53c9e92bcd828f6b; alive d48 19; dehydration 12; 94331 choices recomputed, 94331 acts checked, 440 term sums (0 heard, 0 gone); 0 with a spot; 25 s
+L seed 19 die 0: hash 7b76194a7a8bd4bd95405b133bb3086b; alive d48 12; dehydration 6; 88908 choices recomputed, 88908 acts checked, 612 term sums (0 heard, 0 gone); 76201 with a spot; 25 s
+L0 seed 19 die 0: hash 75f0449c19f234ab7240c69ac385c531; alive d48 12; dehydration 7; 86745 choices recomputed, 86745 acts checked, 203 term sums (0 heard, 0 gone); 0 with a spot; 24 s
+L seed 20 die 0: hash d06ca0a2b02ec1d22bc36711c805e617; alive d48 12; dehydration 14; 82529 choices recomputed, 82529 acts checked, 333 term sums (0 heard, 0 gone); 61778 with a spot; 24 s
+L0 seed 20 die 0: hash b0fafd04cfac33a31f826dd78e47ce53; alive d48 15; dehydration 9; 84214 choices recomputed, 84214 acts checked, 174 term sums (0 heard, 0 gone); 0 with a spot; 22 s
+L0 seed 21 die 0: hash 883218da76cac754ae82eeac5938f744; alive d48 21; dehydration 5; 89690 choices recomputed, 89690 acts checked, 185 term sums (0 heard, 0 gone); 0 with a spot; 21 s
+L seed 21 die 0: hash 6fc6ec2a7f00a4c9abd5183d69ebc466; alive d48 16; dehydration 10; 84327 choices recomputed, 84327 acts checked, 253 term sums (0 heard, 0 gone); 69842 with a spot; 24 s
+L seed 22 die 0: hash 95d527511f8a1a23d770f85418004615; alive d48 17; dehydration 27; 88612 choices recomputed, 88612 acts checked, 1834 term sums (0 heard, 0 gone); 73573 with a spot; 25 s
+L0 seed 22 die 0: hash ee0e697a584d07462a5113a6ce6eca93; alive d48 12; dehydration 20; 88826 choices recomputed, 88826 acts checked, 1565 term sums (0 heard, 0 gone); 0 with a spot; 24 s
+L0 seed 23 die 0: hash 690a18f27bea39171d8fc47cf8c58b68; alive d48 4; dehydration 13; 80669 choices recomputed, 80669 acts checked, 1092 term sums (0 heard, 0 gone); 0 with a spot; 21 s
+L seed 23 die 0: hash 5cbe3a97cffa6d216dcbc7ed893ad96f; alive d48 11; dehydration 18; 77770 choices recomputed, 77770 acts checked, 1071 term sums (0 heard, 0 gone); 64277 with a spot; 22 s
+L0 seed 24 die 0: hash 989c3d01620365523f571e4781e715a2; alive d48 16; dehydration 7; 89245 choices recomputed, 89245 acts checked, 184 term sums (0 heard, 0 gone); 0 with a spot; 29 s
+L seed 24 die 0: hash e4e562c779c4cd0e55dca2fceaeb5718; alive d48 14; dehydration 6; 95939 choices recomputed, 95939 acts checked, 211 term sums (0 heard, 0 gone); 79653 with a spot; 30 s
+L seed 25 die 0: hash 3a0dd66877efddbb8bf86e6661e2e83a; alive d48 15; dehydration 8; 90193 choices recomputed, 90193 acts checked, 270 term sums (0 heard, 0 gone); 77553 with a spot; 26 s
+L0 seed 25 die 0: hash d60eaee8211d43a94555fec65a374415; alive d48 25; dehydration 6; 96283 choices recomputed, 96283 acts checked, 357 term sums (0 heard, 0 gone); 0 with a spot; 27 s
+L seed 26 die 0: hash 4f0d2a0f0772ebacee7cefbcd1436a2f; alive d48 21; dehydration 14; 93430 choices recomputed, 93430 acts checked, 853 term sums (0 heard, 0 gone); 66280 with a spot; 22 s
+L0 seed 26 die 0: hash 56343adb7d1c1bf57b6e0808895c366b; alive d48 18; dehydration 12; 99394 choices recomputed, 99394 acts checked, 643 term sums (0 heard, 0 gone); 0 with a spot; 23 s
+plain L seed 11 die 1: hash 3a3b90779bd04e97b25e03f9cc2bd4c5; alive d48 24; dehydration 7; 24 s
+plain L0 seed 11 die 1: hash 3bee0908d20e612dffd8ba3e6a0d8faa; alive d48 24; dehydration 7; 24 s
+plain L0 seed 12 die 1: hash 66657e6c41b0b22f25cb9fe91404fb5d; alive d48 16; dehydration 37; 21 s
+plain L seed 12 die 1: hash 691464e545b881d106fbf5528b0b437a; alive d48 10; dehydration 35; 27 s
+plain L seed 13 die 1: hash 575298c88e0d648c6504220f1d30a50c; alive d48 14; dehydration 9; 21 s
+plain L0 seed 13 die 1: hash edf64429b2778baff3707907639464c4; alive d48 19; dehydration 12; 22 s
+plain L seed 14 die 1: hash 255b03d7e0256d0d1157943e984555b7; alive d48 19; dehydration 12; 18 s
+plain L0 seed 14 die 1: hash 90b54633dd2425b7ceb63111752d8bb1; alive d48 19; dehydration 10; 18 s
+plain L seed 15 die 1: hash 0936a5d65fcedabec580a525be6aa2bf; alive d48 19; dehydration 6; 24 s
+plain L0 seed 15 die 1: hash f5043359a51eb877f864aad2b78ccb32; alive d48 25; dehydration 9; 20 s
+plain L seed 16 die 1: hash 7cc33099c00e41da28637c656cdccd05; alive d48 24; dehydration 7; 25 s
+plain L0 seed 16 die 1: hash 519235901da360eb1f017854e6ac8033; alive d48 17; dehydration 9; 33 s
+plain L seed 17 die 1: hash c2b73097f30496470be1ce155a847c2d; alive d48 17; dehydration 31; 19 s
+plain L0 seed 17 die 1: hash 5576bf51a906d13352c8ddc148fa1742; alive d48 23; dehydration 20; 21 s
+plain L seed 18 die 1: hash 0d4b1d410705311aa689b9e45da55353; alive d48 25; dehydration 6; 25 s
+plain L0 seed 18 die 1: hash 50d92e2d31b482bc9767443b358bc8fe; alive d48 19; dehydration 8; 26 s
+plain L seed 19 die 1: hash 67acf4cba25c5ba16d04ae652e1ab479; alive d48 12; dehydration 15; 21 s
+plain L0 seed 19 die 1: hash 00dc96ec87839449e4839eef2ef3b288; alive d48 14; dehydration 16; 20 s
+plain L seed 20 die 1: hash 380fdbcba7b3636fe4054afce4abaa78; alive d48 12; dehydration 9; 20 s
+plain L0 seed 20 die 1: hash 16824350cf7d47a3416b6c8cf8f67f6a; alive d48 11; dehydration 5; 20 s
+plain L seed 21 die 1: hash 147f0b219ee2981453501874ad07a941; alive d48 9; dehydration 5; 21 s
+plain L0 seed 21 die 1: hash 2709e4be50b2ea68dbf8a7bf3372c6d7; alive d48 10; dehydration 9; 22 s
+plain L seed 22 die 1: hash bb43d092ddd6e8f0624ba276bac3ebb3; alive d48 17; dehydration 15; 24 s
+plain L0 seed 22 die 1: hash 46c9b384b20617e95c4ce3ac57bd31f8; alive d48 13; dehydration 21; 24 s
+plain L seed 23 die 1: hash b90a496e9e6ae3d76a89373bcb840f39; alive d48 9; dehydration 15; 26 s
+plain L0 seed 23 die 1: hash 7d9ae98cb259ad14eab6fd7bf415639c; alive d48 9; dehydration 7; 24 s
+plain L seed 24 die 1: hash 339024227341ee6c4c4de8e9e1b70452; alive d48 7; dehydration 5; 23 s
+plain L0 seed 24 die 1: hash 6b29eab96d497217ce41a718cc0831c5; alive d48 12; dehydration 2; 23 s
+plain L seed 25 die 1: hash 6a33394162698f762fd3d8c854f84662; alive d48 18; dehydration 17; 23 s
+plain L0 seed 25 die 1: hash 21eefb279299550d336205c3465ad8bf; alive d48 21; dehydration 14; 24 s
+plain L seed 26 die 1: hash 009e8bf081a1036a9f0736ebb1fad476; alive d48 26; dehydration 15; 25 s
+plain L0 seed 26 die 1: hash b3b76ef81d81b3abe8972f8c529739d9; alive d48 19; dehydration 10; 25 s
+plain L seed 11 die 2: hash 952f6e367e2a5ea77bfd0c1f3d62268b; alive d48 20; dehydration 14; 25 s
+plain L0 seed 11 die 2: hash d6aa8dd428ac432b73ed053b3ccb2251; alive d48 24; dehydration 11; 25 s
+plain L seed 12 die 2: hash 5f4a7941541c587520e9fbf715dcaaef; alive d48 10; dehydration 29; 19 s
+plain L0 seed 12 die 2: hash 9e03fe551acf2679604f0930b9357adf; alive d48 8; dehydration 34; 18 s
+plain L seed 13 die 2: hash ec0aeaa26e96d8a479d9ee67adc74b5f; alive d48 18; dehydration 10; 20 s
+plain L0 seed 13 die 2: hash c92b23d76c655d2de674ebcc0a260334; alive d48 16; dehydration 9; 20 s
+plain L seed 14 die 2: hash a6b7211de4c0d2ef5b0f37b95b95af04; alive d48 18; dehydration 19; 24 s
+plain L0 seed 14 die 2: hash f44f678763cc34a715f920184a883eaf; alive d48 21; dehydration 11; 24 s
+plain L seed 15 die 2: hash ccbf11bf0e87594806aa8c87c163f75f; alive d48 21; dehydration 11; 24 s
+plain L0 seed 15 die 2: hash d8f00f4d60f6031ec8aecf4374e81864; alive d48 26; dehydration 6; 23 s
+plain L seed 16 die 2: hash 06729bf68fd34cff5a3fbd9e4889d99b; alive d48 19; dehydration 14; 30 s
+plain L0 seed 16 die 2: hash c1cf2428a91dbe09f5e3c0abe5b41ac2; alive d48 18; dehydration 10; 32 s
+plain L seed 17 die 2: hash ff92f3b9cf3da6c4c5ce78c943141871; alive d48 17; dehydration 32; 22 s
+plain L0 seed 17 die 2: hash b1d39ed865acae8bd31616295740ea7e; alive d48 20; dehydration 24; 22 s
+plain L seed 18 die 2: hash 7223906529b5a040601df5c2bb27880a; alive d48 19; dehydration 5; 24 s
+plain L0 seed 18 die 2: hash 65590d2150e6af9bdb0991737b379fe2; alive d48 19; dehydration 6; 26 s
+plain L seed 19 die 2: hash c7bd2dfc6511cb4bba55f219195ad0f5; alive d48 12; dehydration 9; 22 s
+plain L0 seed 19 die 2: hash 8041eae7d1ec978c1a3955d774b1e186; alive d48 15; dehydration 7; 24 s
+plain L seed 20 die 2: hash 7ea58bf46bcf4735992d7077ce33ff6d; alive d48 10; dehydration 14; 19 s
+plain L0 seed 20 die 2: hash a09257b3a63e08e85ba2057e3e39f520; alive d48 12; dehydration 8; 22 s
+plain L seed 21 die 2: hash 2d09e9a96a2072095f673090e03ec25a; alive d48 16; dehydration 10; 20 s
+plain L0 seed 21 die 2: hash 331ffc9d1d6997d2f64b14dc8595c866; alive d48 14; dehydration 7; 21 s
+plain L seed 22 die 2: hash 00e684a8e976d5437de3ed0026751eba; alive d48 13; dehydration 15; 23 s
+plain L0 seed 22 die 2: hash 26183b39e08fc3b8e8434deceb3d9baa; alive d48 20; dehydration 18; 25 s
+plain L seed 23 die 2: hash 253529504a1ceecabf31744b1af0e220; alive d48 6; dehydration 8; 26 s
+plain L0 seed 23 die 2: hash 93dd1cc1f8dbcacee7cd01139e187ef2; alive d48 3; dehydration 11; 25 s
+plain L seed 24 die 2: hash 0fc8230edc8997c15a6414a783a99687; alive d48 10; dehydration 5; 23 s
+plain L0 seed 24 die 2: hash 055157ef638451bb3f0bd63df6b95773; alive d48 16; dehydration 4; 24 s
+plain L seed 25 die 2: hash 7ff4f093d0527923e8e4a64a28b61f98; alive d48 22; dehydration 7; 25 s
+plain L0 seed 25 die 2: hash 56b54711e232177c9f19792a3ac67f30; alive d48 22; dehydration 4; 25 s
+plain L seed 26 die 2: hash 1e91c2987cc2506c34fa64764aaa9596; alive d48 26; dehydration 13; 25 s
+plain L0 seed 26 die 2: hash fa4ca2c32e5a3416fe0fd26bf4560c6a; alive d48 19; dehydration 12; 20 s
+plain L seed 11 die 3: hash 0d6326a89e8338aa73ce3c79b31ac892; alive d48 27; dehydration 11; 17 s
+plain L0 seed 11 die 3: hash cfd43277e0da93d4b2b1c08af657f8b8; alive d48 18; dehydration 7; 19 s
+plain L seed 12 die 3: hash f31c299825efbf4c5a8ccc0c9c3f58d3; alive d48 6; dehydration 35; 23 s
+plain L0 seed 12 die 3: hash e821de353ca4ee59ee00f68a1ec96d85; alive d48 9; dehydration 43; 19 s
+plain L seed 13 die 3: hash 052a9f3a3562933ed9cf963a63675981; alive d48 18; dehydration 9; 24 s
+plain L0 seed 13 die 3: hash a8eb492145acba2f42dfd7f532114765; alive d48 16; dehydration 10; 23 s
+plain L seed 14 die 3: hash cf25fb34f7d1ab7ccaf609900dcdc7a0; alive d48 26; dehydration 17; 23 s
+plain L0 seed 14 die 3: hash 9b9513a3f1109309b120fe16e8d22677; alive d48 14; dehydration 15; 22 s
+plain L seed 15 die 3: hash 0cb38b76e1a67e4ff533c2ca5248b86e; alive d48 20; dehydration 4; 24 s
+plain L0 seed 15 die 3: hash 7b1352f0a5aafd8d73c663fe91906453; alive d48 23; dehydration 7; 25 s
+plain L seed 16 die 3: hash cba11e98f39d20a863ca46352e7da713; alive d48 16; dehydration 13; 31 s
+plain L0 seed 16 die 3: hash d84b8757d17269f9923b4ebdc91dea30; alive d48 16; dehydration 8; 23 s
+plain L seed 17 die 3: hash 638c07837b48bf2b5e4e27984aef91a8; alive d48 17; dehydration 21; 19 s
+plain L0 seed 17 die 3: hash 62890e3e972394fea01722a119fdfa68; alive d48 15; dehydration 31; 19 s
+plain L seed 18 die 3: hash f34365658d4509f1492d02eb6686d432; alive d48 14; dehydration 8; 17 s
+plain L0 seed 18 die 3: hash 0a3a06125baca96d9c93a7a492ee80f2; alive d48 20; dehydration 5; 19 s
+plain L seed 19 die 3: hash 49c484ea1b7ec52557ed890bdbdabb6d; alive d48 11; dehydration 11; 23 s
+plain L0 seed 19 die 3: hash fd55c446a0488425592d5feca00961d3; alive d48 16; dehydration 14; 22 s
+plain L seed 20 die 3: hash 1c38f40e4b38d9f888db6217e557fd70; alive d48 16; dehydration 13; 16 s
+plain L0 seed 20 die 3: hash dd6fa538816c25a12fc2ac6ab606902f; alive d48 14; dehydration 12; 17 s
+plain L seed 21 die 3: hash 6695fd6f0a31d4b59d3063861bb75631; alive d48 12; dehydration 8; 15 s
+plain L0 seed 21 die 3: hash 3a4cf6df2cf3987c905c662e05b5a771; alive d48 15; dehydration 8; 15 s
+plain L seed 22 die 3: hash ee7223e83833919c3ebb9ff83932e90c; alive d48 26; dehydration 19; 19 s
+plain L0 seed 22 die 3: hash 288b5cfac5149f098378b1ce6c379036; alive d48 10; dehydration 24; 18 s
+plain L seed 23 die 3: hash 5887c1ea1e4357773ad30a611efcd388; alive d48 11; dehydration 5; 22 s
+plain L0 seed 23 die 3: hash 686c61a3aa2356a13c81d80fc2c465e8; alive d48 14; dehydration 13; 23 s
+plain L seed 24 die 3: hash 05c5ff996ece7051dfff08e0f06bc38d; alive d48 12; dehydration 15; 22 s
+plain L0 seed 24 die 3: hash 4f4f29429fc6e7706f25cac1840119f1; alive d48 7; dehydration 8; 21 s
+plain L seed 25 die 3: hash a3a35516272dd48e15641350034f378a; alive d48 18; dehydration 7; 24 s
+plain L0 seed 25 die 3: hash 96220d05c0823b78b293556348fcb099; alive d48 17; dehydration 10; 23 s
+plain L seed 26 die 3: hash ee7dfbdf02b040c43c5cdfd3b34534e7; alive d48 20; dehydration 10; 21 s
+plain L0 seed 26 die 3: hash cd2093142a5a48b190f09b445352c115; alive d48 29; dehydration 8; 19 s
+plain L seed 11 die 4: hash b0a2b435c12bdcb8fb53faf040454b86; alive d48 22; dehydration 13; 22 s
+plain L0 seed 11 die 4: hash 6f4509baba5994bea04e8269a8e99141; alive d48 27; dehydration 6; 22 s
+plain L seed 12 die 4: hash fc3fb20121139fd4388b5edd7251e6cc; alive d48 8; dehydration 36; 20 s
+plain L0 seed 12 die 4: hash c314e4c862c722ec4051c843b27d8d32; alive d48 9; dehydration 40; 21 s
+plain L seed 13 die 4: hash 46610654c9a0c9e8f2f7dacb4b568dc5; alive d48 24; dehydration 6; 24 s
+plain L0 seed 13 die 4: hash 09fffa45d29e7e0a982386c964edb77a; alive d48 24; dehydration 10; 24 s
+plain L0 seed 14 die 4: hash c5fae807199e3d488e851ba1838cfe0d; alive d48 20; dehydration 20; 20 s
+plain L seed 14 die 4: hash 301b97d1ee08ecf2e6e65d9f1d7af370; alive d48 20; dehydration 14; 21 s
+plain L0 seed 15 die 4: hash 663b834b34a5bf9213973ef46695c3a4; alive d48 18; dehydration 7; 22 s
+plain L seed 15 die 4: hash 79d109ef1cc07d795c38c7563cf7e51c; alive d48 16; dehydration 4; 23 s
+plain L seed 16 die 4: hash 2896828fa5191164ae4ed4524f0f8ac9; alive d48 16; dehydration 9; 23 s
+plain L0 seed 16 die 4: hash d4c38759655a69327ebb37b791c957fa; alive d48 17; dehydration 6; 31 s
+plain L seed 17 die 4: hash 863d2d98a218823dfc9ad92da7651f29; alive d48 23; dehydration 28; 19 s
+plain L0 seed 17 die 4: hash e8416a3eb6131471c11b355907dfd300; alive d48 13; dehydration 35; 19 s
+plain L seed 18 die 4: hash 43e645263f6362d1b4a15a78b92c37a3; alive d48 16; dehydration 10; 25 s
+plain L0 seed 18 die 4: hash 7c8cbaab6290f11f4ae0a067730c81f5; alive d48 15; dehydration 6; 24 s
+plain L seed 19 die 4: hash 5d61f8355082f04221d73c55cc589b33; alive d48 13; dehydration 11; 20 s
+plain L0 seed 19 die 4: hash 213c9d8949837859e319244c691f4064; alive d48 7; dehydration 9; 19 s
+plain L seed 20 die 4: hash 03ad1e6ecc856bf28fddd6f3a22c9e05; alive d48 14; dehydration 11; 21 s
+plain L0 seed 20 die 4: hash 82609bcd14e0fe968823fc51b95e7cc4; alive d48 12; dehydration 14; 19 s
+plain L seed 21 die 4: hash af2c88c6fb5841844f4c6c75605f9b39; alive d48 23; dehydration 6; 21 s
+plain L0 seed 21 die 4: hash 145dbf942d7316249f77a15242a85236; alive d48 24; dehydration 8; 17 s
+plain L seed 22 die 4: hash 63d2039c18ea4147b402765a88c7c0eb; alive d48 13; dehydration 14; 22 s
+plain L0 seed 22 die 4: hash 7e5ddd8e067886cf90401f32cfbc32ae; alive d48 19; dehydration 15; 23 s
+plain L seed 23 die 4: hash 7e736a2ba55b407681782ae1d7e32a53; alive d48 8; dehydration 10; 22 s
+plain L0 seed 23 die 4: hash 50412cb28dcbc15cfc2ad1b844a22403; alive d48 6; dehydration 12; 22 s
+plain L seed 24 die 4: hash d284e80403add5623ed698f6137cad23; alive d48 9; dehydration 11; 19 s
+plain L0 seed 24 die 4: hash e4e8f6d710875edcb8ae9c545b641fb6; alive d48 12; dehydration 8; 20 s
+plain L seed 25 die 4: hash 4bec9156f15e73884d229c6f9980050b; alive d48 22; dehydration 8; 19 s
+plain L0 seed 25 die 4: hash 409423a21b8359d08c59e67da365eca3; alive d48 19; dehydration 9; 18 s
+plain L seed 26 die 4: hash 742dc8359a5138c601b5fe92347998de; alive d48 16; dehydration 16; 18 s
+plain L0 seed 26 die 4: hash fdf052735429939aff5a95f6640a2782; alive d48 25; dehydration 11; 19 s
+plain L seed 11 die 5: hash 8e62a89214ecc7d831382f198ac90530; alive d48 23; dehydration 9; 15 s
+plain L0 seed 11 die 5: hash 5784f1a0d68bad5e5cfdfe55f454876b; alive d48 21; dehydration 10; 14 s
+plain L seed 12 die 5: hash 0aaf08af4db253660e2ddedaff9e0170; alive d48 10; dehydration 41; 13 s
+plain L0 seed 12 die 5: hash 0e8736fe3bec6d61d7fb4a880523487e; alive d48 10; dehydration 30; 13 s
+plain L seed 13 die 5: hash 10f368a187e63f15f75fdd70efd3e5ec; alive d48 17; dehydration 18; 15 s
+plain L0 seed 13 die 5: hash 29a6232ee43d0ba78bcff37590680e64; alive d48 15; dehydration 6; 14 s
+plain L seed 14 die 5: hash 4389e7c60142bc4f88ec0f472c93bbfb; alive d48 29; dehydration 6; 15 s
+plain L0 seed 14 die 5: hash 693f6a3db37e98d43fc0bd74af9301fb; alive d48 27; dehydration 12; 15 s
+plain L seed 15 die 5: hash f3d665f389f60de037a483af1844ad39; alive d48 22; dehydration 9; 17 s
+plain L0 seed 15 die 5: hash 9454c03e6c201b0f6765cf3719ececff; alive d48 24; dehydration 10; 17 s
+plain L0 seed 16 die 5: hash 8d6e748528d72961a550f90acdd3c423; alive d48 16; dehydration 9; 18 s
+plain L seed 16 die 5: hash af1d2978239fbaca2cddcdac67bb75a9; alive d48 10; dehydration 6; 27 s
+plain L seed 17 die 5: hash 9a1e959367c56183c155b1a602ed1735; alive d48 17; dehydration 24; 14 s
+plain L0 seed 17 die 5: hash 35423cbda57121d8f3e7df858a57fd93; alive d48 15; dehydration 32; 14 s
+plain L seed 18 die 5: hash 7833667f8b3a16e1b550dd0b8d82db59; alive d48 16; dehydration 3; 16 s
+plain L0 seed 18 die 5: hash 41d2890f2cec7410442c56fd14aa8d6d; alive d48 22; dehydration 6; 16 s
+plain L seed 19 die 5: hash a32db3fcadca9014eb7b4bd9479f10ba; alive d48 8; dehydration 17; 18 s
+plain L0 seed 19 die 5: hash f237b0f4447fc438f417c8a687ab758c; alive d48 13; dehydration 17; 18 s
+plain L seed 20 die 5: hash 3e2ecdc27a46b4461546c85f7fd5fe81; alive d48 11; dehydration 14; 15 s
+plain L0 seed 20 die 5: hash 286a926382722d0574b782b60379066d; alive d48 11; dehydration 11; 14 s
+plain L seed 21 die 5: hash bd3c90ee770dd32bf43131322de357dd; alive d48 17; dehydration 7; 22 s
+plain L0 seed 21 die 5: hash 0d1043667481b6dfd86ac836f4b5392f; alive d48 13; dehydration 4; 21 s
+plain L seed 22 die 5: hash f21982b179c4129ae7c852cad6b87b17; alive d48 21; dehydration 10; 17 s
+plain L0 seed 22 die 5: hash 174e46e1a859852ce506584d966aa988; alive d48 22; dehydration 22; 17 s
+plain L seed 23 die 5: hash 5d0a95654a0f6d1a016338475530d1e8; alive d48 7; dehydration 14; 21 s
+plain L0 seed 23 die 5: hash 20c6b5c139763e359e19d328f9f81062; alive d48 8; dehydration 6; 23 s
+plain L seed 24 die 5: hash fcf70421ebd3c0d728923e4a18e03078; alive d48 6; dehydration 5; 16 s
+plain L0 seed 24 die 5: hash 1d198039b13513e3ec70dd3cbf9d7501; alive d48 7; dehydration 12; 16 s
+plain L seed 25 die 5: hash ef2e4c5867e8a8699e225e2b99808d2a; alive d48 13; dehydration 11; 18 s
+plain L0 seed 25 die 5: hash 6dfa61e5f8a8f391de3254d7f6991a33; alive d48 20; dehydration 9; 20 s
+plain L seed 26 die 5: hash 583a21796c1efbc533e3d27bcbfec306; alive d48 21; dehydration 9; 29 s
+plain L0 seed 26 die 5: hash 1e2778939b5af482b4f0ce9bb43bde37; alive d48 25; dehydration 16; 28 s
