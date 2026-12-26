@@ -9,6 +9,7 @@ import { CLIMATE_CONSTANTS, CLIMATE_PARTS, MOISTURE_LAYER, dailyMeanTemperatureC
 import { FoodMaterial, MATERIAL_CONSTANTS, OBJECT_COLUMNS, OBJECT_STORE, foodSpecies, isFoodMaterial, rotFactor } from './materials.ts';
 import { PLANT_SPECIES } from './plants.ts';
 import { TERRAIN_LAYERS, Water } from './terrain.ts';
+import { POOL_LAYERS } from './pools.ts';
 
 export const WATER_PATHOGEN_LAYER = 'water.pathogen';
 
@@ -71,6 +72,10 @@ export const pathogens: SystemDef = defineSystem({
     const growthSpan = P.lakeGrowthFullAtC - P.lakeGrowthFromC;
     const cellSizeM = config.world.cellSizeM;
     const moisture = world.layer<Float32Array>(MOISTURE_LAYER);
+    // Water that comes with rain (§2.18), when the world has it: running water as a river's, a pool as a lake's.
+    const hasPools = world.layerNames().includes(POOL_LAYERS.pool);
+    const pool = hasPools ? world.layer<Float32Array>(POOL_LAYERS.pool) : null;
+    const running = hasPools ? world.layer<Uint8Array>(POOL_LAYERS.running) : null;
     // Food lying or held (§5.9.4), when the objects store exists (pipelines without materials have none).
     const objects = state.stores.find((s) => s.name === OBJECT_STORE) ?? null;
     // −ln 2 ÷ each plant food's storage half-life, real days.
@@ -136,8 +141,17 @@ export const pathogens: SystemDef = defineSystem({
           meatLoad[k] = l < 1 ? l : 1;
         }
         // Water.
-        const w = kind[k];
-        if (w === Water.DRY) continue;
+        let w = kind[k];
+        if (w === Water.DRY) {
+          if (pool === null) continue;
+          if (running![k] === 1) w = Water.RIVER;
+          else if (pool[k] > 0) w = Water.LAKE;
+          else {
+            // Dry ground holds none; rain water starts clean.
+            if (water[k] !== 0) water[k] = 0;
+            continue;
+          }
+        }
         let l = water[k];
         const input = P.inflowPerDay + P.perCarcassKgPerDay * meatAround(k);
         if (w === Water.LAKE) {

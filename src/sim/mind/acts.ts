@@ -44,6 +44,7 @@ import {
 import { WATER_PATHOGEN_LAYER } from '../world/pathogens.ts';
 import { PLANT_SPECIES, foodLayer } from '../world/plants.ts';
 import { TERRAIN_LAYERS, Water } from '../world/terrain.ts';
+import { POOL_LAYERS, rainWaterAt } from '../world/pools.ts';
 import { ClassKind, classKind, classWhat, cuePayload, touchCue } from './cues.ts';
 import { HELD_COLUMN, Motion, PerceptSource, SEEN_COLUMNS, touchClass } from './perception.ts';
 import type { Perception } from './perception.ts';
@@ -522,8 +523,15 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   let carcassLoad: Float32Array | null = null;
   let carcassHide: Float32Array | null = null;
   let pathogen: Float32Array | null = null;
+  // Water that comes with rain (§2.18), when the world has it.
+  let pool: Float32Array | null = null;
+  let running: Uint8Array | null = null;
   function layers(): void {
     if (elevation) return;
+    if (world.layerNames().includes(POOL_LAYERS.pool)) {
+      pool = world.layer<Float32Array>(POOL_LAYERS.pool);
+      running = world.layer<Uint8Array>(POOL_LAYERS.running);
+    }
     elevation = world.layer<Float32Array>(TERRAIN_LAYERS.elevation);
     waterKind = world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind);
     food = PLANT_SPECIES.map((sp) => world.layer<Float32Array>(foodLayer(sp)));
@@ -1041,7 +1049,7 @@ export function createActs(sim: Sim, perception: Perception, tally: Float64Array
   function drinkHere(slot: number, seconds: number): void {
     const k = refOf[slot];
     workEffort = Effort.STILL;
-    if ((waterKind as Uint8Array)[k] === Water.DRY) {
+    if ((waterKind as Uint8Array)[k] === Water.DRY && (pool === null || !rainWaterAt(pool, running as Uint8Array, k))) {
       workUsed = 0;
       finish(slot, ActEnd.FAILED);
       return;

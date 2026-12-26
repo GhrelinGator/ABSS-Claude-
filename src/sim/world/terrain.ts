@@ -376,6 +376,15 @@ function routeWater(W: number, H: number, elevation: Float32Array, flatsKey: num
 // ---------------------------------------------------------------- water bodies and soil
 
 /** Steepest slope from each cell to any neighbour (rise over run, either direction). */
+/**
+ * The ground with every closed depression filled to its spill point, worked out from an elevation layer by
+ * the same priority flood the landscape was drained with (§2.10 step 5). Hollows the sediment left (§2.10 step
+ * 6) lie below it; elsewhere it equals the ground. Read by rain water (§2.18), which keeps nothing of it.
+ */
+export function fillDepressions(W: number, H: number, elevation: Float32Array): Float32Array {
+  return routeWater(W, H, elevation, 0).filled;
+}
+
 export function steepestSlope(W: number, H: number, cellSizeM: number, elevation: ArrayLike<number>): Float32Array {
   const slope = new Float32Array(W * H);
   const diagonal = cellSizeM * Math.SQRT2;

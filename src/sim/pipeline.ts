@@ -21,6 +21,7 @@ import { fire } from './world/fire.ts';
 import { materials } from './world/materials.ts';
 import { pathogens } from './world/pathogens.ts';
 import { plants } from './world/plants.ts';
+import { pools } from './world/pools.ts';
 import { terrain } from './world/terrain.ts';
 
 export const SIM_PIPELINE: readonly SystemDef[] = Object.freeze([
@@ -28,6 +29,8 @@ export const SIM_PIPELINE: readonly SystemDef[] = Object.freeze([
   terrain,
   // Phase 1.2: weather, storms, lightning, soil moisture.
   climate,
+  // Side item 34: rain the soil cannot hold runs down the drains, stands in hollows and runs in small streams.
+  pools,
   // Phase 1.4: eight plant species growing, fruiting, spreading, dying back.
   plants,
   // Phase 1.5: grazers, predators, scavengers, carcasses.
