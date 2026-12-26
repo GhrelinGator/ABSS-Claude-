@@ -744,6 +744,11 @@ function inspect(event: MouseEvent): void {
       if (kg >= 1) loose.push(`${kg < 10 ? kg.toFixed(1) : Math.round(kg).toLocaleString('en')} kg ${m.name === 'pyrite' ? 'iron sulfide' : m.name}`);
     });
     if (view) {
+      if (land.pool && land.running) {
+        const depth = land.pool[k];
+        if (land.running[k] === 1) rows.push(['Rain water', 'a small stream running today']);
+        else if (depth > 0) rows.push(['Rain water', `a pool ${depth < 1 ? Math.round(depth * 100) + ' cm' : depth.toFixed(1) + ' m'} deep at its lowest${depth < 0.05 ? ' (too shallow to drink from)' : ''}`]);
+      }
       const table = view.layer('water.tableDepth')[k];
       rows.push(['Water table', table < 0.05 ? 'at the surface' : table >= 30 ? 'deep (its stream is off the map)' : `${table < 10 ? table.toFixed(1) : Math.round(table)} m down`]);
       rows.push(['Bare ground', `${Math.round(view.layer('terrain.bareGround')[k] * 100)}% of the patch (rock, stones, bare soil)`]);

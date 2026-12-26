@@ -10,6 +10,7 @@ import type { Sim } from '../../src/sim/sim.ts';
 import { CARCASS_LAYER, CARCASS_LOAD_LAYER, dilutedLoad } from '../../src/sim/world/animals.ts';
 import { WATER_PATHOGEN_LAYER } from '../../src/sim/world/pathogens.ts';
 import { TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
+import { POOL_LAYERS } from '../../src/sim/world/pools.ts';
 
 function makeSim(seed: number, cells: number): Sim {
   const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
@@ -101,16 +102,23 @@ test('meat goes foul with warmth, and fresh meat dilutes it by weight', () => {
   assert.equal(foul[low], 0, 'no meat, no load');
 });
 
-test('loads stay between 0 and 1, and dry land carries no water load', () => {
+test('loads stay between 0 and 1, and dry land carries no water load unless rain water stands or runs on it (§2.18)', () => {
   const sim = makeSim(3, 128);
   const kind = sim.state.world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind);
+  const pool = sim.state.world.layer<Float32Array>(POOL_LAYERS.pool);
+  const running = sim.state.world.layer<Uint8Array>(POOL_LAYERS.running);
+  let rainLoaded = 0;
   for (let step = 0; step < 6; step++) {
     days(sim, 8);
     const load = layer(sim, WATER_PATHOGEN_LAYER);
     const foul = layer(sim, CARCASS_LOAD_LAYER);
     for (let k = 0; k < kind.length; k++) {
       assert.ok(load[k] >= 0 && load[k] <= 1 && foul[k] >= 0 && foul[k] <= 1, `cell ${k} out of range`);
-      if (kind[k] === Water.DRY) assert.equal(load[k], 0);
+      if (kind[k] !== Water.DRY) continue;
+      if (pool[k] > 0 || running[k] === 1) {
+        if (load[k] > 0) rainLoaded++;
+      } else assert.equal(load[k], 0);
     }
   }
+  assert.ok(rainLoaded > 0, 'no rain water ever bred a load');
 });
