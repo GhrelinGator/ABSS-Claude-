@@ -35,12 +35,11 @@ The world has land, water, weather, plants, animals, pathogens, materials and fi
 
 Phase 5 closed with its checks not met, and **nothing past it is built until a population lasts** (D-113). The owner said yes to Q27 (built: 4.4l, D-127) and to six more runs this week, for survival and for tests that prepare later work (D-125). In this order; specs below:
 
-1. **Side item 24 [F],** whether mothers who strike their newborns strike again.
-2. **Side item 30 [O],** a long run's health.
-3. **Side item 31 [F],** what a walk toward a person actually brings (side item 29's next step).
-4. **Side item 32 [F],** D5 on the well-kept world, preregistered, with its nulls.
-
-None waits on Q29; if he says yes, its milestone (4.4m [F]) goes first in line.
+1. **4.4m [F], a mind learns what an act does by the level of the drive it was in** (the owner's yes to Q29, D-133; `ROADMAP.md`, Phase 4). Branch `milestone-4.4m`.
+2. **Side item 24 [F],** whether mothers who strike their newborns strike again.
+3. **Side item 30 [O],** a long run's health. The owner asked twice for 24 and 30 to run as planned (2026-12-25): what 4.4m finds goes after them, unless it is a bug.
+4. **Side item 31 [F],** what a walk toward a person actually brings (side item 29's next step).
+5. **Side item 32 [F],** D5 on the well-kept world, preregistered, with its nulls.
 
 A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first, measured against the baseline, under the next free number. A mechanism in minds or between agents becomes a question for the owner only when no route without an answer serves (D-113), asked once so one word answers it, and the runs go on down the list. Founders' runs measure against R in `experiments/P4-rain-water/logs/analysis.md` (`main` since side item 34: 16 seeds × five throws, alive and deaths by cause, thirsty choices, drinks and distance to water; its R0 equals L) and, for what predates it, L in `experiments/P4-last-seen/logs/analysis.md` (4.4l as built, 16 seeds at day 48, alive and deaths by cause; reproduced by side item 23 on today's `main`; its L0, `lastSeen: false`, equals 5.4's T in `experiments/P5-transmission/logs/analysis.md`; thirsty choices, water flows and distance to water in `experiments/P4-thirsty-choices/logs/analysis.md`; eaten ÷ spent in `experiments/P4-infant-warmth/logs/analysis-persist.md`, from before signals); kept-world runs against `experiments/P5-kept-world/logs/analysis.md` (KL, KL0, KH, PL; `apart.ts`); newborns' runs against `experiments/P4-last-seen/logs/analysis-newborns.md` (arm A, and A0 = `main` before 4.4l; 4.4k's tables predate Phase 5; covers by script in `experiments/P4-infant-cover/logs/analysis.md`).
 
@@ -52,11 +51,10 @@ Standing facts for experiments: founders' runs take the Hadza's temperatures (`L
 
 ## Decisions needed from the owner
 
-**Q29 is waiting; nothing waits on it.** All others are answered (Q27 on 2026-12-25, D-125, built in 4.4l) except Q8 and Q1, which wait on nothing (`HISTORY.md` has every question and answer).
+Nothing is waiting. Q29 was answered on 2026-12-27: yes (D-133). All are answered except Q8 and Q1, which wait on nothing (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
-| Q29 | **Q18's (b), back as D-084 said it would be** (D-130). A drink taken thirsty eases felt thirst by 0.6–0.8, but founders drink at a mean thirst of 0.03–0.08 as they pass water, and a mind learns the change an act made whatever the drive's level then; so when thirsty it predicts a drink will ease about 0.03 and walks away from water 99 times in 100. Thirst is the second cause of founders' deaths in days 1–48 and the first of nursing mothers'. **May a mind learn what an act does by the level of the drive it was in**, so a drink taken very thirsty predicts more when very thirsty again? **(a)** Yes: for every drive alike, one heritable dial, neutral at 0 and evolvable to 0, with its ablation; `DESIGN.md` written first, measured against its null (milestone 4.4m). **(b)** No: thirst stays a known limit. **Recommended: (a):** the error is in the prediction, not the body; animals revalue acts by need this way (incentive learning), with nothing social in it; nearer water (side item 34) would bring more drinks taken barely thirsty and not fix it. | Whenever; nothing waits on it |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
