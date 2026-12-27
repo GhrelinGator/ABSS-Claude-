@@ -36,7 +36,7 @@ The owner asked, in chat, for "some experiments to do on the current world" and 
 | founders, faces wiped | 2.4 / 2.8 / 3.8 / 9.5 | 1.5 / 6.5 / 10.8 / 24.3 |
 
 - **They drift apart within days**, after 19 years together or a whole childhood. Those born there go more slowly on both seeds; knowing one another or not makes no clear difference. So the trouble is not only that company never starts: nothing holds it.
-- `miss.ts`: the three in ten with both attachment dials above 0 **miss someone strongly the whole time** (felt separation a mean 0.58 and 0.49 on 0–1; 0 in the rest) and yet spend 9.5% and 1.2% of waking hours near the person they are most bonded to. Missing several people at once, seeing one eases little (`felt` combines them).
+- `miss.ts`: the three in ten with both attachment dials above 0 **miss someone strongly the whole time** (felt separation a mean 0.58 and 0.49 on 0–1; 0 in the rest) and yet spend 9.5% and 1.2% of waking hours near the person they are most bonded to. **Why (`ache.ts`, read from the same two villages):** missing adds up over everyone one has any bond to, a median of 64 people, so it stood at a median 0.90 and 0.74 in the middle of the village, and finding the person one is closest to would have eased it by 0.006 and 0.012. As built, going back to someone brings almost nothing (Q30).
 - `lessons.ts`: taking each of them back to that person once a day for three days, as an act of their own, did not teach them to go (near that person 1.1% and 0.5% of days 4–24; 8.1% and 0.0% untaught; 2.7% and 0.5% with the same trips credited to whatever they were doing).
 
 ## 3. The exam: one ability at a time, in a box
