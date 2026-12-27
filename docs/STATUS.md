@@ -41,7 +41,7 @@ Phase 5 closed with its checks not met, and **nothing past it is built until a p
 4. **Side item 31 [F],** what a walk toward a person actually brings (side item 29's next step).
 5. **Side item 32 [F],** D5 on the well-kept world, preregistered, with its nulls.
 
-**Candidates waiting for the owner's pick** (his brainstorm of 2026-12-27, D-134; pilots in `experiments/P5-idea-pilots/PILOTS.md`, best first there): the propped-up village, minus one support at a time, as the yardstick; open the gates on a village raised to a second generation; the box exam as a veto before anything is added to minds; how many can live together. They change the order above only if he says so. Side item 24's reader: §4 there finds blows at people mostly curiosity.
+**Waiting for the owner's pick** (2026-12-27): **E0, what holds people together** (`experiments/E0-what-holds-people/PLAN.md`, D-135), one large experiment, designed and not run, which takes in the first two candidates of D-134 (pilots and the rest in `experiments/P5-idea-pilots/PILOTS.md`). It needs 4.4m and side item 30 first. The order above changes only if he says so. Side item 24's reader: §4 of the pilots finds blows at people mostly curiosity.
 
 A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first, measured against the baseline, under the next free number. A mechanism in minds or between agents becomes a question for the owner only when no route without an answer serves (D-113), asked once so one word answers it, and the runs go on down the list. Founders' runs measure against R in `experiments/P4-rain-water/logs/analysis.md` (`main` since side item 34: 16 seeds × five throws, alive and deaths by cause, thirsty choices, drinks and distance to water; its R0 equals L) and, for what predates it, L in `experiments/P4-last-seen/logs/analysis.md` (4.4l as built, 16 seeds at day 48, alive and deaths by cause; reproduced by side item 23 on today's `main`; its L0, `lastSeen: false`, equals 5.4's T in `experiments/P5-transmission/logs/analysis.md`; thirsty choices, water flows and distance to water in `experiments/P4-thirsty-choices/logs/analysis.md`; eaten ÷ spent in `experiments/P4-infant-warmth/logs/analysis-persist.md`, from before signals); kept-world runs against `experiments/P5-kept-world/logs/analysis.md` (KL, KL0, KH, PL; `apart.ts`); newborns' runs against `experiments/P4-last-seen/logs/analysis-newborns.md` (arm A, and A0 = `main` before 4.4l; 4.4k's tables predate Phase 5; covers by script in `experiments/P4-infant-cover/logs/analysis.md`).
 
@@ -53,10 +53,11 @@ Standing facts for experiments: founders' runs take the Hadza's temperatures (`L
 
 ## Decisions needed from the owner
 
-Nothing is waiting. Q29 was answered on 2026-12-27: yes (D-133). All are answered except Q8 and Q1, which wait on nothing (`HISTORY.md` has every question and answer).
+Nothing blocks. Q29 was answered on 2026-12-27: yes (D-133). Open: Q30, Q8 and Q1 (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
+| Q30 | Missing someone adds up over everyone known, so finding one person eases about 1% (D-135). Should it be about the few one is closest to? A change to minds. *Recommended:* wait for E0, which tests that by script. | After E0 |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
