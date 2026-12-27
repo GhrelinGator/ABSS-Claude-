@@ -1461,3 +1461,12 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Results** (`experiments/P4-rain-water/results.md`; seeds 11–26, dice 0–4, 160 runs): runoff on about 15 of 48 days, small streams running on 14 (about 5,400 cells those days), standing water ≥ 0.05 m in about 57 cells on a mean day; founders' mean distance to drinkable water 1.27 against 1.81 km on running days, 1.68 against 1.87 km over all days; a fifth of founders' drinks begun on rain water (10,130 of 47,096), 19% more water drunk; drink offered at 20.0% of thirsty choices against 15.9%; deaths of thirst 210.8 against 216.6 a throw (−2.7%, p = 0.25); alive at day 48 276.6 against 261.8 of 1,600 (p = 0.11, within chance). Predictions 1, 2 and 6's survival band met; 3 half met; 4 not met at die 0; 6's thirst fall not met; 5 not measured as written.
 - **Taken:** the world now brings water with rain, which founders use; thirst is (d) as built, its next link the mind's prediction (Q29, waiting on the owner). Nothing more is moved toward survival.
 - **Null-model re-run:** R0 is the null; no social phenomenon is claimed.
+
+### D-133: A mind may learn what an act does by the level of the drive it was in (the owner's answer to Q29)
+- **Date:** 2026-12-27 · **Status:** Accepted (reverses D-084's (a), as D-084 allowed for)
+- **Who:** the owner, in claude.ai chat ("I do think need based would be helpful. I found this discovery rather interesting."); recorded by Opus 5.6.
+- **Decision:** Q29's (a), milestone 4.4m, first in line after the reset on Wednesday 2026-12-30.
+- **Told to him before he chose:** that it will not fix everything, since thirsty founders are mostly over 2 km from water with no drink to choose.
+- **Also:** side items 24 and 30 come next. On 2026-12-25 he turned down swapping them for others ("let them run as originally planned"), and side items 33 and 34, which followed from 23, took their places in the week's runs all the same; he was told on 2026-12-27.
+- **From the same chat, not decided:** a friend of his asked whether survivors teach each other. Watching already teaches (§5.11, §5.14) and 4.5 found no technique spreading by it (D-118). A test of newcomers among survivors was offered to him.
+- **Null-model re-run:** not applicable; nothing in the simulation changed.
