@@ -1493,3 +1493,10 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Judgment calls:** a scripted net, homecoming, births held back and bonds kept to three are experiment-only and never settings; the first question asked of the essay is its claim on love, need and danger, ahead of E1–E6, because it is the first that can be asked.
 - **Null-model re-run:** not applicable; nothing in the simulation changed.
 
+### D-136: E0 is the main line, starting now, with 15 more runs this week
+- **Date:** 2026-12-27 · **Status:** Accepted
+- **Who:** the owner, in claude.ai chat, asked whether to make E0 the main line after Wednesday's reset, right after 4.4m and side item 30, with side items 24, 31 and 32 waiting behind it: "Go ahead and do that now, while we have more usage space." Recorded by Opus 5.6.
+- **Decision:** the order is 4.4m, side item 30, E0 (five steps, `STATUS.md`), then 24, 31, 32. Work starts at once, first in his chat session, then in the hourly runs.
+- **The week's cap:** he named no number. Taken as 15 more runs in the week ending Wednesday 2026-12-30, the size the plan gave him for E0 and its two jobs ("about 15 of a week's 20 runs"), so 41 in all; then 20 a week again (D-110). If he reports his usage running high, lower it.
+- **Null-model re-run:** not applicable.
+

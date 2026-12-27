@@ -35,17 +35,16 @@ The world has land, water, weather, plants, animals, pathogens, materials and fi
 
 Phase 5 closed with its checks not met, and **nothing past it is built until a population lasts** (D-113). The owner said yes to Q27 (built: 4.4l, D-127) and to six more runs this week, for survival and for tests that prepare later work (D-125). In this order; specs below:
 
-1. **4.4m [F], a mind learns what an act does by the level of the drive it was in** (the owner's yes to Q29, D-133; `ROADMAP.md`, Phase 4). Branch `milestone-4.4m`.
-2. **Side item 24 [F],** whether mothers who strike their newborns strike again.
-3. **Side item 30 [O],** a long run's health. The owner asked twice for 24 and 30 to run as planned (2026-12-25): what 4.4m finds goes after them, unless it is a bug.
-4. **Side item 31 [F],** what a walk toward a person actually brings (side item 29's next step).
-5. **Side item 32 [F],** D5 on the well-kept world, preregistered, with its nulls.
+**The owner made E0 the main line on 2026-12-27, to start at once** (D-136): one large experiment on what holds people together (`experiments/E0-what-holds-people/PLAN.md`, D-135).
 
-**Waiting for the owner's pick** (2026-12-27): **E0, what holds people together** (`experiments/E0-what-holds-people/PLAN.md`, D-135), one large experiment, designed and not run, which takes in the first two candidates of D-134 (pilots and the rest in `experiments/P5-idea-pilots/PILOTS.md`). It needs 4.4m and side item 30 first. The order above changes only if he says so. Side item 24's reader: §4 of the pilots finds blows at people mostly curiosity.
+1. **4.4m [F], a mind learns what an act does by the level of the drive it was in** (the owner's yes to Q29, D-133; `ROADMAP.md`, Phase 4). Branch `milestone-4.4m`. E0's need for water means nothing without it.
+2. **Side item 30 [O],** a long run's health, first of all the stone chips that pile up (D-135). Branch `side-long-run`.
+3. **E0.1 [F],** its net, raising and copying, with tests; **E0.2 [F],** its measures, each with a positive control and a null; **E0.3 [F],** the rehearsal, then `PREREGISTRATION.md`; **E0.4 [O],** the runs; **E0.5 [F],** the analysis and write-up (a positive result waits for the owner). Branches `e0-1` to `e0-5`; what each is, in the plan.
+4. After E0, or whenever E0 has to wait: side items **24, 31, 32** (below). Side item 24's reader: §4 of the pilots (`experiments/P5-idea-pilots/PILOTS.md`) finds blows at people mostly curiosity.
 
 A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first, measured against the baseline, under the next free number. A mechanism in minds or between agents becomes a question for the owner only when no route without an answer serves (D-113), asked once so one word answers it, and the runs go on down the list. Founders' runs measure against R in `experiments/P4-rain-water/logs/analysis.md` (`main` since side item 34: 16 seeds × five throws, alive and deaths by cause, thirsty choices, drinks and distance to water; its R0 equals L) and, for what predates it, L in `experiments/P4-last-seen/logs/analysis.md` (4.4l as built, 16 seeds at day 48, alive and deaths by cause; reproduced by side item 23 on today's `main`; its L0, `lastSeen: false`, equals 5.4's T in `experiments/P5-transmission/logs/analysis.md`; thirsty choices, water flows and distance to water in `experiments/P4-thirsty-choices/logs/analysis.md`; eaten ÷ spent in `experiments/P4-infant-warmth/logs/analysis-persist.md`, from before signals); kept-world runs against `experiments/P5-kept-world/logs/analysis.md` (KL, KL0, KH, PL; `apart.ts`); newborns' runs against `experiments/P4-last-seen/logs/analysis-newborns.md` (arm A, and A0 = `main` before 4.4l; 4.4k's tables predate Phase 5; covers by script in `experiments/P4-infant-cover/logs/analysis.md`).
 
-**Runs:** 20 a week (D-110); 26 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central (D-125), of which all 26 are done, so **none is left until Wednesday 2026-12-30 at 7:59 pm US Central**, when the cap returns to 20 (D-110); count them in `RUNS.md`.
+**Runs:** 20 a week (D-110); **41 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central** (26 by D-125, all done, and 15 for E0, D-136), then 20 again; count them in `RUNS.md`.
 
 **Blocked on:** nothing. **Work around questions** (D-113): choose routes that need no answer from the owner, and keep at least three such items in this list.
 

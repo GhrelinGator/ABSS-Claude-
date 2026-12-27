@@ -1,6 +1,6 @@
 # E0: What holds people together? (a plan, 2026-12-27)
 
-**Nothing here has been run.** The owner asked for "a very large and in depth experiment that would really have results", to be designed and not run. It starts only when he says so, and only after a preregistration is written from this plan and committed. Three reviewers (agents) attacked the first draft; what they changed is at the end.
+**Nothing here has been run.** The owner asked for "a very large and in depth experiment that would really have results", to be designed and not run. He said go the same evening (D-136); no real run starts before a preregistration is written from this plan and committed. Three reviewers (agents) attacked the first draft; what they changed is at the end.
 
 ## In plain words
 
