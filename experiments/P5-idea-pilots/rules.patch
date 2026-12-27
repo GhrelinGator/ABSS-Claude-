@@ -1,0 +1,108 @@
+--- src/sim/mind/memory.ts	2026-12-25 13:51:34.975820932 -0500
++++ src/sim/mind/memory.ts	2026-12-27 16:43:33.931725117 -0500
+@@ -315,6 +315,7 @@
+   needGain?: boolean;
+ }
+ 
++const OFFER_SHARE = Number((globalThis as any).__SHARE ?? 0.9);
+ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
+   const { config, state } = sim;
+   const feels = options.touch !== false;
+@@ -1293,6 +1294,7 @@
+   // keys for each of two touch cues (§4.16.3), and the place's.
+   const keys = new Uint32Array(24);
+   const outcome = new Float64Array(CHANNELS);
++  const follow = new Float64Array(CHANNELS);
+ 
+   function learn(slot: number, look: Percepts, drives: Float64Array, offset: number, gutPain = 0): void {
+     const act = actKind[slot];
+@@ -1356,8 +1358,35 @@
+     const placeKey = keyOf(look.place, 0);
+     // The more pressing the drive the act eased, the more is learned from it (§4.19.1).
+     const weight = needs ? needWeight(actDrives, d0, outcome, 0, dials.needGain) : 1;
++    const RULE = Number((globalThis as any).__RULE ?? 0);
++    if (RULE > 0 && RULE < 4) {
++      // SCRATCH ONLY. What this act is already known to lead to, read before it is learned from.
++      const ts = find(slot, targetKey);
++      for (let ch = 0; ch < CHANNELS; ch++) follow[ch] = outcome[ch] + (ts >= 0 && RULE === 2 ? later[ts * CHANNELS + ch] : 0);
++      // What the thing itself is known to bring and lead to; what the hour, the warmth or the place brings is not its doing.
++      if (RULE === 3) for (let ch = 0; ch < CHANNELS; ch++) follow[ch] = ts >= 0 ? now[ts * CHANNELS + ch] + later[ts * CHANNELS + ch] : 0;
++    }
+     const size = update(slot, keys, m, outcome, tick, placeKey, actDrives, d0, weight);
+-    if (size > K.salient) {
++    if (RULE === 1) {
++      // Everything that followed, expected or not, to every act still in the buffer.
++      credit(slot, follow, tick, 0);
++    } else if (RULE === 3) {
++      const lastJ = slot * E + ((eNext[slot] + E - 1) % E);
++      const age = traceTicks > 0 ? (tick - eEnd[lastJ]) / traceTicks : Infinity;
++      if (eKey[lastJ] !== 0 && age <= K.traceHalfLives) {
++        const ee = exp(-age * LN2);
++        for (let ch = 0; ch < CHANNELS; ch++) eCredit[lastJ * CHANNELS + ch] += ee * follow[ch];
++      }
++    } else if (RULE === 2) {
++      // The act just before: what this act brought and what it leads to. Older acts: surprises only, as built.
++      const lastJ = slot * E + ((eNext[slot] + E - 1) % E);
++      const age = traceTicks > 0 ? (tick - eEnd[lastJ]) / traceTicks : Infinity;
++      if (eKey[lastJ] !== 0 && age <= K.traceHalfLives) {
++        const ee = exp(-age * LN2);
++        for (let ch = 0; ch < CHANNELS; ch++) eCredit[lastJ * CHANNELS + ch] += ee * (follow[ch] - (size > K.salient ? error[ch] : 0));
++      }
++    }
++    if (RULE !== 1 && size > K.salient) {
+       // The gut's part of the pain error: what the gut's own change could account for (§4.13.2).
+       const dp = error[Channel.PAIN];
+       const du = gutNow - gutBefore;
+@@ -1651,6 +1680,34 @@
+     out[CHANNELS + 1] = vPain[s];
+   }
+ 
++  // SCRATCH ONLY, rule 4: an act is credited with the change in the best thing on offer, before against after it.
++  const offerNow = new Float64Array(CHANNELS);
++  let offerWas = new Float64Array(0);
++  let offerWho = new Float64Array(0);
++  function offers(slot: number, cands: any): void {
++    if (Number((globalThis as any).__RULE ?? 0) !== 4) return;
++    if (offerWho.length <= slot) {
++      const n = Math.max(4096, slot * 2 + 2);
++      const a = new Float64Array(n * CHANNELS); a.set(offerWas); offerWas = a;
++      const b = new Float64Array(n).fill(-1); b.set(offerWho); offerWho = b;
++    }
++    offerNow.fill(0);
++    for (let i = 0; i < cands.n; i++) {
++      const ts = find(slot, keyOf(cands.cue[i], cands.act[i]));
++      if (ts < 0) continue;
++      const o = ts * CHANNELS;
++      for (let ch = 0; ch < CHANNELS; ch++) { const v = now[o + ch] + later[o + ch]; if (v < offerNow[ch]) offerNow[ch] = v; }
++    }
++    const id = agents.id.data[slot];
++    const w = slot * CHANNELS;
++    if (offerWho[slot] === id) {
++      const lastJ = slot * E + ((eNext[slot] + E - 1) % E);
++      if (eKey[lastJ] !== 0) for (let ch = 0; ch < CHANNELS; ch++) eCredit[lastJ * CHANNELS + ch] += OFFER_SHARE * (offerNow[ch] - offerWas[w + ch]);
++    }
++    offerWho[slot] = id;
++    for (let ch = 0; ch < CHANNELS; ch++) offerWas[w + ch] = offerNow[ch];
++  }
++
+   // ---- an injury seen on a person watched (§5.14.3)
+ 
+   function observe(slot: number, c: number, act: number, pain: number, weight: number): boolean {
+@@ -1694,6 +1751,7 @@
+   }
+ 
+   return {
++    offers,
+     refresh,
+     learn,
+     recall,
+--- src/sim/mind/mind.ts	2026-12-25 19:51:35.667670748 -0500
++++ src/sim/mind/mind.ts	2026-12-27 16:43:33.935099403 -0500
+@@ -430,6 +430,7 @@
+         // A signal at a person watching it gains by the bond (§6.8.9).
+         if (says) disclosed(slot, dials.explorationTemperature);
+         const rng = agents.column<Uint32Array>('rng').data;
++        (predictor as any).offers?.(slot, cands);
+         const i = choose(cands, predictor, drives, 0, prediction, rng, slot * STREAM_WORDS, dials);
+         if (cands.heard[i] === 1) {
+           // A thing heard of: a walk to the place it was heard of, to see (§6.8.7).

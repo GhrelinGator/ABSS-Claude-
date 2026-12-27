@@ -1470,3 +1470,16 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Also:** side items 24 and 30 come next. On 2026-12-25 he turned down swapping them for others ("let them run as originally planned"), and side items 33 and 34, which followed from 23, took their places in the week's runs all the same; he was told on 2026-12-27.
 - **From the same chat, not decided:** a friend of his asked whether survivors teach each other. Watching already teaches (§5.11, §5.14) and 4.5 found no technique spreading by it (D-118). A test of newcomers among survivors was offered to him.
 - **Null-model re-run:** not applicable; nothing in the simulation changed.
+
+### D-134: Experiment ideas asked for by the owner, piloted: five things are each enough to end a village, nothing holds a grown village together, and minds cannot keep a first step whose reward is the second
+- **Date:** 2026-12-27 · **Status:** Pilots only; which of them to run for real is the owner's choice (not made yet)
+- **Who:** the owner, in claude.ai chat ("I'm going to enable max effort so you can really brainstorm some experiments to do on the current world and find some great ones. You can deploy other agents to converse with ..."); Opus 5.6 with four agents. Not one of the week's runs. Nothing in `src/` changed, nothing preregistered, no social phenomenon claimed.
+- **Found, at pilot size** (`experiments/P5-idea-pilots/PILOTS.md`):
+  1. **A village with every support lasts and grows** (50 founders to 102 and 121 people in five years); take away food, water, warmth for infants, healing or safety from animals, any one, and it fails. Without warmth 0 of 132 infants lived; without healing 117 people were killed by other people's blows.
+  2. **Raised to a second generation (61 grown children), then no longer brought home at dusk, it scatters in days**, those born there more slowly; wiping what they know of one another makes no clear difference. Those who can miss someone miss them strongly and do not go back.
+  3. **A first step whose only reward is that it sets up the second is never kept** (9.7% of turns against 10.2% for a pointless act), because `memory.ts` credits earlier acts with the later act's surprise only. One rule tried in a scratch copy passes every box without harm and changes nothing in 32 whole worlds (614 against 607 of 3,200 alive).
+  4. **Learning minds hit people about four times as often as random ones,** mostly from curiosity: every person is new. A steady companion is hit less than half as often as a new one.
+  5. **Knowledge handed over whole** would lift survival at day 48 from 20 to 62 of 100.
+- **What it suggests:** single repairs read as chance because several walls stand at once (D-126's table). Work inside a propped-up village and replace one prop at a time with a real mechanism, the village still standing; the props left are the measure of progress. The owner's to choose.
+- **Not decided:** any change to minds (the rule of point 3, anything that carries a lesson from one person to the next, any pull toward known persons) is his (`GUARDRAILS.md` §4) and is not proposed yet.
+- **Null-model re-run:** each pilot names its null in `PILOTS.md`; no claim rests on them.
