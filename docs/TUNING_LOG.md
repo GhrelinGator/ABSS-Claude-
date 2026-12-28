@@ -680,3 +680,4 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Plausibility target:** a body is at a thing when it can act on it without setting out for it. Going to water out of reach stays learned (Changizi et al. 2002).
 - **Owner approval:** covered by Q31 (D-143); told.
 - **Null-model re-run:** against the 0.4 m version by script, and against `swallowingPull: false`, on seeds 123–138, preregistered in `experiments/P4-swallowing/preregistration.md` (second amendment).
+- **Outcome, 2026-12-28 (D-145):** held on every prediction (seeds 123–138): the first drink taken 23.6% against 12.0% of the time with water within 2 m; 125 against 227 dead of thirst having passed it by; deaths of thirst 674 against 775 (p 0.0004); alive 2,086 against 1,995 (p 0.21), and 1,124 without the pull. Merged.
