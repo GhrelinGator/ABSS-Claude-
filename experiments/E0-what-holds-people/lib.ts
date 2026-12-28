@@ -26,7 +26,7 @@ import type { Memory } from '../../src/sim/mind/memory.ts';
 import { mindSystem } from '../../src/sim/mind/mind.ts';
 import { Looks, PerceptSource } from '../../src/sim/mind/perception.ts';
 import type { Percepts } from '../../src/sim/mind/perception.ts';
-import { AnimalKind } from '../../src/sim/world/animals.ts';
+import { AnimalKind, BITES_INJURY_FIELDS, bitesOf } from '../../src/sim/world/animals.ts';
 import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
 import { MATERIAL_LAYERS } from '../../src/sim/world/materials.ts';
 import { PLANT_SPECIES, coverLayer, foodLayer } from '../../src/sim/world/plants.ts';
@@ -555,6 +555,22 @@ function net(v: Village): SystemDef {
           kind[k] = water.kind[n];
           pool[k] = water.pool[n];
           running[k] = water.running[n];
+        }
+        // A gore or a bite lands inside body.injury, after the net, and bleeds a body dry within the step: held here, before it lands. A wolf's or a big cat's keeps its force where danger is on.
+        const bites = bitesOf(sim.state);
+        if (bites !== null && bites.n > 0 && rules.share.healing > 0) {
+          const dealt = Array.from({ length: bites.n }, (_, i) => {
+            const w = new Float64Array(BITES_INJURY_FIELDS);
+            return { id: bites.entry(i, w), w };
+          });
+          bites.clear();
+          for (const { id, w } of dealt) {
+            const [openCm2, bleed, dirt, leg, arm, kind] = w;
+            const slot = agents.slotOf(id);
+            const most = slot < 0 ? 0 : (E0.bleedShare * 1000 * bloodVolumeL(f64(sim, 'leanKg')[slot])) / rules.share.healing;
+            const deadly = rules.danger && (kind === AnimalKind.WOLF || kind === AnimalKind.CAT);
+            bites.push(id, { openCm2, bleedMlMin: deadly ? bleed : Math.min(bleed, most), dirt, breakChance: 0, breakShare: 0, leg: leg > 0 }, leg, arm, kind);
+          }
         }
         intero.refresh();
         const c = (name: string) => agents.column<Float64Array>(name).data;

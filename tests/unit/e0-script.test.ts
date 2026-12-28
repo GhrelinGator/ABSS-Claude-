@@ -9,11 +9,12 @@ import { fullWaterKg } from '../../src/sim/body/heat.ts';
 import { METABOLISM, fatKgOf } from '../../src/sim/body/metabolism.ts';
 import { CueKind, cueKind } from '../../src/sim/mind/cues.ts';
 import { cueOfKey } from '../../src/sim/mind/memory.ts';
-import { AnimalKind } from '../../src/sim/world/animals.ts';
+import { AnimalKind, bitesOf } from '../../src/sim/world/animals.ts';
 import { TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
-import { hashSim, stepSim } from '../../src/sim/sim.ts';
+import { defineSystem } from '../../src/sim/core/registry.ts';
+import { hashSim, loadSim, stepSim } from '../../src/sim/sim.ts';
 import type { Sim } from '../../src/sim/sim.ts';
-import { E0, RAISING, WHOLE, begin, closestEntries, closestOf, dice, open, persons, save, spot } from '../../experiments/E0-what-holds-people/lib.ts';
+import { E0, RAISING, WHOLE, begin, closestEntries, closestOf, dice, open, persons, pipelineOf, save, spot } from '../../experiments/E0-what-holds-people/lib.ts';
 import type { Rules, Village } from '../../experiments/E0-what-holds-people/lib.ts';
 
 const f64 = (sim: Sim, name: string) => sim.state.agents.column<Float64Array>(name).data;
@@ -238,6 +239,31 @@ test('a wound that would bleed anyone dry in minutes kills no one, however small
   const litter = v.sim.state.world.layer<Float32Array>('materials.litter');
   for (const d of [-3, 0, 3]) assert.ok(litter[v.meta.home + d] < 1e-3 && litter[v.meta.home + d * W] < 1e-3);
   assert.ok(litter[v.meta.home + 20] > 0);
+});
+
+test('a gore kills no one; a big cat’s grip kills where danger is on, and only there', () => {
+  // Everyone wounded once, after the minds and before the net, as a struck aurochs or a hunting cat would.
+  const wounded = (kind: number, danger: boolean) => {
+    const v = open(start, { ...RAISING, danger });
+    const pipeline = pipelineOf(v);
+    let done = false;
+    const deal = defineSystem({
+      name: 'test.wounds',
+      create: (sim: Sim) => () => {
+        if (done) return;
+        done = true;
+        for (const s of persons(sim)) bitesOf(sim.state)!.push(sim.state.agents.id.data[s], { openCm2: 20, bleedMlMin: 1200, dirt: 1, breakChance: 0, breakShare: 0, leg: false }, 0, 0, kind);
+      },
+    });
+    pipeline.splice(pipeline.findIndex((s) => s.name === 'e0.net'), 0, deal);
+    v.sim = loadSim(start.state, pipeline);
+    stepSim(v.sim, 6);
+    return persons(v.sim).length;
+  };
+  assert.equal(wounded(AnimalKind.AUROCHS, false), 16);
+  assert.equal(wounded(AnimalKind.AUROCHS, true), 16);
+  assert.equal(wounded(AnimalKind.CAT, false), 16);
+  assert.equal(wounded(AnimalKind.CAT, true), 0);
 });
 
 test('births are at least 30 days apart: pregnancies beyond that wait at their first day', () => {
