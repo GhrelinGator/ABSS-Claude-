@@ -1973,22 +1973,22 @@ An act is learned as the change it made in each drive (§4.10.2). A sated sip sh
 So animals do learn it apart, by meeting the thing in that state, and one meeting can do.
 
 #### 4.20.2 What is kept
-- **A drive presses** from a third of its range. Two levels: *middle*, from 1/3 to under 2/3, and *high*, from 2/3. Under a third it is slight, and nothing is kept apart.
+- **A drive presses** from a third of its range. Two levels: *pressing*, from 1/3, and *hard*, from 2/3, **and the second holds the first**: a mind at 0.8 is at both, and what it learned of a thing at 0.4 it knows there too. Under a third the drive is slight, and nothing is kept apart. (As first built, 2026-12-27, the levels were two separate thirds: a mind that had drunk at 0.4 knew nothing of it at 0.7. 28 founders' runs showed no more offered drinks taken than without the mechanism, T-048.)
 - **The key** is one of a compound, as what is held is with what it is used on (§4.16.3): (this drive, at this level, on this target; the act). Targets are a class of thing, a person, a place, or none (rest, sleep, explore). It speaks **only for its own drive**: it holds a prediction for that channel, and nothing else reads or moves the other seven, which stay 0.
 - It takes part when an act ends, for each drive that pressed as the act began.
 
 #### 4.20.3 Learning (a change to §4.10.2)
 For each pressing drive *c*, with *o* the outcome, *p* the keys' prediction held within what the body could show:
-- If the compound is held, *p_c* includes it.
-- If not, it is made only when the error in *c* alone is salient (over 0.08, §4.7.7): what the act did at this level surprised the mind. So an act that does the same at every level costs no memory.
-- In channel *c* the compound shares the error with the keys of §4.10.2: every gain is *v* ÷ (Σ*v* + *v*_compound + *R*), so the keys together still never pass the outcome. The other seven channels, and every other key's variance, are as before to the bit.
+- *p_c* includes every compound held for a level the drive had reached.
+- If the error in *c* alone is still salient (over 0.08, §4.7.7), the lowest level reached and not yet held is made: what the act did to a drive this strong surprised the mind. So an act that does the same at every level costs no memory, and one whose effect at *hard* is what it was at *pressing* costs one key, not two.
+- In channel *c* the compounds share the error with the keys of §4.10.2: every gain is *v* ÷ (Σ*v* + Σ*v*_compounds + *R*), so the keys together still never pass the outcome. The other seven channels, and every other key's variance, are as before to the bit.
 - The compound's variance falls by its own gain and regrows with disuse like any key's (§4.7.6), up to its prior, `needContext` × that of a thing (V₀ × `learningRate`).
 - After many sips the common key is settled (small *v*) and the compound new, so one drink when parched puts most of the surprise on the compound: one meeting teaches it, and the common key still says what a sip does.
 - What no key absorbed (§4.11.4) is worked out in *c* with the same larger sum. Delayed credit (§4.10.3) passes back the error as it now is; the compound holds no "later" of its own.
 
 #### 4.20.4 Valuing (a change to §4.10.4 and §4.10.5)
-- **At a choice,** each candidate's prediction gains, for each drive that presses *now*, what the compound for that drive, level, target and act holds (at a teller's credence for a thing heard of).
-- **"Go there"** scores a remembered thing by the relief it gave, to the drive as it is now. If that drive presses now and the compound for the thing's class and act is held, what it holds is added to that relief: water that eased a sip's worth is remembered as worth a drink's to a mind that has learned what a drink does when parched.
+- **At a choice,** each candidate's prediction gains, for each drive that presses *now*, what the compounds for that drive, target and act hold at every level it has reached (at a teller's credence for a thing heard of).
+- **"Go there"** scores a remembered thing by the relief it gave, to the drive as it is now. If that drive presses now, what the compounds held for the thing's class and act hold is added to that relief: water that eased a sip's worth is remembered as worth a drink's to a mind that has learned what a drink does when parched.
 - **Curiosity is not changed.** The spread a choice weighs (§4.7.10) is still the common key's. An act never done at this level is not more tempting for that: counting it would make every act untried again at each level, and only those that surprise leave a record.
 
 #### 4.20.5 The dial: `needContext`
@@ -2000,10 +2000,10 @@ ALIBI (on the dial): what eating, drinking or resting does for a lone animal dep
 `createMemory(sim, { needContext: false })`, or the dial at 0 on every body: no compound is made, held, read or added, and every step is bit for bit 4.4l's.
 
 #### 4.20.7 Tests (`tests/unit/need-context.test.ts`)
-The packing (every drive, level and kind of target distinct, none meeting a touch compound, ids past 17 bits left out); ten sips then one deep drink: parched it predicts most of the deep drink, slight it still predicts a sip, and with the dial at 0 neither; every channel alike; no compound without a surprise; the other seven channels and the common keys' variances as in the ablation; "go there" ranks water above food for a parched mind that has learned; the table never past its most; the real pipeline with every dial at 0 hashes as the ablation, and with founders' dials differs.
+The packing (every drive, level and kind of target distinct, none meeting a touch compound, ids past 17 bits left out); ten sips then one deep drink: parched it predicts most of the deep drink, slight it still predicts a sip, and with the dial at 0 neither; what was learned when thirsty is known when thirstier, and a further surprise there is kept apart again; every channel alike; no compound without a surprise; the other seven channels and the common keys' variances as in the ablation; "go there" ranks water above food for a parched mind that has learned; the table never past its most; the real pipeline with every dial at 0 hashes as the ablation, and with founders' dials differs.
 
 #### 4.20.8 Not in this version
-- A graded level (how much relief per unit of need), or carrying what was learned at one level to another: a parched mind that has only ever drunk at the middle level knows no more than its sips and that level taught it, and the high level is its own lesson.
+- A graded level (how much relief per unit of need), or carrying what was learned at *hard* down to a slight drive.
 - The later effects of an act kept apart by level.
 - More curiosity for what is untried in this state (§4.20.4).
 

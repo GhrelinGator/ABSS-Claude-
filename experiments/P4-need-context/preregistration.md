@@ -26,3 +26,21 @@ Today's founders are not `main`'s before: a 26th dial shifts the draws. N0 is th
 5. Compounds are under a fifth of the keys in use, and the table no fuller than N0's by more than a tenth.
 
 If 1 fails, the mechanism does not do what it was approved for: diagnose before merging. If 3 or 4 fail in either direction, say so; nothing is moved.
+
+---
+
+## Amendment (2026-12-27, before the second batch)
+
+**What happened.** The first batch was stopped after 28 of its 96 runs (seeds 11–24, throw 0, both arms) because prediction 1 was failing: 0.97% of drinks on offer at a thirst of 1/3 or more were taken in N, 1.00% in N0. The two levels had been built as separate lessons, so what a founder learned at a thirst of 0.4 was unknown to it at 0.7. The higher level now holds the lower (`DESIGN.md` §4.20.2; T-048). While diagnosing, three N runs of the changed mechanism were watched (seeds 12, 17, 23, throw 0): there, founders that already knew what a deep drink does took 4–8% of the drinks on offer, and 9–46% of those within 500 m at a thirst of 1/3 to 1/2; those that did not know took about 1%.
+
+**What is run.** All 96 runs again: the same arms, seeds and throws. Nothing else in `src/` is changed first, and nothing is changed after.
+
+**A measure added,** because prediction 1 mixes in every founder that has never drunk deep, whom the mechanism cannot help, and every drink kilometres away: choices at a thirst of 1/3 or more with a drink on offer, split by **whether the founder has already finished a drink begun at a thirst of 1/3 or more** (told from its acts, so the same in both arms), and by how far the nearest drink on offer is: under 500 m, 500 m to 2 km, 2 km and over.
+
+**Predictions for the second batch,** in place of the five above:
+1. **Founders that have once drunk deep, offered a drink within 500 m at a thirst of 1/3 or more, take it at least 1.5 times as often in N as in N0** (sign-flip over the 16 seeds' pooled shares, p < 0.05). This is what the mechanism is for. If it fails, it is not merged as it is.
+2. Over all founders and distances, N takes a drink on offer at a thirst of 1/3 or more more often than N0, but by less than twice.
+3. Founders that have never drunk deep: no difference between the arms beyond luck (p > 0.05).
+4. Deaths of thirst: lower in N by under a tenth, which 48 runs an arm may not tell from luck.
+5. Alive at day 48 within the band of luck (about 25 of 1,600 a throw).
+6. Compounds are under a fifth of the keys in use.

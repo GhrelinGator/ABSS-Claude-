@@ -63,13 +63,14 @@ export function touchOnCue(t: number, target: number): number {
   return ((CueKind.TOUCH_ON << 24) | ((t & 0xff) << 8) | (target & 0xff)) >>> 0;
 }
 
-/** Levels at which a drive presses (§4.20.2): the middle third of its range, and the top third. */
-export const NEED_LEVEL = { MIDDLE: 0, HIGH: 1 } as const;
+/** Levels at which a drive presses (§4.20.2): from a third of its range, and from two thirds. The higher holds the lower. */
+export const NEED_LEVEL = { PRESSING: 0, HARD: 1 } as const;
+export const NEED_LEVELS = 2;
 const NEED_FROM = 1 / 3;
-const NEED_HIGH_FROM = 2 / 3;
-/** The level a drive of `d` presses at, or -1 when it is slight. */
+const NEED_HARD_FROM = 2 / 3;
+/** The highest level a drive of `d` presses at, or -1 when it is slight. */
 export function needLevel(d: number): number {
-  return d >= NEED_HIGH_FROM ? NEED_LEVEL.HIGH : d >= NEED_FROM ? NEED_LEVEL.MIDDLE : -1;
+  return d >= NEED_HARD_FROM ? NEED_LEVEL.HARD : d >= NEED_FROM ? NEED_LEVEL.PRESSING : -1;
 }
 
 const NEED_ON_FLAG = (CueKind.TOUCH_ON << 24) | (1 << 23);

@@ -1,8 +1,8 @@
 // What an act did to a pressing drive is learned apart (docs/DESIGN.md §4.20, the owner's answer to Q29, D-133): for each
 // drive at a third of its range or more as an act began, a compound key of (drive, level, target; act) learns and predicts
 // that drive alone, made only when what the act did to it was a salient surprise. One deep drink after many sips teaches a
-// parched mind what a drink does, and leaves what it expects of a sip. With the dial at 0 on every body, or the ablation,
-// the real pipeline runs as before.
+// parched mind what a drink does, and leaves what it expects of a sip. The higher level holds the lower, so what was learned
+// when thirsty is known when thirstier. With the dial at 0 on every body, or the ablation, the real pipeline runs as before.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -71,12 +71,12 @@ function predictAt(sim: Sim, mem: Memory, slot: number, d: Float64Array, target 
 
 const e = new Float64Array(ENTRY_LENGTH);
 
-test('levels and packing: thirds of a drive; every drive, level and kind of target distinct; none meets a touch compound', () => {
+test('levels and packing: from a third of a drive and from two; every drive, level and kind of target distinct; none meets a touch compound', () => {
   assert.deepEqual([0, 0.3333, 1 / 3, 0.5, 0.6666, 2 / 3, 1].map(needLevel), [-1, -1, 0, 0, 0, 1, 1]);
   const seen = new Set<number>();
   let n = 0;
   for (let ch = 0; ch < CHANNELS; ch++) {
-    for (const level of [NEED_LEVEL.MIDDLE, NEED_LEVEL.HIGH]) {
+    for (const level of [NEED_LEVEL.PRESSING, NEED_LEVEL.HARD]) {
       for (const target of [WATER, FOOD, cue(CueKind.INDIVIDUAL, 5), cue(CueKind.INDIVIDUAL, 131071), cue(CueKind.PLACE, 5), SELF_CUE]) {
         const c = needOnCue(ch, level, target);
         assert.ok(isNeedOn(c), 'told from every other cue');
@@ -109,7 +109,8 @@ test('ten sips, then one deep drink: parched it expects a deep drink, hardly thi
       parched: predictAt(m.sim, m.mem, m.slot, drives({ [Channel.THIRST]: 0.7 }))[Channel.THIRST],
       middling: predictAt(m.sim, m.mem, m.slot, drives({ [Channel.THIRST]: 0.5 }))[Channel.THIRST],
       slight: predictAt(m.sim, m.mem, m.slot, drives({ [Channel.THIRST]: 0.05 }))[Channel.THIRST],
-      held: m.mem.entry(m.slot, deep(Channel.THIRST, NEED_LEVEL.HIGH), e),
+      held: m.mem.entry(m.slot, deep(Channel.THIRST, NEED_LEVEL.PRESSING), e),
+      hard: m.mem.entry(m.slot, deep(Channel.THIRST, NEED_LEVEL.HARD), e),
     };
   };
   const on = learned(1);
@@ -118,11 +119,32 @@ test('ten sips, then one deep drink: parched it expects a deep drink, hardly thi
   assert.ok(Math.abs(on.before + 0.05) < 0.02, `before the deep drink it expects a sip: ${on.before.toFixed(3)}`);
   assert.ok(on.parched < -0.55, `after it, parched: ${on.parched.toFixed(3)}`);
   assert.ok(on.slight > -0.2, `hardly thirsty: ${on.slight.toFixed(3)}`);
-  assert.equal(on.middling, on.slight, 'the middle level is its own lesson (§4.20.8)');
-  assert.ok(on.held && !off.held && !ablated.held);
+  assert.equal(on.middling, on.parched, 'what a drink did at 0.7 is known at 0.5: the lowest level pressed is the one made');
+  assert.ok(on.held && !on.hard && !off.held && !ablated.held);
   assert.ok(off.parched === off.slight, 'without the dial the level makes no difference');
   assert.ok(on.parched < off.parched - 0.15, `the dial off predicts ${off.parched.toFixed(3)}`);
   assert.deepEqual(off, ablated, 'the dial at 0 is the ablation, to the bit');
+});
+
+test('the higher level holds the lower: learned when thirsty, known when thirstier, and a further surprise there is kept apart again', () => {
+  const m = oneMind(1);
+  let tick = 1;
+  for (let i = 0; i < 10; i++) sip(m.mem, m.slot, 0.05, (tick += 6));
+  // Two drinks at 0.4 that took all of it, and nothing yet at two thirds or over.
+  for (let i = 0; i < 2; i++) sip(m.mem, m.slot, 0.4, (tick += 6));
+  m.sim.state.tick = tick;
+  const at = (d: number) => predictAt(m.sim, m.mem, m.slot, drives({ [Channel.THIRST]: d }))[Channel.THIRST];
+  assert.ok(at(0.4) < -0.3, `thirsty: ${at(0.4).toFixed(3)}`);
+  assert.equal(at(0.9), at(0.4), 'never met at 0.9, it expects there what it learned at 0.4');
+  assert.equal(m.mem.entry(m.slot, deep(Channel.THIRST, NEED_LEVEL.HARD), e), false);
+  // One drink at 0.9: still a surprise, so the higher level is made, and both share it.
+  const before = at(0.4);
+  sip(m.mem, m.slot, 0.9, (tick += 6));
+  m.sim.state.tick = tick;
+  assert.ok(m.mem.entry(m.slot, deep(Channel.THIRST, NEED_LEVEL.HARD), e));
+  assert.ok(at(0.9) < before - 0.25, `parched: ${at(0.9).toFixed(3)} against ${before.toFixed(3)}`);
+  assert.ok(at(0.4) > at(0.9) + 0.15, `and thirsty it expects less: ${at(0.4).toFixed(3)}`);
+  assert.ok(at(0.9) > -1, 'the keys together never pass the outcome');
 });
 
 test('a compound speaks for its own drive; the others, and the common keys’ variances, are as in the ablation', () => {
@@ -142,7 +164,7 @@ test('a compound speaks for its own drive; the others, and the common keys’ va
     assert.ok(Math.abs(ea[Channel.THIRST]) < Math.abs(eb[Channel.THIRST]), 'the common key takes less of a pressing drive');
     together += ea[Channel.THIRST];
   }
-  assert.ok(a.mem.entry(a.slot, deep(Channel.THIRST, NEED_LEVEL.HIGH), ea));
+  assert.ok(a.mem.entry(a.slot, deep(Channel.THIRST, NEED_LEVEL.PRESSING), ea));
   for (let ch = 0; ch < CHANNELS; ch++) if (ch !== Channel.THIRST) assert.equal(ea[ch], 0);
   together += ea[Channel.THIRST];
   // Σv ÷ (Σv + R): a thing, a context key a tenth as open, and the compound at the dial's 1.
@@ -158,7 +180,7 @@ test('every drive alike, on a thing, a person, a place or oneself; and nothing i
     for (const target of [WATER, cue(CueKind.INDIVIDUAL, 9), cue(CueKind.PLACE, 4), SELF_CUE]) {
       const { sim, mem, slot } = oneMind(1);
       mem.update(slot, Uint32Array.from([keyOf(target, Act.REST)]), 1, drives({ [ch]: -0.5 }), 10, 0, drives({ [ch]: 0.5 }), 0);
-      assert.ok(mem.entry(slot, deep(ch, NEED_LEVEL.MIDDLE, target, Act.REST), e), `drive ${ch}`);
+      assert.ok(mem.entry(slot, deep(ch, NEED_LEVEL.PRESSING, target, Act.REST), e), `drive ${ch}`);
       sim.state.tick = 10;
       const p = predictAt(sim, mem, slot, drives({ [ch]: 0.5 }), target, Act.REST)[ch];
       assert.ok(p < -0.4, `drive ${ch}: ${p.toFixed(3)}`);

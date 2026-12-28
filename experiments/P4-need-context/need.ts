@@ -40,22 +40,29 @@ const band = (d: number) => (d >= 2 / 3 ? 2 : d >= 1 / 3 ? 1 : 0);
 const choices = [0, 0, 0];
 const offered = [0, 0, 0];
 const taken = [0, 0, 0];
-const waiting = new Map<number, number>(); // slot → its band, where a drink was offered at this tick's choice
+const waiting = new Map<number, { b: number; far: number }>(); // slot → its band and the nearest drink's, where one was offered at this tick's choice
+// The amendment's measure: at a thirst of 1/3 or more, by whether the founder has already finished a drink begun there, and
+// by how far the nearest drink on offer is (under 500 m, to 2 km, over).
+const FAR = [500, 2000];
+const met = new Set<number>();
+const metOffered = [[0, 0, 0], [0, 0, 0]];
+const metTaken = [[0, 0, 0], [0, 0, 0]];
 
 function watch(m: Memory): Memory {
   return new Proxy(m, {
     get(target, name) {
       if (name === 'recall') {
-        return (slot: number, look: never, cands: { n: number; act: Uint8Array; cue: Uint32Array }, drives: Float64Array, offset: number) => {
+        return (slot: number, look: never, cands: { n: number; act: Uint8Array; cue: Uint32Array; dist: Float64Array }, drives: Float64Array, offset: number) => {
           target.recall(slot, look, cands as never, drives, offset);
           const b = band(drives[offset + Channel.THIRST]);
           choices[b]++;
-          for (let i = 0; i < cands.n; i++) {
-            if (cands.act[i] !== Act.CONSUME || !isWater(cands.cue[i])) continue;
-            offered[b]++;
-            waiting.set(slot, b);
-            break;
-          }
+          let near = Infinity;
+          for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isWater(cands.cue[i]) && cands.dist[i] < near) near = cands.dist[i];
+          if (near === Infinity) return;
+          const far = near < FAR[0] ? 0 : near < FAR[1] ? 1 : 2;
+          offered[b]++;
+          if (b > 0) metOffered[met.has(agents.id.data[slot]) ? 1 : 0][far]++;
+          waiting.set(slot, { b, far });
         };
       }
       const v = Reflect.get(target, name, target);
@@ -90,6 +97,7 @@ if (die > 0) rethrow(sim, die);
 waiting.clear();
 choices.fill(0);
 offered.fill(0);
+for (const x of metOffered) x.fill(0);
 
 const drinks = { n: 0, at: 0, eased: 0, deep: 0, deepEased: 0 };
 const last = new Map<number, { start: number; thirst: number }>();
@@ -100,7 +108,11 @@ for (let t = 1; t < DAYS * perDay; t++) {
   const cueOf = col<Uint32Array>(ACT_COLUMNS.actCue.name);
   const start = col<Float64Array>(ACT_COLUMNS.actStart.name);
   const at = col<Float32Array>(ACT_COLUMNS.actDrives.name);
-  for (const [slot, b] of waiting) if (agents.alive.data[slot] === 1 && kind[slot] === Act.CONSUME && isWater(cueOf[slot])) taken[b]++;
+  for (const [slot, w] of waiting) {
+    if (agents.alive.data[slot] !== 1 || kind[slot] !== Act.CONSUME || !isWater(cueOf[slot])) continue;
+    taken[w.b]++;
+    if (w.b > 0) metTaken[met.has(agents.id.data[slot]) ? 1 : 0][w.far]++;
+  }
   waiting.clear();
   // A drink is followed to the founder's next act: the thirst each began at.
   for (const a of living()) {
@@ -114,6 +126,7 @@ for (let t = 1; t < DAYS * perDay; t++) {
       if (d.thirst >= 1 / 3) {
         drinks.deep++;
         drinks.deepEased += d.thirst - now;
+        met.add(id);
       }
       last.delete(id);
     }
@@ -136,10 +149,10 @@ for (const a of l) {
 }
 const part = (name: string) => Array.from(sim.state.parts.find((p) => p.name === name)!.readings!() as Float64Array);
 const out = {
-  seed, arm, die, days: DAYS, alive: l.length, deaths: part(BODY_PARTS.deaths), choices, offered, taken, drinks, founderDays,
+  seed, arm, die, days: DAYS, alive: l.length, deaths: part(BODY_PARTS.deaths), choices, offered, taken, met: met.size, metOffered, metTaken, drinks, founderDays,
   waterKg: part(ACT_TALLY_PART)[ActTally.WATER_KG], held, compounds, hash: hashSim(sim),
 };
 const dir = new URL('./out/', import.meta.url).pathname;
 mkdirSync(dir, { recursive: true });
 writeFileSync(`${dir}${arm}-${seed}-${die}.json`, JSON.stringify(out));
-console.log(arm, seed, die, 'alive', l.length, 'thirst deaths', out.deaths[2], 'taken/offered at thirst ≥ 1/3', `${taken[1] + taken[2]}/${offered[1] + offered[2]}`, 'deep drinks', drinks.deep, out.hash);
+console.log(arm, seed, die, 'alive', l.length, 'thirst deaths', out.deaths[2], 'taken/offered at thirst ≥ 1/3', `${taken[1] + taken[2]}/${offered[1] + offered[2]}`, 'met, near', `${metTaken[1][0]}/${metOffered[1][0]}`, 'deep drinks', drinks.deep, out.hash);
