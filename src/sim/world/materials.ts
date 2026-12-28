@@ -349,7 +349,13 @@ export const LAST_BURN_LAYER = 'fire.lastBurnDay';
 export const OBJECT_STORE = 'objects';
 export const ROCK_SHELTER_STORE = 'rockShelters';
 /** Object columns other systems name. */
-export const OBJECT_COLUMNS = { pathogenLoad: 'pathogenLoad' } as const;
+export const OBJECT_COLUMNS = {
+  pathogenLoad: 'pathogenLoad',
+  /** How far a piece of stone has sunk, m, and where it lay when that was last counted (`world.burial`). */
+  sunkM: 'sunkM',
+  sunkX: 'sunkX',
+  sunkY: 'sunkY',
+} as const;
 
 export const MATERIAL_CONSTANTS = {
   /**
@@ -431,6 +437,11 @@ export const MATERIAL_CONSTANTS = {
   pileMost: 0.9,
   /** A covering that lies flat can only be held up over this many m² per m² of standing screen. */
   coveringPerSupport: 2,
+  /**
+   * Fine earth laid over what lies on the ground, m per compressed year where the rot factor is 1 (T-049): flints on
+   * the grass of Darwin's meadow were buried at 0.21–0.96 cm a year (Butt et al. 2016).
+   */
+  burialMPerYear: 0.005,
 } as const;
 const K = MATERIAL_CONSTANTS;
 
@@ -464,6 +475,12 @@ export function rotFactor(temperatureC: number, soilMoisture: number): number {
 export function thicknessOf(massKg: number, lengthM: number, densityKgM3: number): number {
   if (!(lengthM > 0)) return 0;
   return Math.sqrt((4 * massKg) / (Math.PI * densityKgM3 * lengthM));
+}
+
+/** Thickness of a slab of this mass and length, half as wide as it is long, m: how deep it must sink to be out of sight. */
+export function slabThicknessOf(massKg: number, lengthM: number, densityKgM3: number): number {
+  if (!(lengthM > 0)) return 0;
+  return (2 * massKg) / (densityKgM3 * lengthM * lengthM);
 }
 
 // ---------------------------------------------------------------- objects
@@ -1131,6 +1148,66 @@ export const materials: SystemDef = defineSystem({
         const left = integrity[slot] - perDay * rotFactor(atReference - lapse * (elevation[cell] - reference), moisture[cell]);
         if (left > 0) integrity[slot] = left;
         else objects.remove(slot);
+      }
+    };
+  },
+});
+
+// ALIBI: the animals of the soil bring fine earth up and lay it over whatever lies on the ground, whoever or whatever
+// left it there, so a stone nothing moves sinks out of sight: a thin flake in weeks, a cobble in years.
+export const burial: SystemDef = defineSystem({
+  name: 'world.burial',
+  declare(state: SimState) {
+    const objects = state.store(OBJECT_STORE);
+    for (const name of [OBJECT_COLUMNS.sunkM, OBJECT_COLUMNS.sunkX, OBJECT_COLUMNS.sunkY]) objects.ensureColumn({ name, dtype: 'f32', category: 'body' });
+  },
+  create(sim: Sim) {
+    const { config, state } = sim;
+    const { ticksPerDay, daysPerYear } = config.time;
+    const soil = state.world.layer<Uint8Array>(TERRAIN_LAYERS.soil);
+    const elevation = state.world.layer<Float32Array>(TERRAIN_LAYERS.elevation);
+    const moisture = state.world.layer<Float32Array>(MOISTURE_LAYER);
+    const objects = state.store(OBJECT_STORE);
+    const weather = state.parts.find((p) => p.name === CLIMATE_PARTS.weather);
+    if (!weather || !weather.readings) throw new Error('world.burial needs world.climate earlier in the pipeline.');
+    const weatherValues = weather.readings();
+    const lapse = CLIMATE_CONSTANTS.lapseRatePerM;
+    const reference = CLIMATE_CONSTANTS.referenceElevationM;
+    const perDay = K.burialMPerYear / daysPerYear;
+    const density = new Float64Array(256);
+    for (const m of STONE_MATERIALS) density[m.id] = m.densityKgM3;
+
+    return () => {
+      const tick = state.tick;
+      if (tick % ticksPerDay !== 0 || objects.count === 0) return;
+      const atReference = dailyMeanTemperatureC(config, tick, weatherValues, reference);
+      const alive = objects.alive.data;
+      const material = objects.column<Uint8Array>('material').data;
+      const holder = objects.column<Uint32Array>('holder').data;
+      const x = objects.column<Float64Array>('x').data;
+      const y = objects.column<Float64Array>('y').data;
+      const mass = objects.column<Float32Array>('mass').data;
+      const length = objects.column<Float32Array>('length').data;
+      const sunk = objects.column<Float32Array>(OBJECT_COLUMNS.sunkM).data;
+      const sunkX = objects.column<Float32Array>(OBJECT_COLUMNS.sunkX).data;
+      const sunkY = objects.column<Float32Array>(OBJECT_COLUMNS.sunkY).data;
+      const high = objects.highWater;
+      for (let slot = 0; slot < high; slot++) {
+        const rho = density[material[slot]];
+        if (alive[slot] !== 1 || rho === 0) continue;
+        const px = Math.fround(x[slot]);
+        const py = Math.fround(y[slot]);
+        // Held, or not lying where it lay yesterday: it starts again.
+        if (holder[slot] !== 0 || px !== sunkX[slot] || py !== sunkY[slot]) {
+          sunk[slot] = 0;
+          sunkX[slot] = px;
+          sunkY[slot] = py;
+          continue;
+        }
+        const cell = cellAt(sim, x[slot], y[slot]);
+        if (soil[cell] === Soil.ROCK) continue;
+        sunk[slot] += perDay * rotFactor(atReference - lapse * (elevation[cell] - reference), moisture[cell]);
+        if (sunk[slot] >= slabThicknessOf(mass[slot], length[slot], rho)) objects.remove(slot);
       }
     };
   },

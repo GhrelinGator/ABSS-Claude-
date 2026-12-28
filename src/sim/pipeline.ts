@@ -18,7 +18,7 @@ import { reproduction } from './body/reproduction.ts';
 import { climate } from './world/climate.ts';
 import { animals } from './world/animals.ts';
 import { fire } from './world/fire.ts';
-import { materials } from './world/materials.ts';
+import { burial, materials } from './world/materials.ts';
 import { pathogens } from './world/pathogens.ts';
 import { plants } from './world/plants.ts';
 import { pools } from './world/pools.ts';
@@ -39,6 +39,8 @@ export const SIM_PIPELINE: readonly SystemDef[] = Object.freeze([
   pathogens,
   // Phase 1.7: loose stone and fallen wood, rock shelters, objects and what striking them does.
   materials,
+  // Side item 30: the soil's animals bury stone that lies where it is.
+  burial,
   // Phase 1.8: lightning and other ignitions, fire spreading, smouldering, burning objects.
   fire,
   // Systems that make agents act (Phase 3 on) go here, before the bodies, so each body is
