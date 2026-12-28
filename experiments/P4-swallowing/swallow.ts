@@ -1,10 +1,12 @@
 // 4.4n, what is at the mouth is swallowed in need (docs/DESIGN.md §4.21), described in founders' lives. Read-only: nothing
 // in src/ changes here, and nothing social is claimed.
 //
-//   node experiments/P4-swallowing/swallow.ts <seed> <P|P0|W> [die=0] [days=48]
+//   node experiments/P4-swallowing/swallow.ts <seed> <P|P0|T|W> [die=0] [days=48]
 //
 //   P    SIM_PIPELINE as built      P0   mindSystem(createMemory, { swallowingPull: false })
-//   W    as built, and by script the same pull toward plants that show no food too (the first batch's version, T-050)
+//   T    4.4n as first merged, by script: the pull within 0.4 m, where two bodies touch, not 2 m (T-052)
+//   W    as T, and the same pull toward plants that show no food too (the first batch's version, T-050; before 4.4p,
+//        when the second batch ran, P was T)
 //   die  0: as built; 1…: every die but the land's and the weather's thrown again once founders are placed (D-126's rethrow)
 //
 // It listens through a pass-through wrapper on the mind's predictor, as experiments/P4-untried/untried.ts does: at each
@@ -31,7 +33,9 @@ const seed = Number(process.argv[2]);
 const arm = process.argv[3];
 const die = Number(process.argv[4] ?? 0);
 const DAYS = Number(process.argv[5] ?? 48);
-if (arm !== 'P' && arm !== 'P0' && arm !== 'W') throw new Error(`no arm ${arm}`);
+if (!['P', 'P0', 'T', 'W'].includes(arm)) throw new Error(`no arm ${arm}`);
+/** At hand: within reach, 2 m (the second batch counted 0.4 m, `ACTS.touchM`). */
+const AT_HAND_M = ACTS.reachM;
 
 /** A need presses from a third of its range (§4.20.2). */
 const PRESSING = 1 / 3;
@@ -69,17 +73,19 @@ function watch(m: Memory): Memory {
     m.recall!(slot, look, cands, drives, offset);
     const h = drives[offset + Channel.HUNGER];
     const t = drives[offset + Channel.THIRST];
-    if (arm === 'W') {
-      const more = agents.column<Float64Array>(GENETICS_COLUMNS.swallowingPull.name).data[slot] * h * h;
+    if (arm === 'T' || arm === 'W') {
+      const dial = agents.column<Float64Array>(GENETICS_COLUMNS.swallowingPull.name).data[slot];
       for (let i = 0; i < cands.n; i++) {
-        if (cands.act[i] === Act.CONSUME && cands.place[i] === 0 && cands.dist[i] <= ACTS.touchM && isFood(cands.cue[i]) && !showsFood(cuePayload(cands.cue[i]))) cands.innate[i] += more;
+        if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || cands.dist[i] > ACTS.touchM) continue;
+        if (isWater(cands.cue[i])) cands.innate[i] += dial * t * t;
+        else if (isFood(cands.cue[i]) && (arm === 'W' || shows(cands.cue[i]))) cands.innate[i] += dial * h * h;
       }
     }
     if (h < PRESSING && t < PRESSING) return;
     const o: Open = { id: agents.id.data[slot], water: false, food: false };
     let any = false;
     for (let i = 0; i < cands.n; i++) {
-      if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || cands.dist[i] > ACTS.touchM) continue;
+      if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || cands.dist[i] > AT_HAND_M) continue;
       if (t >= PRESSING && isWater(cands.cue[i])) o.water = true;
       if (h >= PRESSING && shows(cands.cue[i])) o.food = true;
       if (isWater(cands.cue[i]) || isFood(cands.cue[i])) any = true;
@@ -91,7 +97,7 @@ function watch(m: Memory): Memory {
   return own;
 }
 
-const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem((sm) => watch(createMemory(sm)), { swallowingPull: arm !== 'P0' }) : s));
+const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem((sm) => watch(createMemory(sm)), { swallowingPull: arm === 'P' }) : s));
 const sim = createSim(validateConfig(raw), pipeline);
 const agents = sim.state.agents;
 const part = (name: string) => sim.state.parts.find((p) => p.name === name)!.readings!() as Float64Array;

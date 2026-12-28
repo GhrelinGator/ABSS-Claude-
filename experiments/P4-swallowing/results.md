@@ -1,10 +1,26 @@
-# 4.4n: what is at the mouth is swallowed in need — results
+# 4.4n and 4.4p: what is at the mouth is swallowed in need — results
 
-2026-12-28, Opus 5.6 (the owner's chat session, [F]; D-143). Two batches, each preregistered before its worlds were run (`preregistration.md` and its amendment) and run on GitHub's machines (D-140). What is built is the second. 100 founders a world, 48 days, throws 0–2, 48 runs an arm. Nothing social is measured or claimed.
+2026-12-28, Opus 5.6 (the owner's chat session, [F]; D-143, D-145). Three batches, each preregistered before its worlds were run (`preregistration.md` and its two amendments) and run on GitHub's machines (D-140). 4.4n was merged on the second; 4.4p, on the third, lengthened its reach. 100 founders a world, 48 days, throws 0–2, 48 runs an arm. Nothing social is measured or claimed.
 
-**P**: as built. **P0**: the same founders without the pull (`swallowingPull: false`). **W**: the first batch's version, by script.
+**P**: as built when the batch ran. **P0**: the same founders without the pull (`swallowingPull: false`). **T**: the pull within 0.4 m, by script. **W**: the first batch's version, by script.
 
-## The second batch: seeds 91–106 (`logs/analysis.md`, `logs/analysis-wide.md`)
+## The third batch (4.4p): how far the pull reaches; seeds 123–138 (`logs/analysis-reach.md`, `logs/analysis-reach-none.md`)
+
+A first look at who still died of thirst (`../P4-finding-water/lastdays.ts`, seeds 91–96: 106 dead) found that 64 had seen water while thirsty, half of them within 1.3 m, for a median of 8 choices, and three drank. The reach, 0.4 m, was that of two bodies touching; a thing is reached here within 2 m (T-052).
+
+| P (2 m) against T (0.4 m) | expected | P | T | p | |
+|---|---|---|---|---|---|
+| 1. thirsty, water within 2 m, never yet drunk in thirst: takes it | 1.4 times as often | 1,298 of 5,498, **23.6%** | 1,113 of 9,268, **12.0%** | <0.0001 (16 of 16 seeds) | **holds**, 2.0 times |
+| 2. dead of thirst that had had water within 2 m in need and never drank | fewer | **125** | **227** | 0.0001 | **holds** |
+| 3. deaths of thirst in all | fewer, by a tenth | 674 | 775 | 0.0004 | holds, 13% fewer |
+| 4. alive at day 48, of 4,800 | not fewer | 2,086 | 1,995 | 0.21 | holds; not told from luck |
+| ... against no pull at all (P0) | more | **2,086** | **1,124** | <0.0001 (16 of 16) | holds, 86% more |
+
+**Merged by its rule** (1 holds, no fewer live). 484 of the 674 who still die of thirst never had water within 2 m in need: that is what is left (side item 37).
+
+## The second batch (4.4n): seeds 91–106 (`logs/analysis.md`, `logs/analysis-wide.md`)
+
+At hand meant within 0.4 m here.
 
 | | expected | P | P0 | p | |
 |---|---|---|---|---|---|
@@ -34,4 +50,4 @@ The pull fell on every plant at hand, as in the pilot (D-141). It passed its rul
 I expected the correction to cost lives. It saved more: a hungry founder that no longer chews at bare trees goes on to find food.
 
 ## Run again
-`node experiments/P4-swallowing/swallow.ts <seed> <P|P0|W> <throw>` (15 s each; `run.json` sends the second batch to GitHub's machines), then `analyse.ts analysis P0` and `analyse.ts analysis-wide W`. `meals.ts <seed> <P|P0>` shows what the meals are.
+`node experiments/P4-swallowing/swallow.ts <seed> <P|P0|T|W> <throw>` (15 s each; `run-reach.json` sends the third batch to GitHub's machines), then `analyse.ts analysis-reach T` and `analyse.ts analysis-reach-none P0`. The second batch's P is today's T, but for 4.4o. `meals.ts <seed> <P|P0>` shows what the meals are.

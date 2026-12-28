@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 interface Run {
   seed: number;
-  arm: 'P' | 'P0' | 'W';
+  arm: 'P' | 'P0' | 'T' | 'W';
   die: number;
   alives: number[];
   deaths: number[];
@@ -28,7 +28,9 @@ interface Run {
 
 const here = new URL('.', import.meta.url).pathname;
 const Q = process.argv[3] ?? 'P0';
-const WHAT: Record<string, string> = { P0: '`swallowingPull: false`', W: 'by script, the pull toward plants that show no food too' };
+const WHAT: Record<string, string> = { P0: '`swallowingPull: false`', T: 'by script, the pull within 0.4 m (4.4n as first merged)', W: 'by script, the pull toward plants that show no food too' };
+/** At hand, as swallow.ts counted it: within reach, 2 m; the second batch, before 4.4p, counted 0.4 m (its analyses are in logs/). */
+const AT_HAND = 'within reach (2 m)';
 const runs = readdirSync(`${here}out`).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(`${here}out/${f}`, 'utf8')) as Run);
 const seeds = [...new Set(runs.map((r) => r.seed))].sort((a, b) => a - b);
 const dice = [...new Set(runs.map((r) => r.die))].sort((a, b) => a - b);
@@ -52,7 +54,7 @@ function signFlip(d: number[]): number {
 const lines = [
   `# 4.4n in founders' lives: seeds ${seeds.join(', ')}, throws ${dice.join(', ')}, 100 founders, ${runs[0].alives.length} days`,
   '',
-  `Written by \`analyse.ts\` from \`out/\` (${of('P').length} runs of P, as built; ${of(Q).length} of ${Q}, ${WHAT[Q]}). In need: a felt thirst or hunger of 1/3 or more. At hand: within 0.4 m. p: an exact two-sided sign-flip over the seeds, each seed's throws pooled.`,
+  `Written by \`analyse.ts\` from \`out/\` (${of('P').length} runs of P, as built; ${of(Q).length} of ${Q}, ${WHAT[Q]}). In need: a felt thirst or hunger of 1/3 or more. At hand: ${AT_HAND}. p: an exact two-sided sign-flip over the seeds, each seed's throws pooled.`,
   '',
   '## 1. In need, with the thing at hand: is it taken?',
   '',
