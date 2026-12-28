@@ -80,7 +80,7 @@ Scheduled sessions build the project while the owner is away; he doesn't code. A
 5. **Push as you go.** Commit and push whenever a piece passes its tests, so a run cut off by a usage limit leaves its work on GitHub.
 6. **At an owner decision** (the list above): write the question under "Decisions needed from the owner" in `STATUS.md`, merge whatever doesn't need his answer, and hold only what does. A later run that finds the next milestone waiting on him takes an item from "Work while a question waits" instead of stopping (D-065).
 7. **Log the run.** Before merging, add one line to `docs/RUNS.md`: date and time (US Central), milestone, outcome, and pull request. Runs that stop at once (rule 1) don't log.
-8. **Spend carefully.** The owner's usage limits are the project's budget. Batch checks into few commands; don't probe what a test already shows. **Never print `DESIGN.md`, `DECISIONS.md`, `TUNING_LOG.md`, `HISTORY.md`, `MAP.md` or `RUNS.md` whole** (`DESIGN.md` alone is 494 KB): grep the headings, then read the section; for `RUNS.md`, the last lines (D-100).
+8. **Spend carefully.** The owner's usage limits are the project's budget. Batch checks into few commands; don't probe what a test already shows. **Heavy computing goes to GitHub's machines** (D-140, the owner's yes of 2026-12-27): anything over about 20 minutes on this workspace's two cores. **Never print `DESIGN.md`, `DECISIONS.md`, `TUNING_LOG.md`, `HISTORY.md`, `MAP.md` or `RUNS.md` whole** (`DESIGN.md` alone is 494 KB): grep the headings, then read the section; for `RUNS.md`, the last lines (D-100).
 9. **End with three plain sentences at most**, the first being any question waiting on him (D-065): what was built, what to look at on the page, and anything that needs him or that he should hear about (such as a new mechanism added without waiting, D-034).
 
 ## Chained runs
@@ -122,6 +122,8 @@ npm run bench              speed benchmark (`node bench/math.ts` times the math 
 node tests/cross-engine/print-digests.ts    run with `bun` too and diff: two engines must print the same
 npm run experiment -- experiments/<id>/spec.json
 npm run build:site         build the viewer page into dist/site/ (open it through any static web server)
+node scripts/compute.ts send <name> <spec.json>    run many commands on GitHub's machines (commit first; a preregistration is pushed before)
+node scripts/compute.ts fetch <name> [minutes]     bring their results back into place and delete both branches
 ```
 
 ## How a mechanism gets added (kernel contract, `DESIGN.md` §1.5)

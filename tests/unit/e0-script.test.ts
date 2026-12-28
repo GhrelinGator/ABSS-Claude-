@@ -221,6 +221,25 @@ test('no wolf or big cat where it is safe; the valley’s own where it is not', 
   assert.ok(predators(danger) >= n - 1);
 });
 
+test('a wound that would bleed anyone dry in minutes kills no one, however small; no litter lies about home', () => {
+  const v = open(start, RAISING);
+  const { agents } = v.sim.state;
+  const small = persons(v.sim)[0];
+  // As small as a child of one: a sixth of an adult's lean mass, and what it built.
+  for (const c of ['leanKg', 'leanBuiltKg', 'water', 'energy']) f64(v.sim, c)[small] /= 6;
+  const id = agents.id.data[small];
+  for (let t = 0; t < DAY; t++) {
+    for (const s of persons(v.sim)) f64(v.sim, 'bleedMlMin')[s] = 500;
+    stepSim(v.sim, 1);
+  }
+  assert.equal(persons(v.sim).length, 16);
+  assert.ok(agents.slotOf(id) >= 0);
+  const { widthCells: W } = v.sim.config.world;
+  const litter = v.sim.state.world.layer<Float32Array>('materials.litter');
+  for (const d of [-3, 0, 3]) assert.ok(litter[v.meta.home + d] < 1e-3 && litter[v.meta.home + d * W] < 1e-3);
+  assert.ok(litter[v.meta.home + 20] > 0);
+});
+
 test('births are at least 24 days apart: pregnancies beyond that wait at their first day', () => {
   const v = open(start, RAISING);
   const { agents } = v.sim.state;

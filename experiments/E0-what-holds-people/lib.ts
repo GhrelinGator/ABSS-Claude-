@@ -28,6 +28,7 @@ import { Looks, PerceptSource } from '../../src/sim/mind/perception.ts';
 import type { Percepts } from '../../src/sim/mind/perception.ts';
 import { AnimalKind } from '../../src/sim/world/animals.ts';
 import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
+import { MATERIAL_LAYERS } from '../../src/sim/world/materials.ts';
 import { PLANT_SPECIES, coverLayer, foodLayer } from '../../src/sim/world/plants.ts';
 import { POOL_LAYERS } from '../../src/sim/world/pools.ts';
 import { Soil, TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
@@ -53,9 +54,13 @@ export const E0 = {
   coreFrom: 36.6,
   coreTo: 37.8,
   shellFrom: 32,
-  /** Blood missing is held at this share of the volume (40% kills), bleeding at this rate, infection of a wound at this severity (1 kills), poison at this share of a lethal strength. */
+  /**
+   * Blood missing is held at this share of the volume (40% kills), bleeding at this share of it a minute (15 ml of an adult's
+   * 4.5 L; as 15 ml for everyone, as first rehearsed, it bled small children to death within a step), infection of a wound at
+   * this severity (1 kills), poison at this share of a lethal strength.
+   */
   bloodLost: 0.2,
-  bleedMlMin: 15,
+  bleedShare: 1 / 300,
   infection: 0.5,
   poison: 0.6,
   /** Where need is not felt: fat for this many days of rest, the stomach this full, no water missing. */
@@ -70,6 +75,8 @@ export const E0 = {
   homeM: 40,
   /** On a night of finding their own way, this share of people, drawn afresh each dusk, is not brought. */
   ownWay: 0.25,
+  /** The ground this near home is trodden bare of litter, so that no grass fire takes a sleeping village (one took 22 of 23 in the rehearsal). */
+  clearedM: 300,
   /** A pool every this many cells each way, where water is in many places: in sight (400 m) from everywhere. */
   poolEvery: 5,
   poolDepthM: 0.5,
@@ -293,6 +300,7 @@ function before(v: Village): SystemDef {
       let pools: number[] | null = null;
       const nutCover = world.layer<Float32Array>(coverLayer(NUT));
       const nutFood = world.layer<Float32Array>(foodLayer(NUT));
+      const litter = world.layer<Float32Array>(MATERIAL_LAYERS.litter);
       const grove = (k: number, then: (cell: number) => void) => {
         for (let dj = -E0.groveCells; dj <= E0.groveCells; dj++) {
           for (let di = -E0.groveCells; di <= E0.groveCells; di++) {
@@ -315,6 +323,12 @@ function before(v: Village): SystemDef {
           }
         }
         const dawn = sim.state.tick % sim.config.time.ticksPerDay === 0;
+        if (dawn) {
+          const r = Math.floor(E0.clearedM / sim.config.world.cellSizeM);
+          const hi = meta.home % W;
+          const hj = (meta.home - hi) / W;
+          for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (di * di + dj * dj <= r * r) litter[(hj + dj) * W + hi + di] = 0;
+        }
         if (dawn || kept.pools.length === 0) {
           for (const k of pools) {
             // Each dawn the grove bears again; at an opening in the day, only one that was not there yet does.
@@ -615,7 +629,7 @@ function net(v: Village): SystemDef {
           const volume = bloodVolumeL(lean[slot]);
           blood[slot] -= back(5, blood[slot] - E0.bloodLost * volume, S.healing);
           if (S.healing > 0) {
-            const drip = E0.bleedMlMin / S.healing;
+            const drip = (E0.bleedShare * 1000 * volume) / S.healing;
             if (bleed[slot] > drip) bleed[slot] = drip;
             const seep = (0.1 * volume) / S.healing;
             if (leak[slot] > seep) leak[slot] = seep;

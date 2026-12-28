@@ -1536,3 +1536,16 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Already plain in the raised villages:** a crowd at a spring. Company 75–83% of waking time, of which 0.2–1.3 points are more than sharing a place would bring; no pecking order; 2,900–6,100 blows a year among 38 people.
 - **Computing:** a village-year of 38 people takes about 14 s on a free core, so the 24 valleys are about 9–10 core-hours. Running them on GitHub's own machines (free for a public repository) was stopped by the session's safety check and put to the owner.
 - **Null-model re-run:** each test's null is a copy of the same village (`PREREGISTRATION.md`); nothing is claimed yet.
+
+### D-140: Experiments can run on GitHub's machines
+- **Date:** 2026-12-27 · **Status:** Accepted
+- **Who:** the owner: "Yeah, run it on GitHub" (2026-12-27, 9:44 pm US Eastern). The session's safety check had stopped the first try, and he was asked whether to add a workflow file to the repository and run E0 there. Built by Opus 5.6 in his chat session.
+- **What:** `.github/workflows/compute.yml` and `scripts/compute.ts`. `send` pushes the commit you are on, with a list of commands, as branch `compute/<name>`; that starts up to 16 machines of four cores each; what they wrote comes back on branch `results/<name>`; `fetch` puts it in place and deletes both branches.
+- **Why it is allowed and free:** standard machines cost nothing for a public repository, 20 at once on the free plan (GitHub's documentation, read 2026-12-27), and the terms ask that the work belong to the repository's own project. If the repository is ever made private, stop: it would then use up a monthly allowance.
+- **Rules:**
+  1. Only this project's own experiments, tests, benchmarks and scripts; the tool refuses anything else.
+  2. Commit first: what runs is the commit that was sent. **A preregistration is pushed before the real run is sent.**
+  3. At most 16 machines at once, so the tests on every push never wait. `checks` does not run on `compute/` branches, and those are never merged.
+  4. Bring back small files. The simulation gives the same bits everywhere (D-013), so a big save is made again, not carried.
+  5. Only the job that saves the results may write to the repository, and only a `results/` branch.
+- **What it changes:** computing is no longer what an experiment costs. What is left is Claude's reading and writing, so experiments can be large when the question needs it, not because they can be.
