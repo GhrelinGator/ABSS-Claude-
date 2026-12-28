@@ -1519,3 +1519,20 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Checked:** `tests/unit/burial.test.ts` (4 tests). Two practice villages of E0, raised 25 years to 38 people each, hold **358 and 609 pieces of stone**.
 - **Null-model re-run:** the pipeline without `world.burial` is the world before, to the bit; no social outcome is involved.
 - **Left of side item 30:** the long run itself (500 founders, 240 days, memory by month, a save midway, Node and Bun alike).
+
+### D-139: E0 built and rehearsed; what the rehearsal changed in its plan
+- **Date:** 2026-12-27 · **Status:** Accepted; the preregistration binds (`experiments/E0-what-holds-people/PREREGISTRATION.md`)
+- **Who:** the owner's "Go ahead and do that now, while we have more usage space" (D-136); Opus 5.6, his chat session ([F]). Everything here is experiment only; nothing in `src/sim/` changed for it.
+- **Built** (E0.1, E0.2): `lib.ts` (site, net, oasis, dusk, births, love for the closest three, strangers, the valley's own predators, saving and opening a village to the bit), `futures.ts`, `watch.ts`, `valley.ts` (resumable), `analyse.ts`; `src/analysis/detectors/together.ts` (company beyond chance, arriving together) and `pecking.ts`, each with a control and a null; 18 tests.
+- **What the rehearsal found, on two throwaway valleys, and what it changed:**
+  1. *With water alone at home,* people spent the day away and the script supplied 86% of their water. → **Home is an oasis:** a pool and a grove that bears each dawn, eaten and drunk from by their own acts; "need" is food and water together.
+  2. *A sip teaches the wrong lesson.* Living beside a pool, minds drank at no thirst, filed water as doing nothing, and passed it by when thirsty (a drink worth less than nothing in 98% of thirsty choices beside the pool). → They **arrive thirsty**, and the first drink of a thirsty life is put to the lips, once.
+  3. *A night's cold is blamed on whatever was done at dusk* (after an evening drink, minds expected 0.2 to 0.4 more cold of drinking), and shivering took a third of what they ate. → **Everyone is kept warm.** Warmth is not one of the reasons tested.
+  4. *At a thirst held at 0.4* (6% of body mass) a drink was seldom worth it and the net gave up to half the water; **at 10% it gives 1–3%**, and people drink by themselves. Set by the plan's own check on the script's share, not by who stays together.
+  5. *The three "strongest bonds"* would always be whoever was in sight, since a bond fades by the day. → **The closest are those most time was spent with,** among bonds not yet faded.
+  6. The net's first form held a child to its last weight, not its growing body, and starved 13; mended and tested.
+  7. Births one in 30 days (in 40, villages reached 23 people). A village of 16 is 38 after 25 years, 21 grown.
+- **Smaller than planned, for time:** three years with the gates open (five in many places), two after the reason goes; learning from others and pulling the supports by degrees wait for a second part. Bigger in one way: need is two needs.
+- **Already plain in the raised villages:** a crowd at a spring. Company 75–83% of waking time, of which 0.2–1.3 points are more than sharing a place would bring; no pecking order; 2,900–6,100 blows a year among 38 people.
+- **Computing:** a village-year of 38 people takes about 14 s on a free core, so the 24 valleys are about 9–10 core-hours. Running them on GitHub's own machines (free for a public repository) was stopped by the session's safety check and put to the owner.
+- **Null-model re-run:** each test's null is a copy of the same village (`PREREGISTRATION.md`); nothing is claimed yet.
