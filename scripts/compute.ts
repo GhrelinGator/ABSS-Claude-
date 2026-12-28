@@ -2,14 +2,15 @@
 // .github/workflows/compute.yml. For a public repository they are free: here up to 16 at once, four cores each.
 //
 //   node scripts/compute.ts send <name> <spec.json>    push HEAD with the spec as branch compute/<name>: the runs start
-//   node scripts/compute.ts fetch <name> [minutes]     wait for branch results/<name>, put the files in place, delete both branches
+//   node scripts/compute.ts fetch <name> [minutes]     wait for what that commit wrote, on branch results/<name>, and put it in place
 //
 // The spec: { "commands": ["experiments/x/run.ts 11 A", …],   each run with node, from the repository's root
 //             "keep": ["experiments/x/out"],                  folders (or files) to bring back
 //             "perMachine": 8, "atOnce": 4, "minutes": 60 }   commands to a machine, how many side by side, its time limit
 //
 // What runs is the commit that was sent, so commit first. The sim gives the same bits on every machine (D-013), so a run
-// there is a run here. Only the project's own experiments and tests: GitHub's terms ask that, and it is the owner's
+// there is a run here. Both branches stay (a session's workspace may not delete branches) and the next run of that name
+// writes over them, so use a few names again and again. Only the project's own experiments and tests: GitHub's terms ask that, and it is the owner's
 // account. On GitHub, the workflow calls `plan` and `run <machine>`.
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -79,14 +80,21 @@ if (mode === 'plan') {
 } else if (mode === 'fetch') {
   const until = Date.now() + Number(extra ?? 9) * 60_000;
   const ref = `refs/heads/results/${name}`;
-  while (git(['ls-remote', 'origin', ref]) === '') {
+  const sent = git(['ls-remote', 'origin', `refs/heads/compute/${name}`]).split('\t')[0];
+  if (sent === '') throw new Error(`Nothing was sent as compute/${name}.`);
+  // What is there may be an earlier run's: its message names the commit it ran.
+  const there = (): boolean => {
+    if (git(['ls-remote', 'origin', ref]) === '') return false;
+    git(['fetch', '-q', 'origin', ref]);
+    return git(['log', '-1', '--format=%s', 'FETCH_HEAD']).endsWith(` at ${sent}`);
+  };
+  while (!there()) {
     if (Date.now() > until) {
       console.log('not there yet');
       process.exit(2);
     }
     await new Promise((r) => setTimeout(r, 15_000));
   }
-  git(['fetch', '-q', 'origin', ref]);
   const files = git(['ls-tree', '-r', '--name-only', 'FETCH_HEAD']).split('\n').filter((f) => f !== '');
   const logs: string[] = [];
   let placed = 0;
@@ -101,7 +109,6 @@ if (mode === 'plan') {
     }
   }
   writeFileSync(`/tmp/compute-${name.replaceAll('/', '-')}.log`, logs.join(''));
-  git(['push', 'origin', '--delete', `refs/heads/compute/${name}`, ref]);
   console.log(`${placed} files in place, ${logs.length} commands' output in /tmp/compute-${name.replaceAll('/', '-')}.log`);
 } else {
   console.error('Usage: node scripts/compute.ts send <name> <spec.json> | fetch <name> [minutes]');

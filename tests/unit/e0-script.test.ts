@@ -37,7 +37,7 @@ const predators = (v: Village) => {
   return n;
 };
 
-test('the site: dry land, no river, lake or spring within 2.5 km; eight women and eight men, thirsty, at home', () => {
+test('the site: dry land, no river, lake or spring within 2.5 km; the eight youngest women and men, thirsty, at home', () => {
   const { sim, meta } = village;
   const { widthCells: W, cellSizeM: cs } = sim.config.world;
   const kind = sim.state.world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind);
@@ -240,7 +240,7 @@ test('a wound that would bleed anyone dry in minutes kills no one, however small
   assert.ok(litter[v.meta.home + 20] > 0);
 });
 
-test('births are at least 24 days apart: pregnancies beyond that wait at their first day', () => {
+test('births are at least 30 days apart: pregnancies beyond that wait at their first day', () => {
   const v = open(start, RAISING);
   const { agents } = v.sim.state;
   const women = persons(v.sim).filter((s) => agents.column<Uint8Array>('sex').data[s] === 1);

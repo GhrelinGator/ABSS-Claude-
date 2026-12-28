@@ -123,7 +123,7 @@ node tests/cross-engine/print-digests.ts    run with `bun` too and diff: two eng
 npm run experiment -- experiments/<id>/spec.json
 npm run build:site         build the viewer page into dist/site/ (open it through any static web server)
 node scripts/compute.ts send <name> <spec.json>    run many commands on GitHub's machines (commit first; a preregistration is pushed before)
-node scripts/compute.ts fetch <name> [minutes]     bring their results back into place and delete both branches
+node scripts/compute.ts fetch <name> [minutes]     wait for their results and put them in place
 ```
 
 ## How a mechanism gets added (kernel contract, `DESIGN.md` §1.5)

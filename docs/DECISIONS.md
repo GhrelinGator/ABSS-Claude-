@@ -1540,7 +1540,7 @@ Format: ID, date, status, decision, why, alternatives considered.
 ### D-140: Experiments can run on GitHub's machines
 - **Date:** 2026-12-27 · **Status:** Accepted
 - **Who:** the owner: "Yeah, run it on GitHub" (2026-12-27, 9:44 pm US Eastern). The session's safety check had stopped the first try, and he was asked whether to add a workflow file to the repository and run E0 there. Built by Opus 5.6 in his chat session.
-- **What:** `.github/workflows/compute.yml` and `scripts/compute.ts`. `send` pushes the commit you are on, with a list of commands, as branch `compute/<name>`; that starts up to 16 machines of four cores each; what they wrote comes back on branch `results/<name>`; `fetch` puts it in place and deletes both branches.
+- **What:** `.github/workflows/compute.yml` and `scripts/compute.ts`. `send` pushes the commit you are on, with a list of commands, as branch `compute/<name>`; that starts up to 16 machines of four cores each; what they wrote comes back on branch `results/<name>`; `fetch` puts it in place. Both branches stay, because a session's workspace may not delete branches (refused, 2026-12-27), and the next run of the same name writes over them: **use a few names again and again.** The owner can delete them on GitHub at any time; nothing needs them.
 - **Why it is allowed and free:** standard machines cost nothing for a public repository, 20 at once on the free plan (GitHub's documentation, read 2026-12-27), and the terms ask that the work belong to the repository's own project. If the repository is ever made private, stop: it would then use up a monthly allowance.
 - **Rules:**
   1. Only this project's own experiments, tests, benchmarks and scripts; the tool refuses anything else.

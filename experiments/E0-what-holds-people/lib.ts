@@ -68,8 +68,8 @@ export const E0 = {
   easyFill: 0.7,
   /** Infants go where their mother goes until this age, years. */
   carriedUntil: 2.5,
-  /** At most one birth in this many days: the pregnancies beyond it wait at their first day. In 30, as first rehearsed, the founding mothers were past bearing before their few daughters could take over, and villages ended with three to nine young children. */
-  birthEveryDays: 24,
+  /** At most one birth in this many days: the pregnancies beyond it wait at their first day. */
+  birthEveryDays: 30,
   /** Everyone is brought home at this share of the day (18:14), if farther than `homeM`. */
   duskAt: 0.76,
   homeM: 40,
@@ -796,7 +796,7 @@ export function forgetPersons(sim: Sim): number {
 
 const noGifts = (): Given => ({ netKcal: 0, netWaterKg: 0, netWarmTicks: 0, personTicks: 0, each: new Map() });
 
-/** Eight women and eight men with blank minds at the valley's home on its first day; null if the valley has no site. */
+/** The eight youngest women and eight youngest men of the 80 founders the valley draws, with blank minds, at its home on its first day; null if the valley has no site. (Drawn at any age, the mothers were past bearing by year 16 and villages ended with hardly a child under ten: the rehearsal, D-139.) */
 export function begin(seed: number, rules: Rules = RAISING): Village | null {
   const v = { rules, given: noGifts() } as Village;
   v.meta = { seed, home: 0, wells: [], founders: [], born: [], nextBirthAt: 0, lessons: {} };
@@ -814,7 +814,7 @@ export function begin(seed: number, rules: Rules = RAISING): Village | null {
   const sex = agents.column<Uint8Array>('sex').data;
   const [hx, hy] = spot(v.sim, home);
   const want = [0, E0.women, E0.men];
-  for (const s of persons(v.sim)) {
+  for (const s of persons(v.sim).sort((a, b) => ageOf(v.sim, a) - ageOf(v.sim, b) || a - b)) {
     if (want[sex[s]] > 0) {
       want[sex[s]]--;
       const id = agents.id.data[s];
