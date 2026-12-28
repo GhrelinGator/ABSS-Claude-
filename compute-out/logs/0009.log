@@ -1,0 +1,4 @@
+1013 milk whole {"born":3,"died":0,"infantDeaths":0,"years":4,"alive":48}
+1013 milk food-0 {"born":3,"died":2,"infantDeaths":1,"years":4,"alive":46}
+1013 milk water-0 {"born":3,"died":0,"infantDeaths":0,"years":4,"alive":48}
+1013 milk fed-0 {"born":3,"died":2,"infantDeaths":1,"years":4,"alive":46}

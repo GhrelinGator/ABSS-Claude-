@@ -1,0 +1,4 @@
+1011 any whole {"born":1,"died":1,"infantDeaths":0,"years":4,"alive":46}
+1011 any food-0 {"born":1,"died":4,"infantDeaths":1,"years":4,"alive":43}
+1011 any water-0 {"born":0,"died":3,"infantDeaths":0,"years":4,"alive":43}
+1011 any fed-0 {"born":2,"died":5,"infantDeaths":2,"years":4,"alive":43}

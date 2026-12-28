@@ -1,0 +1,4 @@
+1016 milk whole {"born":5,"died":1,"infantDeaths":1,"years":4,"alive":54}
+1016 milk food-0 {"born":5,"died":2,"infantDeaths":1,"years":4,"alive":53}
+1016 milk water-0 {"born":6,"died":2,"infantDeaths":1,"years":4,"alive":54}
+1016 milk fed-0 {"born":6,"died":3,"infantDeaths":1,"years":4,"alive":53}
