@@ -315,3 +315,12 @@ export function classKind(c: number): number {
 export function classWhat(c: number): number {
   return c >= 0 && c < BUILT.whatOf.length ? BUILT.whatOf[c] : -1;
 }
+
+/**
+ * Is there food in sight in class `c`: a plant bearing (its edible part above ground, §4.8), a carcass, or a portion of
+ * food (§5.9.5)? A plant in leaf or bare shows none, and one that keeps its food underground never does.
+ */
+export function showsFood(c: number): boolean {
+  const kind = classKind(c);
+  return kind === ClassKind.PLANT ? c === plantClass(BUILT.whatOf[c], PlantLook.BEARING) : kind === ClassKind.CARCASS || kind === ClassKind.FOOD;
+}

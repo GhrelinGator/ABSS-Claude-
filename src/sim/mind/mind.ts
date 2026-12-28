@@ -18,7 +18,7 @@ import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, PERSON_PLACE,
 import { CHOICE, Candidates, DEFAULT_CHOICE_DIALS, PREDICTION_LENGTH, choose, gatherCandidates, interrupts } from './choice.ts';
 import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
-import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload } from './cues.ts';
+import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload, showsFood } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
 import { Looks, PerceptSource, Percepts, createPerception, declarePerception, placeColumnsOf, placeIndex, touchClass } from './perception.ts';
 import { createMemory, declareMemory, keyOf } from './memory.ts';
@@ -67,8 +67,8 @@ export interface HidesOptions {
 }
 
 /**
- * Whether a thirsty body is drawn to the water at hand and a hungry one to the food at hand (§4.21); false is its null
- * model. Default true.
+ * Whether a thirsty body is drawn to the water at hand and a hungry one to the food in sight at hand (§4.21); false is
+ * its null model. Default true.
  */
 export interface SwallowingOptions {
   swallowingPull?: boolean;
@@ -151,9 +151,9 @@ export function sucklingTerm(cands: Candidates, dial: number, u: number): void {
 
 /**
  * swallowingPull (§4.21.2): for a chooser with the dial at `dial`, its hunger at `hunger` and its thirst at `thirst`,
- * consume within 0.4 m gains max(0, dial) × need² on the candidate's innate term: on water the need is thirst, on a
- * plant, a carcass or a portion of food (lying or held) hunger. A person, what is farther off, what is remembered or
- * heard of (it carries the place it is at), and every other candidate, gains nothing.
+ * consume within 0.4 m gains max(0, dial) × need² on the candidate's innate term: on water the need is thirst, on food
+ * in sight (a plant bearing, a carcass, a portion lying or held) hunger. A plant that shows no food, a person, what is
+ * farther off, what is remembered or heard of (it carries the place it is at), and every other candidate, gains nothing.
  */
 export function swallowingTerm(cands: Candidates, dial: number, hunger: number, thirst: number): void {
   if (!(dial > 0) || !(hunger > 0 || thirst > 0)) return;
@@ -163,9 +163,9 @@ export function swallowingTerm(cands: Candidates, dial: number, hunger: number, 
     if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || !(cands.dist[i] <= ACTS.touchM)) continue;
     const c = cands.cue[i];
     if (cueKind(c) !== CueKind.CLASS || cands.source[i] === PerceptSource.AGENT) continue;
-    const kind = classKind(cuePayload(c));
-    if (kind === ClassKind.WATER) cands.innate[i] += wet;
-    else if (kind === ClassKind.PLANT || kind === ClassKind.CARCASS || kind === ClassKind.FOOD) cands.innate[i] += solid;
+    const thing = cuePayload(c);
+    if (classKind(thing) === ClassKind.WATER) cands.innate[i] += wet;
+    else if (showsFood(thing)) cands.innate[i] += solid;
   }
 }
 

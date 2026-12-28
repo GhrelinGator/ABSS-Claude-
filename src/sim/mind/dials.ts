@@ -169,8 +169,8 @@ export const NEED_CONTEXT: DialDef = defineDial({ name: 'needContext', min: 0, m
 // Swallowing what is at hand in need (§4.21, Q31 answered by D-143): floored at its neutral 0, like sucklingPull.
 // ALIBI: a lone animal that has never met food or water, and whose throat takes water when it is dry and food when it is
 // empty, is fed and watered by its first meeting with either, where one that waits to have learned dies beside them; no
-// other animal is needed. Adds to the value of consume within 0.4 m, on water × thirst squared, on a plant, a carcass or
-// a portion of food × hunger squared (§4.21.2); at 0 it adds nothing. It says nothing of what is good to eat.
+// other animal is needed. Adds to the value of consume within 0.4 m, on water × thirst squared, on food in sight (a plant
+// bearing, a carcass, a portion) × hunger squared (§4.21.2); at 0 it adds nothing. It says nothing of what is good to eat.
 export const SWALLOWING_PULL: DialDef = defineDial({ name: 'swallowingPull', min: 0, max: 4, neutral: 0 });
 
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */

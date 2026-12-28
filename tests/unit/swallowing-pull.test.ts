@@ -1,7 +1,8 @@
 // What is at the mouth is swallowed in need (docs/DESIGN.md §4.21, the owner's answer to Q31, D-143): `swallowingPull`
 // is on the genome, floored at its neutral 0 and drawn for founders from 0 up. Within 0.4 m, drinking gains the dial ×
-// thirst squared and eating the dial × hunger squared, whatever the food is; what is farther off, remembered or heard
-// of, a person, and every other act, gains nothing. A young body against someone has that body at its mouth.
+// thirst squared and eating food in sight the dial × hunger squared, whatever the food is; a plant that shows none, what
+// is farther off, remembered or heard of, a person, and every other act, gains nothing. A young body against someone has
+// that body at its mouth.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -11,7 +12,7 @@ import { DialIndex, GENETICS_COLUMNS, GENE_DIALS } from '../../src/sim/body/gene
 import { ACTS, ACT_COLUMNS, Act } from '../../src/sim/mind/acts.ts';
 import { BLANK_PREDICTOR, Candidates, choose } from '../../src/sim/mind/choice.ts';
 import { CHANNELS, Channel } from '../../src/sim/mind/interoception.ts';
-import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload } from '../../src/sim/mind/cues.ts';
+import { ClassKind, CueKind, PERCEIVED_CLASSES, PlantLook, SELF_CUE, classKind, classWhat, cue, cueKind, cuePayload, plantClass, showsFood } from '../../src/sim/mind/cues.ts';
 import { MIND_DIAL_DEFAULTS, NEED_CONTEXT, SUCKLING_PULL, SWALLOWING_PULL } from '../../src/sim/mind/dials.ts';
 import { createMemory } from '../../src/sim/mind/memory.ts';
 import type { Memory } from '../../src/sim/mind/memory.ts';
@@ -20,16 +21,20 @@ import type { MindOptions } from '../../src/sim/mind/mind.ts';
 import { PerceptSource, Percepts } from '../../src/sim/mind/perception.ts';
 import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
 import { createSim, hashSim, stepSim } from '../../src/sim/sim.ts';
+import { PLANT_SPECIES } from '../../src/sim/world/plants.ts';
 
 const close = (a: number, b: number, eps = 1e-12) => Math.abs(a - b) <= eps;
-const CLASSES = 400;
 /** The first class of the catalogue of kind `kind`, as a cue. */
 function aCue(kind: number): number {
-  for (let c = 0; c < CLASSES; c++) if (classKind(c) === kind) return cue(CueKind.CLASS, c);
+  for (let c = 0; c < PERCEIVED_CLASSES.length; c++) if (classKind(c) === kind) return cue(CueKind.CLASS, c);
   throw new Error(`no class of kind ${kind}`);
 }
 const WATER = aCue(ClassKind.WATER);
-const PLANT = aCue(ClassKind.PLANT);
+const BERRY = PLANT_SPECIES.findIndex((s) => s.name === 'berry');
+const PLANT = cue(CueKind.CLASS, plantClass(BERRY, PlantLook.BEARING));
+const IN_LEAF = cue(CueKind.CLASS, plantClass(BERRY, PlantLook.LEAF));
+const BARE = cue(CueKind.CLASS, plantClass(BERRY, PlantLook.BARE));
+const TUBER = cue(CueKind.CLASS, plantClass(PLANT_SPECIES.findIndex((s) => s.name === 'tuber'), PlantLook.LEAF));
 const CARCASS = aCue(ClassKind.CARCASS);
 const FOOD = aCue(ClassKind.FOOD);
 
@@ -53,7 +58,7 @@ test('the term: at hand, water gains by thirst and every food by hunger, the dia
   const fill = () => {
     cands.n = 0;
     cands.add(Act.CONSUME, WATER, PerceptSource.CELL, 5, 0, 0, 0); // the water it stands in
-    cands.add(Act.CONSUME, PLANT, PerceptSource.CELL, 5, 0, 0, 0); // a plant of the cell it stands in
+    cands.add(Act.CONSUME, PLANT, PerceptSource.CELL, 5, 0, 0, 0); // a bush bearing in the cell it stands in
     cands.add(Act.CONSUME, CARCASS, PerceptSource.OBJECT, 6, 0, 0, ACTS.touchM); // a carcass within touch
     cands.add(Act.CONSUME, FOOD, PerceptSource.OBJECT, 7, 0, 0, 0); // a portion held
     cands.add(Act.CONSUME, WATER, PerceptSource.CELL, 8, 0, 0, 0.5); // just out of reach
@@ -62,6 +67,7 @@ test('the term: at hand, water gains by thirst and every food by hunger, the dia
     cands.add(Act.APPROACH, WATER, PerceptSource.CELL, 5, 0, 0, 0);
     cands.add(Act.CONSUME, WATER, PerceptSource.CELL, 5, 0, 0, 0, place); // remembered, and it stands there
     cands.add(Act.REST, SELF_CUE, 0, 0, 0, 0, 0);
+    for (const c of [IN_LEAF, BARE, TUBER]) cands.add(Act.CONSUME, c, PerceptSource.CELL, 5, 0, 0, 0); // plants with nothing in sight to eat
   };
   // [dial, hunger, thirst] → what water at hand gains, what each food at hand gains.
   const cases: [number, number, number, number, number][] = [
@@ -116,6 +122,15 @@ test('in choice: a thirsty blank mind drinks and a hungry one eats; a sated one 
   assert.ok(sated[2] + sated[3] > 800, `a sated body rests or walks as often as before (${sated})`);
 });
 
+test('of every class there is, the ones that show food are plants bearing, carcasses and portions', () => {
+  for (let c = 0; c < PERCEIVED_CLASSES.length; c++) {
+    const name = PERCEIVED_CLASSES[c].name;
+    const expected = /, bearing$|^carcass$|, a portion$|^meat, a piece$/.test(name);
+    assert.equal(showsFood(c), expected, name);
+    if (classKind(c) === ClassKind.PLANT && showsFood(c)) assert.equal(c, plantClass(classWhat(c), PlantLook.BEARING), name);
+  }
+});
+
 test('a young body against someone: that body is at its mouth, not the ground', () => {
   const look = new Percepts();
   const add = (source: number, dist: number) => {
@@ -159,8 +174,8 @@ test('founders in the real pipeline: deterministic; it changes the run; at every
   assert.equal(hashSim(founders({}, 2, 0)), hashSim(founders({ swallowingPull: false }, 2, 0)), 'at 0 on every body, the ablation');
 });
 
-test('a hungry founder with food at hand eats; without the pull it mostly does not', () => {
-  // Choices made at a hunger of 0.5 or more with food within 0.4 m, in the first two days, and how many ate.
+test('a hungry founder with food in sight at hand eats it; without the pull it mostly does not', () => {
+  // Choices made at a hunger of 0.5 or more with food in sight within 0.4 m, in the first two days, and how many ate it.
   const share = (pull: boolean) => {
     let sim: ReturnType<typeof founders>;
     const open = new Set<number>();
@@ -170,7 +185,7 @@ test('a hungry founder with food at hand eats; without the pull it mostly does n
       own.recall = (slot, look, cands, drives, offset) => {
         m.recall!(slot, look, cands, drives, offset);
         if (drives[offset + Channel.HUNGER] < 0.5) return;
-        for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && cands.source[i] !== PerceptSource.AGENT && cands.cue[i] !== WATER && cands.place[i] === 0 && cands.dist[i] <= ACTS.touchM) open.add(slot);
+        for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && cands.source[i] !== PerceptSource.AGENT && showsFood(cuePayload(cands.cue[i])) && cands.place[i] === 0 && cands.dist[i] <= ACTS.touchM) open.add(slot);
       };
       return own;
     };
@@ -188,13 +203,13 @@ test('a hungry founder with food at hand eats; without the pull it mostly does n
       for (const s of open) {
         if (agents.alive.data[s] !== 1) continue;
         n++;
-        if (kind[s] === Act.CONSUME && cueKind(on[s]) === CueKind.CLASS && cuePayload(on[s]) !== 0) took++;
+        if (kind[s] === Act.CONSUME && cueKind(on[s]) === CueKind.CLASS && showsFood(cuePayload(on[s]))) took++;
       }
     }
     return { n, share: took / n };
   };
   const [with_, without] = [share(true), share(false)];
-  assert.ok(with_.n > 100 && without.n > 100, `choices: ${with_.n}, ${without.n}`);
-  assert.ok(with_.share > 0.6, `taken with the pull: ${with_.share.toFixed(3)}`);
+  assert.ok(with_.n > 50 && without.n > 50, `choices: ${with_.n}, ${without.n}`);
+  assert.ok(with_.share > 0.5, `taken with the pull: ${with_.share.toFixed(3)}`);
   assert.ok(without.share < 0.5 * with_.share, `without it: ${without.share.toFixed(3)}`);
 });

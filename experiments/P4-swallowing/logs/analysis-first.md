@@ -1,4 +1,4 @@
-# 4.4n in founders' lives: seeds 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, throws 0, 1, 2, 100 founders, 48 days
+# 4.4n, the first batch (the pull on every plant at hand; not merged, T-050): seeds 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, throws 0, 1, 2, 100 founders, 48 days
 
 Written by `analyse.ts` from `out/` (48 runs of P, as built; 48 of P0, `swallowingPull: false`). In need: a felt thirst or hunger of 1/3 or more. At hand: within 0.4 m. p: an exact two-sided sign-flip over the seeds, each seed's throws pooled.
 

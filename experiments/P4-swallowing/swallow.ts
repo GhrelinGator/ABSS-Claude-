@@ -1,9 +1,10 @@
 // 4.4n, what is at the mouth is swallowed in need (docs/DESIGN.md §4.21), described in founders' lives. Read-only: nothing
 // in src/ changes here, and nothing social is claimed.
 //
-//   node experiments/P4-swallowing/swallow.ts <seed> <P|P0> [die=0] [days=48]
+//   node experiments/P4-swallowing/swallow.ts <seed> <P|P0|W> [die=0] [days=48]
 //
 //   P    SIM_PIPELINE as built      P0   mindSystem(createMemory, { swallowingPull: false })
+//   W    as built, and by script the same pull toward plants that show no food too (the first batch's version, T-050)
 //   die  0: as built; 1…: every die but the land's and the weather's thrown again once founders are placed (D-126's rethrow)
 //
 // It listens through a pass-through wrapper on the mind's predictor, as experiments/P4-untried/untried.ts does: at each
@@ -19,8 +20,9 @@ import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActTally } from '../../src/sim/
 import { mindSystem } from '../../src/sim/mind/mind.ts';
 import { createMemory } from '../../src/sim/mind/memory.ts';
 import type { Memory } from '../../src/sim/mind/memory.ts';
-import { Channel } from '../../src/sim/mind/interoception.ts';
-import { ClassKind, CueKind, classKind, classWhat, cueKind, cuePayload } from '../../src/sim/mind/cues.ts';
+import { CHANNELS, Channel } from '../../src/sim/mind/interoception.ts';
+import { ClassKind, CueKind, classKind, classWhat, cueKind, cuePayload, showsFood } from '../../src/sim/mind/cues.ts';
+import { GENETICS_COLUMNS } from '../../src/sim/body/genetics.ts';
 import { BODY_COLUMNS, BODY_PARTS, Sex } from '../../src/sim/body/metabolism.ts';
 import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
 import { PLANT_SPECIES } from '../../src/sim/world/plants.ts';
@@ -29,13 +31,14 @@ const seed = Number(process.argv[2]);
 const arm = process.argv[3];
 const die = Number(process.argv[4] ?? 0);
 const DAYS = Number(process.argv[5] ?? 48);
-if (arm !== 'P' && arm !== 'P0') throw new Error(`no arm ${arm}`);
+if (arm !== 'P' && arm !== 'P0' && arm !== 'W') throw new Error(`no arm ${arm}`);
 
 /** A need presses from a third of its range (§4.20.2). */
 const PRESSING = 1 / 3;
 const is = (c: number, ...kinds: number[]) => cueKind(c) === CueKind.CLASS && kinds.includes(classKind(cuePayload(c)));
 const isWater = (c: number) => is(c, ClassKind.WATER);
 const isFood = (c: number) => is(c, ClassKind.PLANT, ClassKind.CARCASS, ClassKind.FOOD);
+const shows = (c: number) => isFood(c) && showsFood(cuePayload(c));
 const toxic = (c: number) => is(c, ClassKind.PLANT) && PLANT_SPECIES[classWhat(cuePayload(c))].toxin !== null;
 
 const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
@@ -66,13 +69,19 @@ function watch(m: Memory): Memory {
     m.recall!(slot, look, cands, drives, offset);
     const h = drives[offset + Channel.HUNGER];
     const t = drives[offset + Channel.THIRST];
+    if (arm === 'W') {
+      const more = agents.column<Float64Array>(GENETICS_COLUMNS.swallowingPull.name).data[slot] * h * h;
+      for (let i = 0; i < cands.n; i++) {
+        if (cands.act[i] === Act.CONSUME && cands.place[i] === 0 && cands.dist[i] <= ACTS.touchM && isFood(cands.cue[i]) && !showsFood(cuePayload(cands.cue[i]))) cands.innate[i] += more;
+      }
+    }
     if (h < PRESSING && t < PRESSING) return;
     const o: Open = { id: agents.id.data[slot], water: false, food: false };
     let any = false;
     for (let i = 0; i < cands.n; i++) {
       if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || cands.dist[i] > ACTS.touchM) continue;
       if (t >= PRESSING && isWater(cands.cue[i])) o.water = true;
-      if (h >= PRESSING && isFood(cands.cue[i])) o.food = true;
+      if (h >= PRESSING && shows(cands.cue[i])) o.food = true;
       if (isWater(cands.cue[i]) || isFood(cands.cue[i])) any = true;
     }
     if (!any) return;
@@ -82,7 +91,7 @@ function watch(m: Memory): Memory {
   return own;
 }
 
-const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem((sm) => watch(createMemory(sm)), { swallowingPull: arm === 'P' }) : s));
+const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem((sm) => watch(createMemory(sm)), { swallowingPull: arm !== 'P0' }) : s));
 const sim = createSim(validateConfig(raw), pipeline);
 const agents = sim.state.agents;
 const part = (name: string) => sim.state.parts.find((p) => p.name === name)!.readings!() as Float64Array;
@@ -113,6 +122,9 @@ let founderDays = 0;
 const fates: Record<number, number[]> = {};
 let toxicMeals = 0;
 let meals = 0;
+/** Meals begun in hunger: how many, and how many of them were over in one tick. */
+const hungryMeals = [0, 0];
+const meal = new Map<number, number>();
 for (let t = 1; t < DAYS * perDay; t++) {
   open.clear();
   more.clear();
@@ -123,6 +135,7 @@ for (let t = 1; t < DAYS * perDay; t++) {
     if (agents.alive.data[slot] !== 1 || agents.id.data[slot] !== o.id) continue;
     const drank = kind[slot] === Act.CONSUME && isWater(on[slot]);
     const ate = kind[slot] === Act.CONSUME && isFood(on[slot]);
+    const ateSeen = kind[slot] === Act.CONSUME && shows(on[slot]);
     began[more.get(slot)!][drank ? 0 : ate ? 1 : 2]++;
     if (ate) {
       meals++;
@@ -139,9 +152,23 @@ for (let t = 1; t < DAYS * perDay; t++) {
     if (o.food) {
       const b = beside.food[eaten.has(o.id) ? 1 : 0];
       b[0]++;
-      if (ate) b[1]++;
-      if (ate) eaten.add(o.id);
+      if (ateSeen) b[1]++;
+      if (ateSeen) eaten.add(o.id);
     }
+  }
+  // Every meal begun at a hunger of 1/3 or more, followed to the founder's next act: over in one tick, it brought nothing.
+  const start = agents.column<Float64Array>(ACT_COLUMNS.actStart.name).data;
+  const at = agents.column<Float32Array>(ACT_COLUMNS.actDrives.name).data;
+  for (let s = 0; s < agents.highWater; s++) {
+    if (agents.alive.data[s] !== 1) continue;
+    const id = agents.id.data[s];
+    const m = meal.get(id);
+    if (m !== undefined && start[s] !== m) {
+      hungryMeals[0]++;
+      if (start[s] - m <= 1) hungryMeals[1]++;
+      meal.delete(id);
+    }
+    if (kind[s] === Act.CONSUME && isFood(on[s]) && !meal.has(id) && at[s * CHANNELS + Channel.HUNGER] >= PRESSING) meal.set(id, start[s]);
   }
   const now = living();
   const gone = [...alive].filter((id) => !now.has(id));
@@ -169,7 +196,7 @@ alives.push(alive.size);
 const out = {
   seed, arm, die, days: DAYS, alives, deaths: [...deaths], fates, beside, began,
   had: had.size, everDrank: [...had].filter((id) => drunk.has(id)).length, passed: [...passed.values()],
-  meals, toxicMeals, founderDays, kcal: tally[ActTally.KCAL], waterKg: tally[ActTally.WATER_KG], hash: hashSim(sim),
+  meals, toxicMeals, hungryMeals, decisions: tally[ActTally.DECISIONS], awake: tally[ActTally.AWAKE_TICKS], founderDays, kcal: tally[ActTally.KCAL], waterKg: tally[ActTally.WATER_KG], hash: hashSim(sim),
 };
 const dir = new URL('./out/', import.meta.url).pathname;
 mkdirSync(dir, { recursive: true });
