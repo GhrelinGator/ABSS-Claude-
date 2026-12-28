@@ -68,3 +68,26 @@ If 1 fails, the mechanism does not do what it was approved for: diagnose before 
 5. Drinks: no difference near water. The diagnostic showed none (5.0% against 5.0%), so **this does not mend what Q29 was asked about**, thirsty founders passing water by.
 
 **Merged only if 1 and 2 hold.** 3 and 4 are reported and decide nothing (T4: survival is read, never tuned toward).
+
+---
+
+## Third amendment (2026-12-27, before the fourth batch)
+
+**What happened.** The third batch ran whole on seeds 27–42 (96 runs, `logs/analysis-third.md`):
+- **Prediction 1 failed:** with food within 500 m at a hunger of 1/3 or more, founders took it in 30.9% of choices with the mechanism and 30.6% without (p 0.42). **By the rule written before it, it is not merged on that batch.**
+- Prediction 2 held: 519 deaths of thirst against 497 (p 0.28).
+- Prediction 3 held: 2,060 starved against 2,391 (p < 0.001).
+- Prediction 4 held: **1,032 alive against 853** (p < 0.001; 327, 359 and 346 a throw against 274, 293 and 286), 21% more.
+- Prediction 5 held: no difference in drinks near water (4.86% and 4.84%). It does not mend thirst.
+
+**What prediction 1 got wrong.** It asked how *often* a hungry founder takes food. The mechanism is about what a mind *expects* of an act in need. Looked at afterwards on six of those seeds (27–32, throw 0; exploratory): of meals begun at a hunger of 1/3 to 2/3, expectation and outcome correlate 0.68 with the mechanism and 0.59 without; at 2/3 and over, 0.66 and 0.45; and founders with it dig more tubers (0.95 against 0.76 kg a founder-day) and eat 1,538 kcal a founder-day against 1,371. They do not eat more often; they tell a good meal from a poor one.
+
+**What is run.** The same code (nothing in `src/` has changed since the third batch), fresh worlds again: **seeds 43–58**, throws 0 and 1, N and N0, 32 runs an arm. `need.ts` now also keeps, for every meal begun, what was expected of it for hunger as it was chosen and what hunger did by its end.
+
+**Predictions:**
+1. **Of meals begun at a hunger of 1/3 or more, expectation and outcome correlate more strongly in N than in N0** (per seed, pooled over its throws; sign-flip over the 16 seeds, p < 0.05). This is what the owner agreed to: a mind learns what an act does by the level of the drive it was in.
+2. **Deaths of thirst are not higher in N** at p < 0.05, on this batch or on the third and this one together (a sign-flip over all 32 seeds, each seed's sum).
+3. Food eaten a living founder-day is higher in N (p < 0.05).
+4. More founders alive at day 48 in N (p < 0.05).
+
+**Merged only if 1 and 2 hold,** and on nothing else. This is the last batch: if 1 fails, 4.4m goes to the owner as it stands, unmerged.
