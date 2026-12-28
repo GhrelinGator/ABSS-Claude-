@@ -2017,6 +2017,9 @@ The packing (every drive, level and kind of target distinct, none meeting a touc
 - The later effects of an act kept apart by level.
 - More curiosity for what is untried in this state (§4.20.4). So the first deep drink of a life is as unlikely as before: a mind whose drinks were all sips has filed water as doing nothing, and only a drink begun when thirsty can teach it better. That is why this does not mend thirst (D-130).
 
+#### 4.20.9 Checked
+`tests/unit/need-context.test.ts` (9 tests), and founders' lives in four preregistered batches (`experiments/P4-need-context/results.md`, D-137). On fresh seeds 43–58, of meals begun at a hunger of 1/3 or more, what was expected and what was felt correlate 0.670 against 0.581 in the ablation (16 of 16 seeds; 0.650 against 0.467 at 2/3 and over); 1,337 kcal eaten a founder-day against 1,201; deaths of thirst not higher (p 0.18 over 32 fresh seeds); 633 of 3,200 alive at day 48 against 515. Drinks near water are taken as rarely as before.
+
 ## 5. Interaction primitives
 
 ### 5.1 Perceiving others

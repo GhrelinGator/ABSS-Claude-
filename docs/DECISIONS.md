@@ -1500,3 +1500,22 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **The week's cap:** he named no number. Taken as 15 more runs in the week ending Wednesday 2026-12-30, the size the plan gave him for E0 and its two jobs ("about 15 of a week's 20 runs"), so 41 in all; then 20 a week again (D-110). If he reports his usage running high, lower it.
 - **Null-model re-run:** not applicable.
 
+### D-137: 4.4m built: what an act did to a pressing hunger or thirst is learned apart; founders eat better and a fifth more live, and thirst is not mended
+- **Date:** 2026-12-27 · **Status:** Accepted; merged by its own rule at the fourth batch. Narrower than what the owner agreed to (told, below).
+- **Who:** the owner's yes to Q29 (D-133) and "Go ahead and do that now" (D-136); Opus 5.6, his chat session.
+- **Decision:** `DESIGN.md` §4.20 as it stands: for **hunger and thirst**, at a third of the drive's range and again at two thirds (the higher level holding the lower), a compound key of (drive, level, target; act) learns and predicts that drive alone, made only on a salient surprise. One heritable dial, `needContext` (the 26th), neutral at 0; ablation `needContext: false`.
+- **What he agreed to was wider** ("for every drive alike", `ROADMAP.md`). Built so, it cost founders: 733 dead of thirst against 608 (p 0.004), because they learned, rightly, that walking about eases cold and set out from water on cold nights (`experiments/P4-need-context/logs/diagnosis.md`). The sources deprived animals of food and water only, so it is kept to those two.
+- **Result** (`experiments/P4-need-context/results.md`; the fourth batch, fresh seeds 43–58, rule written first): of meals begun hungry, expectation and outcome correlate 0.670 against 0.581 (16 of 16 seeds); deaths of thirst not higher (p 0.18 over 32 fresh seeds); 1,337 kcal a founder-day against 1,201; alive at day 48, 633 against 515 of 3,200. Over both fresh batches 1,665 against 1,368 of 8,000 (27 seeds up, 4 down).
+- **It failed its own rule twice on the way** (batches 2 and 3) and was not merged on either. The third batch's rule asked how often food is taken, which does not change; the fourth's asked what is expected of it, which is the mechanism.
+- **Not mended:** thirsty founders still pass water by (D-130). A mind whose drinks were all sips has filed water as doing nothing, and curiosity is spent on what was never tried at all (§4.20.4, §4.20.8). A next step, if wanted, is the owner's: letting an act seldom done in need count as less known (it would touch curiosity), or learning relief as a share of the need.
+- **Null-model re-run:** `needContext: false`, in every batch; no social outcome is claimed. Baseline for founders' runs from here: N on seeds 27–58.
+
+### D-138: Stone left lying sinks into the ground (side item 30, its first part)
+- **Date:** 2026-12-27 · **Status:** Accepted; a mechanism in the world, told to the owner, not asked (D-034)
+- **Who:** Opus 5.6, in the owner's chat session (D-136: "Go ahead and do that now").
+- **Why:** a piece of stone struck off a core never left the world (D-135: 57,000 pieces round a 19-year-old village, a village-year 70–130 s against 7 s). Wood and hides rot; stone lay on the surface for ever, which it does not.
+- **Decision:** `world.burial` (`DESIGN.md` §2.15, T-049), daily, right after `world.materials`: stone lying where it lay the day before sinks 5 mm a compressed year × the rot factor, never on bare rock, and is gone when it has sunk by its own thickness (a 3 g flake about 30 days, a 0.15 kg stone 6 years, a 3 kg one 16). Moved or held, it starts again. The rate is inside the range read (0.21–0.96 cm a year, Butt et al. 2016).
+- **Judgment calls:** the compressed year, because what feeds the soil's animals is litter, on the trees' clock; the rot factor as the measure of how fast they work; temperate pasture's rate, since none was read for a savanna; no treading in by feet, though it was measured (3–8 cm on loose sand, hardly any on loam); the buried mass is not given back to the cell's loose stone.
+- **Checked:** `tests/unit/burial.test.ts` (4 tests). Two practice villages of E0, raised 25 years to 38 people each, hold **358 and 609 pieces of stone**.
+- **Null-model re-run:** the pipeline without `world.burial` is the world before, to the bit; no social outcome is involved.
+- **Left of side item 30:** the long run itself (500 founders, 240 days, memory by month, a save midway, Node and Bun alike).
