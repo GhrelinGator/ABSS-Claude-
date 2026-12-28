@@ -63,8 +63,8 @@ export const E0 = {
   easyFill: 0.7,
   /** Infants go where their mother goes until this age, years. */
   carriedUntil: 2.5,
-  /** At most one birth in this many days: the pregnancies beyond it wait at their first day. */
-  birthEveryDays: 30,
+  /** At most one birth in this many days: the pregnancies beyond it wait at their first day. In 30, as first rehearsed, the founding mothers were past bearing before their few daughters could take over, and villages ended with three to nine young children. */
+  birthEveryDays: 24,
   /** Everyone is brought home at this share of the day (18:14), if farther than `homeM`. */
   duskAt: 0.76,
   homeM: 40,
