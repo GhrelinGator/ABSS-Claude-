@@ -141,6 +141,21 @@ test('dusk brings everyone home, or three in four, or no one; strangers know no 
   assert.ok(agents.column<Uint32Array>('memKey').data.some((k) => k !== 0), 'what else they know stays');
 });
 
+test('the first deep drinks and meals of a life are shown, and counted, up to three; then the mind is left to itself', () => {
+  const v = live({}, 6 * DAY);
+  const l = persons(v.sim);
+  const had = l.map((s) => v.meta.lessons[v.sim.state.agents.id.data[s]] ?? [0, 0]);
+  assert.ok(had.every(([d, m]) => d <= E0.lessons && m <= E0.lessons));
+  assert.ok(had.filter(([d, m]) => d >= 1 && m >= 1).length >= 14, `${had.filter(([d, m]) => d >= 1 && m >= 1).length} of 16 have drunk and eaten deeply`);
+  // By then they feed themselves: the net gives hardly anything in a day.
+  const day = open(save(v), RAISING);
+  stepSim(day.sim, DAY);
+  assert.ok(day.given.netKcal / 16 < 400 && day.given.netWaterKg / 16 < 0.5, `${(day.given.netKcal / 16).toFixed(0)} kcal and ${(day.given.netWaterKg / 16).toFixed(2)} kg each`);
+  let sum = 0;
+  for (const [kcal] of day.given.each.values()) sum += kcal;
+  assert.ok(Math.abs(sum - day.given.netKcal) < 1e-6, 'what each was given adds up to the whole');
+});
+
 test('the closest are those most time was spent in contact with; by sight, those seen most', () => {
   const v = live({}, 6 * DAY);
   const { agents } = v.sim.state;
@@ -206,7 +221,7 @@ test('no wolf or big cat where it is safe; the valley’s own where it is not', 
   assert.ok(predators(danger) >= n - 1);
 });
 
-test('at most one birth in thirty days: pregnancies beyond it wait at their first day', () => {
+test('births are at least 24 days apart: pregnancies beyond that wait at their first day', () => {
   const v = open(start, RAISING);
   const { agents } = v.sim.state;
   const women = persons(v.sim).filter((s) => agents.column<Uint8Array>('sex').data[s] === 1);
