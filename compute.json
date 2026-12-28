@@ -1,0 +1,33 @@
+{
+ "perMachine": 4,
+ "atOnce": 4,
+ "minutes": 60,
+ "commands": [
+  "experiments/E0-what-holds-people/valley.ts 901 raised",
+  "experiments/E0-what-holds-people/valley.ts 902 raised",
+  "experiments/E0-what-holds-people/valley.ts 903 raised",
+  "experiments/E0-what-holds-people/valley.ts 904 raised",
+  "experiments/E0-what-holds-people/valley.ts 905 raised",
+  "experiments/E0-what-holds-people/valley.ts 906 raised",
+  "experiments/E0-what-holds-people/valley.ts 907 raised",
+  "experiments/E0-what-holds-people/valley.ts 908 raised",
+  "experiments/E0-what-holds-people/valley.ts 909 raised",
+  "experiments/E0-what-holds-people/valley.ts 910 raised",
+  "experiments/E0-what-holds-people/valley.ts 911 raised",
+  "experiments/E0-what-holds-people/valley.ts 912 raised"
+ ],
+ "keep": [
+  "experiments/E0-what-holds-people/out/901/raised.json",
+  "experiments/E0-what-holds-people/out/902/raised.json",
+  "experiments/E0-what-holds-people/out/903/raised.json",
+  "experiments/E0-what-holds-people/out/904/raised.json",
+  "experiments/E0-what-holds-people/out/905/raised.json",
+  "experiments/E0-what-holds-people/out/906/raised.json",
+  "experiments/E0-what-holds-people/out/907/raised.json",
+  "experiments/E0-what-holds-people/out/908/raised.json",
+  "experiments/E0-what-holds-people/out/909/raised.json",
+  "experiments/E0-what-holds-people/out/910/raised.json",
+  "experiments/E0-what-holds-people/out/911/raised.json",
+  "experiments/E0-what-holds-people/out/912/raised.json"
+ ]
+}
