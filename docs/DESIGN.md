@@ -2872,6 +2872,16 @@ Built 2026-12-25 for 5.5 (D-123) in `src/analysis/detectors/`, each with a scrip
 
 **8.5.3 Recruiting** (`followedWithin`, `shareTest`). For each trigger (a message taken in; in a run without signals, a body beginning to attend a person within voice range, where a message would have been taken in), whether the same body begins a strike on a group of large prey within a window after; the shares compared by a permutation of labels over the pooled outcomes. Large-prey kills by persons are read from the animals' own counts.
 
+### 8.6 Who is with whom, and who hits whom: E0's detectors [provisional]
+
+Built 2026-12-27 for E0 (D-139) in `src/analysis/detectors/`, each with a scripted positive control and a null (`tests/unit/together.test.ts`, `pecking.test.ts`). Definitions, minimums and thresholds: `experiments/E0-what-holds-people/PREREGISTRATION.md`. They answer what D2 (§8.4.3) cannot: whether people keep *to each other* or only to a place.
+
+**8.6.1 Company beyond chance** (`companyBeyondChance`). A person has company at an hourly sample if someone who can be company (not a carried infant) is within 50 m. The null keeps the person where it was and puts everyone else where they were at that hour one, two and three days before and after: all that comes of living in one place and keeping the same hours is in the null, and only being together on the day is not. **A crowd at a spring scores 0; a pair that walks out together, a family or a band scores.** Also over samples farther than a distance from a point, and per person, so that the same people can be compared between copies of one village.
+
+**8.6.2 Arriving together** (`arrivedTogether`). Of all pairs who reached any of several places, the share who reached the same one within a window. It is read against a copy of the same village in which no one knows anyone, since a crowd leaving one spot at one moment arrives together by itself.
+
+**8.6.3 A pecking order** (`peckingOrder`). Two signs over blows: threes in line rather than in a circle, and the one ahead in a pair in one period being ahead in the next. Two nulls: which of the two gave each blow, by a coin; and everyone keeping how many blows they gave and received in each period, with who gave them to whom shuffled. The second leaves "some hit a lot and some are hit a lot" and removes "who hits whom", so an order needs both signs above both nulls. Where a few give nearly all the blows, nearly every three is in line under the second null too, and the first sign has no room to exceed it.
+
 ---
 
 ## 9. Calibration targets (plausibility, never social outcomes)

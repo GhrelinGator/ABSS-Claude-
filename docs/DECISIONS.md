@@ -1519,3 +1519,46 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Checked:** `tests/unit/burial.test.ts` (4 tests). Two practice villages of E0, raised 25 years to 38 people each, hold **358 and 609 pieces of stone**.
 - **Null-model re-run:** the pipeline without `world.burial` is the world before, to the bit; no social outcome is involved.
 - **Left of side item 30:** the long run itself (500 founders, 240 days, memory by month, a save midway, Node and Bun alike).
+
+### D-139: E0 built and rehearsed; what the rehearsals changed in its plan
+- **Date:** 2026-12-27 · **Status:** Accepted; the preregistration binds (`experiments/E0-what-holds-people/PREREGISTRATION.md`)
+- **Who:** the owner's "Go ahead and do that now, while we have more usage space" (D-136); Opus 5.6, his chat session ([F]). Everything here is experiment only; nothing in `src/sim/` changed for it.
+- **Built** (E0.1, E0.2): `lib.ts` (site, net, oasis, first meals, dusk, births, who is missed, strangers, the valley's own predators, saving and opening a village to the bit), `futures.ts`, `watch.ts`, `valley.ts` (resumable), `analyse.ts` (tried on made-up valleys with known answers); `src/analysis/detectors/together.ts` and `pecking.ts` (`DESIGN.md` §8.6), each with a control and a null; 20 tests.
+- **What the rehearsals found, on throwaway valleys (901–912), and what it changed:**
+  1. *With water alone at home,* people spent the day away and the script supplied 86% of their water. → **Home is an oasis:** a pool and a grove that bears each dawn, eaten and drunk from by their own acts; "need" is food and water together.
+  2. *About half of those born in the village never once ate.* Of the 27 of six or older born in two villages, 14 had over three quarters of their food from the net, most of them all of it, and no memory of eating, some after twenty years beside the grove; nearly every founder fed itself. See the next bullet. → As a mother puts food to a weaned child's mouth, **the first three deep drinks and meals of a life after 2.5 years are shown.** The net's share of food fell from 18% to 7% and of water from 10% to 4% (12 valleys); about one in ten still lives mostly off it.
+  3. *Nearly everyone's "closest three" were the same three people.* By the simulation's bond-hours an hour in sight counts one and an hour in contact four, and there are a hundred times more of the first, so in a crowd the closest are whoever stays at home most: three people took 54–68% of all places (9–16% by chance), and a quarter were named back. Missing them meant going home. → **The closest are those most time was spent in contact with** (touch, nursing, carrying): 21 different people of 32, half named back. By sight stays as an arm of its own.
+  4. *At a thirst held at 0.4* (6% of body mass) a drink was seldom worth it; → held at 10%. *A night's cold is blamed on whatever was done at dusk;* → everyone is kept warm.
+  5. *The net leaked:* small children bled to death within one step (its cap took no account of body size), a gore lands after it, and one grass fire took 22 of 23 sleeping villagers. → Bleeding held by body size, gores held before they land (a wolf's or cat's bite keeps its force where danger is on), the ground round home bare of litter.
+  6. *The founding mothers were past bearing by year 16* and villages ended with hardly a child under ten (4 to 9 of 12 passed the raising check). → **The youngest eight women and men** of the 80 drawn, births at most one in 30 days: 10 of 12 pass, 40 people on average.
+  7. *At 2.5 km two of thirty found a well in three days;* → 1 km, read over ten days: 7 to 21 did.
+  8. A control was added in which close people are kept together by script: company beyond chance rises from about 0.05 to 0.21, so the measure can move.
+- **Bigger than the plan in valleys (32 for 24), smaller in one part:** whether children learn to *work* as their elders did waits for a second part; here learning by watching is only an estimate (the raising with and without it).
+- **For the owner, about real minds, not changed here:**
+  - **After long need the untried looks hopeless.** A mind expects of an act it has never tried what its situation has usually brought. To someone hungry for years that is "hungrier and more tired" (−0.3 to −0.6 for a nut within reach), while walking on, which it knows warms it and which hunger itself makes more attractive, scores +0.3. So it walks and sleeps, and never takes the first bite. Watching others eat for twenty years did not help. Whether the same happens to founders, who have days and not years, is side item 35.
+  - **Bonds grow by being in sight,** so in a village everyone is bonded to everyone and most of all to whoever stays put (joins Q30).
+- **Computing:** on GitHub's machines (D-140), about an hour a valley.
+- **Null-model re-run:** each test's null is a copy of the same village (`PREREGISTRATION.md`); nothing is claimed yet.
+
+### D-140: Experiments can run on GitHub's machines
+- **Date:** 2026-12-27 · **Status:** Accepted
+- **Who:** the owner: "Yeah, run it on GitHub" (2026-12-27, 9:44 pm US Eastern). The session's safety check had stopped the first try, and he was asked whether to add a workflow file to the repository and run E0 there. Built by Opus 5.6 in his chat session.
+- **What:** `.github/workflows/compute.yml` and `scripts/compute.ts`. `send` pushes the commit you are on, with a list of commands, as branch `compute/<name>`; that starts up to 16 machines of four cores each; what they wrote comes back on branch `results/<name>`; `fetch` puts it in place. Both branches stay, because a session's workspace may not delete branches (refused, 2026-12-27), and the next run of the same name writes over them: **use a few names again and again.** The owner can delete them on GitHub at any time; nothing needs them.
+- **Why it is allowed and free:** standard machines cost nothing for a public repository, 20 at once on the free plan (GitHub's documentation, read 2026-12-27), and the terms ask that the work belong to the repository's own project. If the repository is ever made private, stop: it would then use up a monthly allowance.
+- **Rules:**
+  1. Only this project's own experiments, tests, benchmarks and scripts; the tool refuses anything else.
+  2. Commit first: what runs is the commit that was sent. **A preregistration is pushed before the real run is sent.**
+  3. At most 16 machines at once, so the tests on every push never wait. `checks` does not run on `compute/` branches, and those are never merged.
+  4. Bring back small files. The simulation gives the same bits everywhere (D-013), so a big save is made again, not carried.
+  5. Only the job that saves the results may write to the repository, and only a `results/` branch.
+- **What it changes:** computing is no longer what an experiment costs. What is left is Claude's reading and writing, so experiments can be large when the question needs it, not because they can be.
+
+### D-141: Founders die of thirst with water at their feet; a pilot, and a question for the owner (Q31)
+- **Date:** 2026-12-28 · **Status:** Measured (side item 35); Q31 is the owner's
+- **Who:** Opus 5.6, the owner's chat session ([F]), while E0 ran; it came out of E0's rehearsals (D-139). `experiments/P4-untried/results.md`.
+- **Measured** on sixteen fresh worlds, `main` as built: of 185 founders who died of thirst, 143 had water within 10 m while thirsty and never drank then, 140 within 1 m; a thirsty founder takes water it has never drunk from in need 1.1% of the time, expecting nothing of it (−0.02) and worse of everything else (0.31).
+- **Classified (c)** (`GUARDRAILS.md` §4): a missing mechanism in minds. Animals are born swallowing more of what reaches their mouth when they need it, and learn from that to seek it (Myers & Hall 2001; Hall, Arnold & Myers 2000). The learning is built (4.4m, D-137); the inborn half is not, except in newborns toward a body (`sucklingPull`, §5.17.1).
+- **A pilot by script,** the term taken whole from `sucklingPull`: water alone moves deaths from thirst to hunger (326 alive at day 48 against 328 of 1,600); water and food at hand, 527 against 328, with 117 poisoned against 55. Survival is read, not the reason: the reason is the source above, and no other strength was tried (T4).
+- **Set aside:** changing how minds judge the untried in general (the untried inherits what the situation usually brings, D-139). It is the deeper cause and a larger change; the reflex is what the source describes.
+- **Null-model re-run:** arm A is the null.
+

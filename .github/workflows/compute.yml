@@ -1,0 +1,78 @@
+name: compute
+
+# Runs the project's own experiments on GitHub's machines (free for a public repository, four cores each), and puts what
+# they wrote on a branch of its own, so a session can fetch it with git (docs/DECISIONS.md D-140; the owner said yes on
+# 2026-12-27). It starts only when a branch named compute/<name> is pushed, and that branch's compute.json says what to
+# run: see scripts/compute.ts.
+
+on:
+  push:
+    branches: ['compute/**']
+
+# Only the last job may write, and it writes one branch, results/<name>.
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      machines: ${{ steps.plan.outputs.machines }}
+      minutes: ${{ steps.plan.outputs.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        run: node --no-warnings scripts/compute.ts plan >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.minutes) }}
+    strategy:
+      fail-fast: false
+      # Four of the account's twenty machines are left for the tests.
+      max-parallel: 16
+      matrix:
+        machine: ${{ fromJSON(needs.plan.outputs.machines) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --no-warnings scripts/compute.ts run ${{ matrix.machine }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: machine-${{ matrix.machine }}
+          path: compute-out/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: compute-out/
+          merge-multiple: true
+      - name: Put the results on their own branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan results
+          git rm -rfq --cached .
+          git add -f compute-out
+          git commit -qm "Results of $BRANCH at $GITHUB_SHA"
+          git push --force origin "HEAD:refs/heads/results/${BRANCH#compute/}"

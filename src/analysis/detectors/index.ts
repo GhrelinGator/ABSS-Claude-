@@ -20,3 +20,8 @@ export { contentByLight, nightEffect } from './night-content.ts';
 export type { ContentByLight, Count, Said } from './night-content.ts';
 export { followedWithin, shareTest } from './recruiting.ts';
 export type { Moment, ShareTest } from './recruiting.ts';
+// E0's measures (docs/DESIGN.md §8.6), each with a positive control and a null in tests/unit/together.test.ts and pecking.test.ts.
+export { PersonBit, arrivedTogether, companyBeyondChance } from './together.ts';
+export type { Arrival, Company, CompanyOptions, PeopleSample, Together } from './together.ts';
+export { peckingOrder } from './pecking.ts';
+export type { Blow, Pecking, Sign } from './pecking.ts';
