@@ -1,0 +1,26 @@
+{
+ "perMachine": 2,
+ "atOnce": 2,
+ "minutes": 300,
+ "commands": [
+  "experiments/P4-closest/village.ts 1033",
+  "experiments/P4-closest/village.ts 1034",
+  "experiments/P4-closest/village.ts 1035",
+  "experiments/P4-closest/village.ts 1036",
+  "experiments/P4-closest/village.ts 1037",
+  "experiments/P4-closest/village.ts 1038",
+  "experiments/P4-closest/village.ts 1039",
+  "experiments/P4-closest/village.ts 1040",
+  "experiments/P4-closest/village.ts 1041",
+  "experiments/P4-closest/village.ts 1042",
+  "experiments/P4-closest/village.ts 1043",
+  "experiments/P4-closest/village.ts 1044",
+  "experiments/P4-closest/village.ts 1045",
+  "experiments/P4-closest/village.ts 1046",
+  "experiments/P4-closest/village.ts 1047",
+  "experiments/P4-closest/village.ts 1048"
+ ],
+ "keep": [
+  "experiments/P4-closest/out"
+ ]
+}
