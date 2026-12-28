@@ -3,7 +3,10 @@
 //
 //   node experiments/E0-what-holds-people/valley.ts <seed> raise
 //   node experiments/E0-what-holds-people/valley.ts <seed> <future>        (futures.ts; raise first)
-//   node experiments/E0-what-holds-people/valley.ts <seed> all             raise, then every future
+//   node experiments/E0-what-holds-people/valley.ts <seed> all             raise, then every future, then pack
+//   node experiments/E0-what-holds-people/valley.ts <seed> pack            every result of the valley into data/<seed>.json.gz
+//
+// Raising is the same to the bit every time, so a saved village need not be kept: raise it again.
 //
 // E0_OUT is where results and saved villages go (default out/ beside this file); E0_YEARS=raise,open,gone,wells shortens a rehearsal.
 
@@ -78,6 +81,20 @@ function raise(): void {
   put('raised.json', JSON.stringify({ seed, site: true, home: v.meta.home, years: all, ages, born: v.meta.born.length, log, last: result, hash: hashSim(v.sim), seconds: Number(secs()) }));
 }
 
+/** All of a finished valley's results in one small file, the one that is committed. */
+function pack(): void {
+  const names = Object.keys(FUTURES).filter((n) => existsSync(`${dir}/${n}.json`));
+  if (!existsSync(`${dir}/raised.json`)) return;
+  const read = (n: string) => JSON.parse(readFileSync(`${dir}/${n}.json`, 'utf8')) as Record<string, unknown>;
+  const r = read('raised');
+  if (r.site !== false && names.length < Object.keys(FUTURES).length) return;
+  const data = process.env.E0_DATA ?? new URL('./data/', import.meta.url).pathname;
+  mkdirSync(data, { recursive: true });
+  // What was kept of the last twenty years of raising is in its log, year by year.
+  delete r.last;
+  writeFileSync(`${data.replace(/\/$/, '')}/${seed}.json.gz`, gzipSync(JSON.stringify({ raised: r, futures: Object.fromEntries(names.map((n) => [n, read(n)])) }), { level: 9 }));
+}
+
 function future(name: string): void {
   const f = FUTURES[name];
   if (f === undefined) throw new Error(`No future ${name}: ${Object.keys(FUTURES).join(' ')}`);
@@ -99,7 +116,8 @@ function future(name: string): void {
 for (const step of steps) {
   if (step === 'raise' || step === 'all') raise();
   if (step === 'all') for (const name of Object.keys(FUTURES)) future(name);
-  else if (step !== 'raise') future(step);
+  else if (step !== 'raise' && step !== 'pack') future(step);
+  if (step === 'all' || step === 'pack') pack();
 }
 void perYear;
 void stepSim;

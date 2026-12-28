@@ -44,8 +44,10 @@ export interface Year {
   children: number;
   born: number;
   deaths: number[];
-  company: Company;
-  away: Company;
+  company: Omit<Company, 'people'>;
+  away: Omit<Company, 'people'>;
+  /** Each person of the year: id, samples, company as lived, company by chance. */
+  people: [number, number, number, number][];
   home: number;
   median: number;
   drives: number[];
@@ -172,6 +174,9 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
       const from = to - 24 * sim.config.time.daysPerYear;
       const last = seen.nights.slice(-sim.config.time.daysPerYear);
       const mean = (f: (n: { home: number; median: number }) => number) => last.reduce((a, n) => a + f(n), 0) / last.length;
+      const { people, ...company } = companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to });
+      const { people: _, ...away } = companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to, beyond: { x: hx, y: hy, m: WATCH.awayM } });
+      void _;
       const year: Year = {
         year: Math.round(t / py),
         alive: l.length,
@@ -179,8 +184,9 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
         children: ages.filter((a) => a < 10).length,
         born: meta.born.length - bornWas,
         deaths: Array.from(died, (d, i) => d - diedWas[i]),
-        company: companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to }),
-        away: companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to, beyond: { x: hx, y: hy, m: WATCH.awayM } }),
+        company,
+        away,
+        people: [...people].map(([id, p]) => [id, p.n, Number(p.real.toFixed(4)), Number(p.chance.toFixed(4))]),
         home: mean((n) => n.home),
         median: mean((n) => n.median),
         drives: Array.from(sums, (q) => q / Math.max(1, sumN)),

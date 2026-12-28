@@ -1,9 +1,10 @@
 // E0: reads every valley's futures (valley.ts) and works out the preregistered tests and the tables (PLAN.md,
 // PREREGISTRATION.md). Read-only.
 //
-//   node experiments/E0-what-holds-people/analyse.ts [folder of results, default out/ beside this file]
+//   node experiments/E0-what-holds-people/analyse.ts [folder of packed valleys, default data/ beside this file]
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { FUTURES } from './futures.ts';
 
 interface Test {
@@ -33,19 +34,18 @@ interface Result {
   couples: { pairs: number; mean: number; longest: number; careDays: number };
   pecking: { blows: number; inLine: Sign; lasting: Sign };
   wells: { people: number; pairs: number; together: number; share: number } | null;
-  everyYear: { attacks?: number; deaths: number[]; drives: number[]; netWaterShare: number; netKcal: number; eatenKcal: number; born: number }[];
+  everyYear: { people: [number, number, number, number][]; attacks?: number; deaths: number[]; drives: number[]; netWaterShare: number; netKcal: number; eatenKcal: number; born: number }[];
 }
 
 const here = new URL('.', import.meta.url).pathname;
-const from = (process.argv[2] ?? `${here}out`).replace(/\/$/, '');
+const from = (process.argv[2] ?? `${here}data`).replace(/\/$/, '');
 const valleys = new Map<number, Map<string, Result>>();
-const raised = new Map<number, { site: boolean; ages?: number[]; log?: Result['everyYear'] & { year: number; alive: number }[] }>();
-for (const d of readdirSync(from).filter((x) => /^\d+$/.test(x))) {
-  const seed = Number(d);
-  if (existsSync(`${from}/${d}/raised.json`)) raised.set(seed, JSON.parse(readFileSync(`${from}/${d}/raised.json`, 'utf8')));
-  const m = new Map<string, Result>();
-  for (const name of Object.keys(FUTURES)) if (existsSync(`${from}/${d}/${name}.json`)) m.set(name, JSON.parse(readFileSync(`${from}/${d}/${name}.json`, 'utf8')) as Result);
-  if (m.size > 0) valleys.set(seed, m);
+const raised = new Map<number, { site: boolean; ages?: number[]; log?: (Result['everyYear'][number] & { year: number; alive: number })[] }>();
+for (const f of readdirSync(from).filter((x) => /^\d+\.json\.gz$/.test(x))) {
+  const seed = Number(f.split('.')[0]);
+  const v = JSON.parse(gunzipSync(readFileSync(`${from}/${f}`)).toString('utf8')) as { raised: { site: boolean }; futures: Record<string, Result> };
+  raised.set(seed, v.raised);
+  if (Object.keys(v.futures).length > 0) valleys.set(seed, new Map(Object.entries(v.futures)));
 }
 const whole = [...valleys.entries()].filter(([, m]) => m.size === Object.keys(FUTURES).length).sort((a, b) => a[0] - b[0]);
 const lines: string[] = [];
@@ -93,12 +93,22 @@ const LD = ['love-safe', 'love-danger', 'none-safe', 'none-danger'];
 const O = 3; // the year all open futures share
 const at = (m: Map<string, Result>, name: string, g: (m: Map<string, Result>, n: string, y?: number) => number) => g(m, name, Math.min(O, m.get(name)!.excess.length) - 1);
 
+/** The same people in two copies: those alive to the end of year O in both, their company beyond chance in the first less in the second. */
+const same = (m: Map<string, Result>, a: string, b: string) => {
+  const of = (name: string) => new Map((m.get(name)!.everyYear[O - 1].people ?? []).filter((p) => p[1] >= 24 * 24).map((p) => [p[0], p[2] - p[3]]));
+  const [x, y] = [of(a), of(b)];
+  const both = [...x.keys()].filter((id) => y.has(id));
+  return both.length >= 3 ? mean(both.map((id) => x.get(id)! - y.get(id)!)) : Number.NaN;
+};
+const danger = (f: (a: string, b: string) => number) => mean(['none', 'many', 'home'].flatMap((n) => ['love', 'none'].map((l) => f(`open-${n}-${l}-danger`, `open-${n}-${l}-safe`))).filter((q) => !Number.isNaN(q)));
+
 const tests: [string, string, (m: Map<string, Result>) => number][] = [
   ['Need, met only at home, holds people in place', 'share at home at 21:00, home − many', (m) => over(LD, (x) => at(m, `open-home-${x}`, H) - at(m, `open-many-${x}`, H))],
   ['Need, met only at home, holds people to each other', 'company beyond chance, home − many', (m) => over(LD, (x) => at(m, `open-home-${x}`, E) - at(m, `open-many-${x}`, E))],
+  ['Love holds people in place', 'share at home at 21:00, love − none', (m) => over(['none', 'many', 'home'], (n) => over(['safe', 'danger'], (d) => at(m, `open-${n}-love-${d}`, H) - at(m, `open-${n}-none-${d}`, H)))],
   ['Love holds people to each other', 'company beyond chance, love − none', (m) => over(['none', 'many', 'home'], (n) => over(['safe', 'danger'], (d) => at(m, `open-${n}-love-${d}`, E) - at(m, `open-${n}-none-${d}`, E)))],
   ['Love, against being strangers every morning', 'company beyond chance, love − strangers', (m) => over(['none', 'home'], (n) => at(m, `open-${n}-love-safe`, E) - at(m, `open-${n}-strangers-safe`, E))],
-  ['Danger holds people to each other', 'company beyond chance, danger − safe', (m) => over(['none', 'many', 'home'], (n) => over(['love', 'none'], (l) => at(m, `open-${n}-${l}-danger`, E) - at(m, `open-${n}-${l}-safe`, E)))],
+  ['Danger holds people to each other', 'company beyond chance of the same people, alive in both copies, danger − safe', (m) => danger((a, b) => same(m, a, b))],
   ['Love and home together do more than each alone', '(love − none at home) − (love − none in many places)', (m) => over(['safe', 'danger'], (d) => at(m, `open-home-love-${d}`, E) - at(m, `open-home-none-${d}`, E) - (at(m, `open-many-love-${d}`, E) - at(m, `open-many-none-${d}`, E)))],
   ['It lasts when the reason is gone', 'company beyond chance, after a reason − never one, same age', (m) => over(LD, (x) => E(m, `gone-home-${x}`) - E(m, `open-many-${x}`))],
   ['Leaving, they leave together', 'pairs reaching the same well within 30 minutes, love − strangers', (m) => (m.get('wells-love')!.wells!.share || 0) - (m.get('wells-strangers')!.wells!.share || 0)],
@@ -110,7 +120,7 @@ out(`Written by \`analyse.ts\`. Valleys raised: ${[...raised.values()].filter((r
 out();
 out('## 1. The tests');
 out();
-out('Each is one number a valley, a difference between copies of the same village; p is a two-sided sign-flip over valleys, then Holm over all ten.');
+out('Each is one number a valley, a difference between copies of the same village; p is a two-sided sign-flip over valleys, then Holm over all eleven.');
 out();
 const done: { name: string; what: string; d: number[]; p: number; note: string }[] = tests.map(([name, what, f]) => {
   const d = whole.map(([, m]) => f(m)).filter((x) => !Number.isNaN(x));
@@ -180,9 +190,12 @@ for (const name of Object.keys(FUTURES)) {
   out(`| ${name} | ${(mean(l.map((r) => r.gives.n)) / y).toFixed(0)} | ${mean(l.map((r) => r.couples.longest)).toFixed(1)} | ${mean(l.map((r) => r.couples.careDays)).toFixed(1)} | ${(mean(l.map((r) => r.pecking.blows)) / y).toFixed(0)} | ${s((p) => p.inLine)} | ${s((p) => p.lasting)} |`);
 }
 out();
-const danger = Object.keys(FUTURES).filter((n) => n.endsWith('-danger'));
-const attacks = whole.flatMap(([, m]) => danger.flatMap((n) => m.get(n)!.everyYear.map((y) => y.attacks ?? Number.NaN)));
-const byBeasts = whole.flatMap(([, m]) => danger.flatMap((n) => m.get(n)!.everyYear.map((y) => y.deaths[11])));
+const raw = whole.map(([, m]) => danger((a, b) => at(m, a, E) - at(m, b, E)));
+out(`Danger, over whoever was alive in each copy (so the lone, whom it kills, are missing from one): company beyond chance ${f3(mean(raw))} higher (p ${signFlip(raw).toFixed(4)}); not a test, since it cannot tell people keeping together from the lone being killed.`);
+out();
+const hunted = Object.keys(FUTURES).filter((n) => n.endsWith('-danger'));
+const attacks = whole.flatMap(([, m]) => hunted.flatMap((n) => m.get(n)!.everyYear.map((y) => y.attacks ?? Number.NaN)));
+const byBeasts = whole.flatMap(([, m]) => hunted.flatMap((n) => m.get(n)!.everyYear.map((y) => y.deaths[11])));
 out(`Danger: ${mean(attacks).toFixed(1)} attacks by wolves or big cats landed a village-year, ${mean(byBeasts).toFixed(1)} people killed by them.`);
 out();
 out('## 5. Raising');

@@ -50,6 +50,8 @@ test('one family among a crowd shows; away from home it is asked apart; who cann
   const at = (p: number, d: number, h: number) => roam(p < 2 ? 0 : p, d, h);
   const some = companyBeyondChance(people(4, 30, at), { perDay: DAY });
   assert.ok(some.excess > 0.45 && some.excess < 0.55, JSON.stringify(some));
+  const own = (id: number) => some.people.get(id)!;
+  assert.ok(own(1).real - own(1).chance > 0.95 && Math.abs(own(3).real - own(3).chance) < 0.05, 'person by person: the two who roam together, not the others');
   const away = companyBeyondChance(people(4, 30, at), { perDay: DAY, beyond: { x: 10_000, y: 10_000, m: 500 } });
   assert.ok(away.n < some.n && away.n > 0.8 * some.n && away.excess > 0.45, JSON.stringify(away));
   // A carried infant is no one's company, and is not asked.

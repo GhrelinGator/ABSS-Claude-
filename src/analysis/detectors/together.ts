@@ -36,6 +36,8 @@ export interface Company {
   readonly chance: number;
   /** real − chance: 0 for a crowd that shares only a place and its hours. */
   readonly excess: number;
+  /** The same for each subject, by id: samples, real and chance. */
+  readonly people: ReadonlyMap<number, { readonly n: number; readonly real: number; readonly chance: number }>;
 }
 
 /**
@@ -63,6 +65,7 @@ export function companyBeyondChance(samples: readonly PeopleSample[], options: C
   let n = 0;
   let real = 0;
   let chance = 0;
+  const own = new Map<number, [number, number, number]>();
   for (let t = from; t < to; t++) {
     const now = samples[t];
     const twins = shifts.map((s) => samples[t + s]).filter((s) => s !== undefined);
@@ -73,14 +76,21 @@ export function companyBeyondChance(samples: readonly PeopleSample[], options: C
       const y = now.y[i];
       if (beyond && (x - beyond.x) * (x - beyond.x) + (y - beyond.y) * (y - beyond.y) <= beyond.m * beyond.m) continue;
       n++;
-      if (met(now, now.ids[i], x, y)) real++;
+      const here = met(now, now.ids[i], x, y) ? 1 : 0;
+      real += here;
       let hits = 0;
       for (const twin of twins) if (met(twin, now.ids[i], x, y)) hits++;
       chance += hits / twins.length;
+      let o = own.get(now.ids[i]);
+      if (o === undefined) own.set(now.ids[i], (o = [0, 0, 0]));
+      o[0]++;
+      o[1] += here;
+      o[2] += hits / twins.length;
     }
   }
-  if (n === 0) return { n, real: Number.NaN, chance: Number.NaN, excess: Number.NaN };
-  return { n, real: real / n, chance: chance / n, excess: (real - chance) / n };
+  const people = new Map([...own].map(([id, [k, r, c]]) => [id, { n: k, real: r / k, chance: c / k }]));
+  if (n === 0) return { n, real: Number.NaN, chance: Number.NaN, excess: Number.NaN, people };
+  return { n, real: real / n, chance: chance / n, excess: (real - chance) / n, people };
 }
 
 /** Someone's first arrival at one of several places. */
