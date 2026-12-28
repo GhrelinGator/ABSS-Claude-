@@ -322,6 +322,9 @@ export interface MemoryOptions {
   needContext?: boolean;
 }
 
+/** The drives whose relief is learned apart by how much they pressed (§4.20.2): hunger and thirst, where that was measured. */
+const NEED_DRIVES: readonly number[] = [Channel.HUNGER, Channel.THIRST];
+
 export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   const { config, state } = sim;
   const feels = options.touch !== false;
@@ -696,12 +699,13 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     if (start && apart && dials.needContext > 0) {
       const target = cueOfKey(keys[0]);
       const act = actOfKey(keys[0]);
-      for (let ch = 0; ch < CHANNELS; ch++) {
+      for (let i = 0; i < NEED_DRIVES.length; i++) {
+        const ch = NEED_DRIVES[i];
         const d = start[startOff + ch];
         const level = needLevel(d);
         if (level < 0 || needOnCue(ch, 0, target) === 0) continue;
         let p = 0;
-        for (let i = 0; i < n; i++) if (slots[i] >= 0) p += now[slots[i] * CHANNELS + ch];
+        for (let j = 0; j < n; j++) if (slots[j] >= 0) p += now[slots[j] * CHANNELS + ch];
         let lowest = 0;
         for (let q = 0; q <= level; q++) {
           const k = keyOf(needOnCue(ch, q, target), act);
@@ -1503,13 +1507,16 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     pressTick = state.tick;
     pressN = 0;
     if (!apart) return;
-    for (let ch = 0; ch < CHANNELS; ch++) {
+    for (let i = 0; i < NEED_DRIVES.length; i++) {
+      const ch = NEED_DRIVES[i];
       const level = needLevel(drives[offset + ch]);
       if (level < 0) continue;
       pressCh[pressN] = ch;
       pressLevel[pressN++] = level;
     }
   }
+
+  const learnedApart = (ch: number): boolean => apart && NEED_DRIVES.includes(ch);
 
   /** What agent `a` has learned that act `act` on `c` does to drive `ch` when it presses, at every level up to `level`; 0 if nothing. */
   function atNeed(a: number, ch: number, level: number, c: number, act: number): number {
@@ -1549,7 +1556,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
           for (let ch = 0; ch < CHANNELS; ch++) {
             let c = now[s * CHANNELS + ch] + later[s * CHANNELS + ch];
             const d = drives[offset + ch];
-            const level = apart ? needLevel(d) : -1;
+            const level = learnedApart(ch) ? needLevel(d) : -1;
             if (level >= 0) c += atNeed(slot, ch, level, cueOfKey(pKey[j]), actOfKey(pKey[j]));
             if (!(c < 0)) continue;
             let next = d + c;
@@ -1562,7 +1569,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
           // What it would be worth now: the relief it gave, and what the act is known to do besides when this drive presses
           // as it does now (§4.20.4), to the drive as it is now.
           const d = drives[offset + pChannel[j]];
-          const level = apart ? needLevel(d) : -1;
+          const level = learnedApart(pChannel[j]) ? needLevel(d) : -1;
           let next = d - pRelief[j];
           if (level >= 0) next += atNeed(slot, pChannel[j], level, cueOfKey(pKey[j]), actOfKey(pKey[j]));
           if (next < 0) next = 0;

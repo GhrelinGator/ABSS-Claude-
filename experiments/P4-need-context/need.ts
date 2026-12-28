@@ -36,6 +36,11 @@ raw.founders = { count: 100, radiusM: 3000 };
 raw.climate.temperature = { ...LAKE_EYASI_TEMPERATURE };
 
 const isWater = (c: number) => cueKind(c) === CueKind.CLASS && classKind(cuePayload(c)) === ClassKind.WATER;
+const isFood = (c: number) => {
+  if (cueKind(c) !== CueKind.CLASS) return false;
+  const k = classKind(cuePayload(c));
+  return k === ClassKind.PLANT || k === ClassKind.CARCASS || k === ClassKind.FOOD;
+};
 const band = (d: number) => (d >= 2 / 3 ? 2 : d >= 1 / 3 ? 1 : 0);
 const choices = [0, 0, 0];
 const offered = [0, 0, 0];
@@ -47,6 +52,12 @@ const FAR = [500, 2000];
 const met = new Set<number>();
 const metOffered = [[0, 0, 0], [0, 0, 0]];
 const metTaken = [[0, 0, 0], [0, 0, 0]];
+// The same for food at a hunger of 1/3 or more (the second amendment): a founder has met it once a meal begun there eased
+// hunger by 0.1 or more.
+const fed = new Set<number>();
+const fedOffered = [[0, 0, 0], [0, 0, 0]];
+const fedTaken = [[0, 0, 0], [0, 0, 0]];
+const hungry = new Map<number, number>();
 
 function watch(m: Memory): Memory {
   return new Proxy(m, {
@@ -56,6 +67,15 @@ function watch(m: Memory): Memory {
           target.recall(slot, look, cands as never, drives, offset);
           const b = band(drives[offset + Channel.THIRST]);
           choices[b]++;
+          if (drives[offset + Channel.HUNGER] >= 1 / 3) {
+            let bite = Infinity;
+            for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isFood(cands.cue[i]) && cands.dist[i] < bite) bite = cands.dist[i];
+            if (bite < Infinity) {
+              const f = bite < FAR[0] ? 0 : bite < FAR[1] ? 1 : 2;
+              fedOffered[fed.has(agents.id.data[slot]) ? 1 : 0][f]++;
+              hungry.set(slot, f);
+            }
+          }
           let near = Infinity;
           for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isWater(cands.cue[i]) && cands.dist[i] < near) near = cands.dist[i];
           if (near === Infinity) return;
@@ -80,9 +100,9 @@ const perDay = sim.config.time.ticksPerDay;
 function rethrow(s0: Sim, d: number): void {
   const keep: number[] = [StreamDomain.WORLD_GEN, StreamDomain.CLIMATE, StreamDomain.WIND];
   const s = (0x10000000 + d * 1000 + s0.config.seed) >>> 0;
-  for (const domain of Object.values(StreamDomain)) if (!keep.includes(domain)) seedStream(s0.state.streams, domain * STREAM_WORDS, s, domain);
+  for (const domain of Object.values(StreamDomain)) if (!keep.includes(domain)) seedStream(s0.state.streams, domain * STREAM_WORDS, s, domain, 0);
   const rng = col<Uint32Array>('rng');
-  for (let a = 0; a < agents.highWater; a++) if (agents.alive.data[a] === 1) seedStream(rng, a * STREAM_WORDS, s, 0x40000000 + agents.id.data[a]);
+  for (let a = 0; a < agents.highWater; a++) if (agents.alive.data[a] === 1) seedStream(rng, a * STREAM_WORDS, s, 0x40000000 + agents.id.data[a], 0);
 }
 
 const living = () => {
@@ -98,9 +118,12 @@ waiting.clear();
 choices.fill(0);
 offered.fill(0);
 for (const x of metOffered) x.fill(0);
+for (const x of fedOffered) x.fill(0);
+hungry.clear();
 
 const drinks = { n: 0, at: 0, eased: 0, deep: 0, deepEased: 0 };
 const last = new Map<number, { start: number; thirst: number }>();
+const meal = new Map<number, { start: number; hunger: number }>();
 let founderDays = 0;
 for (let t = 1; t < DAYS * perDay; t++) {
   stepSim(sim, 1);
@@ -114,6 +137,8 @@ for (let t = 1; t < DAYS * perDay; t++) {
     if (w.b > 0) metTaken[met.has(agents.id.data[slot]) ? 1 : 0][w.far]++;
   }
   waiting.clear();
+  for (const [slot, f] of hungry) if (agents.alive.data[slot] === 1 && kind[slot] === Act.CONSUME && isFood(cueOf[slot])) fedTaken[fed.has(agents.id.data[slot]) ? 1 : 0][f]++;
+  hungry.clear();
   // A drink is followed to the founder's next act: the thirst each began at.
   for (const a of living()) {
     const id = agents.id.data[a];
@@ -130,6 +155,12 @@ for (let t = 1; t < DAYS * perDay; t++) {
       }
       last.delete(id);
     }
+    const m = meal.get(id);
+    if (m && start[a] !== m.start) {
+      if (m.hunger - at[a * CHANNELS + Channel.HUNGER] >= 0.1) fed.add(id);
+      meal.delete(id);
+    }
+    if (kind[a] === Act.CONSUME && isFood(cueOf[a]) && !meal.has(id) && at[a * CHANNELS + Channel.HUNGER] >= 1 / 3) meal.set(id, { start: start[a], hunger: at[a * CHANNELS + Channel.HUNGER] });
     if (kind[a] === Act.CONSUME && isWater(cueOf[a]) && !last.has(id)) last.set(id, { start: start[a], thirst: at[a * CHANNELS + Channel.THIRST] });
   }
   if (t % perDay === 0) founderDays += living().length;
@@ -149,10 +180,10 @@ for (const a of l) {
 }
 const part = (name: string) => Array.from(sim.state.parts.find((p) => p.name === name)!.readings!() as Float64Array);
 const out = {
-  seed, arm, die, days: DAYS, alive: l.length, deaths: part(BODY_PARTS.deaths), choices, offered, taken, met: met.size, metOffered, metTaken, drinks, founderDays,
+  seed, arm, die, days: DAYS, alive: l.length, deaths: part(BODY_PARTS.deaths), choices, offered, taken, met: met.size, metOffered, metTaken, fed: fed.size, fedOffered, fedTaken, eatenKcal: part(ACT_TALLY_PART)[ActTally.KCAL], drinks, founderDays,
   waterKg: part(ACT_TALLY_PART)[ActTally.WATER_KG], held, compounds, hash: hashSim(sim),
 };
 const dir = new URL('./out/', import.meta.url).pathname;
 mkdirSync(dir, { recursive: true });
 writeFileSync(`${dir}${arm}-${seed}-${die}.json`, JSON.stringify(out));
-console.log(arm, seed, die, 'alive', l.length, 'thirst deaths', out.deaths[2], 'taken/offered at thirst ≥ 1/3', `${taken[1] + taken[2]}/${offered[1] + offered[2]}`, 'met, near', `${metTaken[1][0]}/${metOffered[1][0]}`, 'deep drinks', drinks.deep, out.hash);
+console.log(arm, seed, die, 'alive', l.length, 'thirst deaths', out.deaths[2], 'taken/offered at thirst ≥ 1/3', `${taken[1] + taken[2]}/${offered[1] + offered[2]}`, 'met, near', `${metTaken[1][0]}/${metOffered[1][0]}`, 'food', `${fedTaken[1][0]}/${fedOffered[1][0]}`, 'deep drinks', drinks.deep, out.hash);
