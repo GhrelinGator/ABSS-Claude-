@@ -669,6 +669,7 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Plausibility target:** infants are attached to a few persons, not to all they know (Schaffer & Emerson 1964, as reported).
 - **Owner approval:** yes (Q30, D-143).
 - **Null-model re-run:** `closest: false`, in founders' lives and in E0's villages, preregistered in `experiments/P4-closest/preregistration.md`.
+- **Outcome, 2026-12-28 (D-144):** both tests held in 16 of 16 villages (company +0.156, nights at home +0.206); missing everyone is no different from missing no one (p 0.71); founders live as many. Merged.
 
 ### T-052: The pull to swallow reaches as far as a thing is reached (2 m), not as far as two bodies touch (0.4 m) (4.4p)
 - **Date / session model:** 2026-12-28 (US Eastern, evening), Opus 5.6 (the owner's chat session, [F]). Logged before the code changed.
