@@ -35,3 +35,5 @@ experiments/P4-need-context/out/
 experiments/E0-what-holds-people/out/
 compute.json
 compute-out/
+experiments/P4-untried/out/
+experiments/P4-untried/out-reflex/

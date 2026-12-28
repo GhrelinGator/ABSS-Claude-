@@ -1552,3 +1552,13 @@ Format: ID, date, status, decision, why, alternatives considered.
   4. Bring back small files. The simulation gives the same bits everywhere (D-013), so a big save is made again, not carried.
   5. Only the job that saves the results may write to the repository, and only a `results/` branch.
 - **What it changes:** computing is no longer what an experiment costs. What is left is Claude's reading and writing, so experiments can be large when the question needs it, not because they can be.
+
+### D-141: Founders die of thirst with water at their feet; a pilot, and a question for the owner (Q31)
+- **Date:** 2026-12-28 · **Status:** Measured (side item 35); Q31 is the owner's
+- **Who:** Opus 5.6, the owner's chat session ([F]), while E0 ran; it came out of E0's rehearsals (D-139). `experiments/P4-untried/results.md`.
+- **Measured** on sixteen fresh worlds, `main` as built: of 185 founders who died of thirst, 143 had water within 10 m while thirsty and never drank then, 140 within 1 m; a thirsty founder takes water it has never drunk from in need 1.1% of the time, expecting nothing of it (−0.02) and worse of everything else (0.31).
+- **Classified (c)** (`GUARDRAILS.md` §4): a missing mechanism in minds. Animals are born swallowing more of what reaches their mouth when they need it, and learn from that to seek it (Myers & Hall 2001; Hall, Arnold & Myers 2000). The learning is built (4.4m, D-137); the inborn half is not, except in newborns toward a body (`sucklingPull`, §5.17.1).
+- **A pilot by script,** the term taken whole from `sucklingPull`: water alone moves deaths from thirst to hunger (326 alive at day 48 against 328 of 1,600); water and food at hand, 527 against 328, with 117 poisoned against 55. Survival is read, not the reason: the reason is the source above, and no other strength was tried (T4).
+- **Set aside:** changing how minds judge the untried in general (the untried inherits what the situation usually brings, D-139). It is the deeper cause and a larger change; the reflex is what the source describes.
+- **Null-model re-run:** arm A is the null.
+
