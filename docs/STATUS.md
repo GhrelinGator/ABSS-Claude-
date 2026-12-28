@@ -23,7 +23,7 @@ Phases 0–3 are done (Phase 1 exited with the fire criterion failed, D-037; Pha
 
 | support gone | E0's minds (D-142) | today's |
 |---|---|---|
-| none | +0.62 | +0.66 (pilot's valleys) |
+| none | +0.63 | +0.66 (pilot's valleys) |
 | food | −1.78 | −0.34 (pilot's valleys) |
 | water | −2.84 | −0.38 (pilot's valleys) |
 | food and water | – | −0.41; **+0.09 if babies go only to someone who makes milk** (Q32's pilot) |
