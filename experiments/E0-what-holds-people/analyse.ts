@@ -1,62 +1,93 @@
-// E0: reads every valley's futures (valley.ts) and works out the preregistered tests and the tables (PLAN.md,
-// PREREGISTRATION.md). Read-only.
+// E0: reads every valley's futures (valley.ts) and works out the preregistered checks, tests and estimates
+// (PREREGISTRATION.md). Read-only.
 //
 //   node experiments/E0-what-holds-people/analyse.ts [folder of packed valleys, default data/ beside this file]
+//
+// Writes analysis.md, and numbers.json (the means of every future, for a chart), into logs/ beside this file or into the
+// folder given.
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { FUTURES } from './futures.ts';
+import { DEGREES, FUTURES, PROPS, SUPPORTS, YEARS } from './futures.ts';
 
-interface Test {
-  observed: number;
-  expected: number;
-  informative: number;
-  p: number;
-}
+type Numbers = readonly (number | null | undefined)[];
 interface Sign {
   n: number;
   share: number;
   coin: number;
   totals: number;
 }
+interface YearOf {
+  alive: number;
+  /** Each person of the year: id, waking hours seen, company as lived, company by chance. */
+  people: [number, number, number, number][];
+  attacks: number;
+  /** By DeathCause. */
+  deaths: number[];
+  born: number;
+  netWaterShare: number;
+  netKcal: number;
+  eatenKcal: number;
+}
 interface Result {
-  name: string;
-  seed: number;
   there: number;
   alive: number[];
-  excess: number[];
-  real: number[];
-  chance: number[];
-  awayExcess: (number | null)[];
-  home: number[];
-  median: number[];
-  gives: { n: number; bond: Test; injured: Test };
-  couples: { pairs: number; mean: number; longest: number; careDays: number };
+  excess: (number | null)[];
+  real: (number | null)[];
+  chance: (number | null)[];
+  closest: (number | null)[];
+  home: (number | null)[];
+  median: (number | null)[];
+  gives: { n: number; bond: { observed: number; expected: number; informative: number } };
+  couples: { longest: number; careDays: number };
   pecking: { blows: number; inLine: Sign; lasting: Sign };
-  wells: { people: number; pairs: number; together: number; share: number } | null;
-  everyYear: { people: [number, number, number, number][]; attacks?: number; deaths: number[]; drives: number[]; netWaterShare: number; netKcal: number; eatenKcal: number; born: number }[];
+  wells: { people: number; pairs: number; together: number; share: number | null } | null;
+  everyYear: YearOf[];
 }
+interface Raising {
+  site: boolean;
+  ages?: number[];
+  log?: YearOf[];
+}
+interface Valley {
+  raised: Raising;
+  alone: Raising | null;
+  futures: Record<string, Result>;
+  props: Record<string, Result>;
+}
+
+/** The years read: with the gates open the third to the fifth, two years for the raising's habits to wear off; after the reason went the second and third, against the same two years of a village that never had one. */
+const LATE = [3, 4, 5];
+const AFTER = [2, 3];
+const AFTER_AGE = AFTER.map((y) => y + YEARS.open);
+/** A person counts in a year when seen for this many waking hours (24 days of them). */
+const SEEN = 24 * 24;
+/** Fewer valleys than this with a number: that test is not testable. */
+const LEAST = 12;
 
 const here = new URL('.', import.meta.url).pathname;
 const from = (process.argv[2] ?? `${here}data`).replace(/\/$/, '');
-const valleys = new Map<number, Map<string, Result>>();
-const raised = new Map<number, { site: boolean; ages?: number[]; log?: (Result['everyYear'][number] & { year: number; alive: number })[] }>();
-for (const f of readdirSync(from).filter((x) => /^\d+\.json\.gz$/.test(x))) {
-  const seed = Number(f.split('.')[0]);
-  const v = JSON.parse(gunzipSync(readFileSync(`${from}/${f}`)).toString('utf8')) as { raised: { site: boolean }; futures: Record<string, Result> };
-  raised.set(seed, v.raised);
-  if (Object.keys(v.futures).length > 0) valleys.set(seed, new Map(Object.entries(v.futures)));
-}
-const whole = [...valleys.entries()].filter(([, m]) => m.size === Object.keys(FUTURES).length).sort((a, b) => a[0] - b[0]);
+const all = new Map<number, Valley>();
+for (const f of readdirSync(from)) if (/^\d+\.json\.gz$/.test(f)) all.set(Number(f.split('.')[0]), JSON.parse(gunzipSync(readFileSync(`${from}/${f}`)).toString('utf8')) as Valley);
+const names = Object.keys(FUTURES);
+const seeds = [...all.keys()].sort((a, b) => a - b);
+/** The valleys read: a site, sixteen people or more, every future lived. */
+const whole = seeds.map((s) => [s, all.get(s)!] as const).filter(([, v]) => v.raised.site && v.raised.ages!.length >= 16 && names.every((n) => v.futures[n] !== undefined));
+
 const lines: string[] = [];
 const out = (s = '') => lines.push(s);
-const mean = (l: number[]) => (l.length > 0 ? l.reduce((a, b) => a + b, 0) / l.length : Number.NaN);
-const sd = (l: number[]) => Math.sqrt(l.reduce((a, b) => a + (b - mean(l)) ** 2, 0) / Math.max(1, l.length - 1));
-const f2 = (x: number | null) => (x === null || Number.isNaN(x) ? '–' : x.toFixed(2));
-const f3 = (x: number | null) => (x === null || Number.isNaN(x) ? '–' : x.toFixed(3));
+const known = (l: Numbers) => l.filter((x): x is number => typeof x === 'number' && !Number.isNaN(x));
+const mean = (l: Numbers) => {
+  const r = known(l);
+  return r.length > 0 ? r.reduce((a, b) => a + b, 0) / r.length : Number.NaN;
+};
+const sd = (l: readonly number[]) => (l.length > 1 ? Math.sqrt(l.reduce((a, b) => a + (b - mean(l)) ** 2, 0) / (l.length - 1)) : Number.NaN);
+const se = (l: readonly number[]) => sd(l) / Math.sqrt(l.length);
+const fix = (x: number, n: number) => (Number.isNaN(x) ? '–' : x.toFixed(n));
+const pShown = (p: number) => (Number.isNaN(p) ? '–' : p < 0.0001 ? '<0.0001' : p.toFixed(4));
 
 /** Two-sided sign-flip over valleys: exact to 20, else 200,000 seeded draws. */
-function signFlip(d: number[]): number {
+function signFlip(d: readonly number[]): number {
   const n = d.length;
   if (n === 0) return Number.NaN;
   const obs = Math.abs(d.reduce((a, b) => a + b, 0));
@@ -84,141 +115,281 @@ function signFlip(d: number[]): number {
   }
   return (hit + 1) / (draws + 1);
 }
+/** The normal quantile above a half, by bisection on Zelen and Severo's tail (good to 1e-7). */
+function normal(p: number): number {
+  const tail = (x: number) => {
+    const t = 1 / (1 + 0.2316419 * x);
+    return 0.3989422804014327 * Math.exp((-x * x) / 2) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  };
+  let lo = 0;
+  let hi = 8;
+  for (let i = 0; i < 60; i++) {
+    const m = (lo + hi) / 2;
+    if (tail(m) > 1 - p) lo = m;
+    else hi = m;
+  }
+  return lo;
+}
+/** Half of a 95% interval: Student's t for n valleys, from the normal by its first two corrections. */
+const half = (d: readonly number[]) => (1.96 + 2.37 / (d.length - 1) + 2.82 / (d.length - 1) ** 2) * se(d);
 
-/** Company beyond chance, and the share at home at 21:00, in a year (−1: the last) of a future. */
-const E = (m: Map<string, Result>, name: string, year = -1) => m.get(name)!.excess.at(year)!;
-const H = (m: Map<string, Result>, name: string, year = -1) => m.get(name)!.home.at(year)!;
-const over = (l: string[], f: (x: string) => number) => mean(l.map(f));
+// ---------------------------------------------------------------- the measures
+
+type Measure = (r: Result) => (number | null)[];
+/** Home at night; company as lived; company beyond what sharing a place and its hours would bring; near one's own closest three over near anyone else. */
+const HOME: Measure = (r) => r.home;
+const COMPANY: Measure = (r) => r.real;
+const BEYOND: Measure = (r) => r.excess;
+const CLOSEST: Measure = (r) => r.closest;
+const MEASURES = [HOME, COMPANY, BEYOND, CLOSEST];
+
+const read = (v: Valley, name: string, m: Measure, years: readonly number[] = LATE) => mean(years.map((y) => m(v.futures[name])[y - 1]));
+const over = (l: readonly string[], f: (x: string) => number) => mean(l.map(f));
+const NEEDS = ['none', 'many', 'home'];
+const SAFETY = ['safe', 'danger'];
 const LD = ['love-safe', 'love-danger', 'none-safe', 'none-danger'];
-const O = 3; // the year all open futures share
-const at = (m: Map<string, Result>, name: string, g: (m: Map<string, Result>, n: string, y?: number) => number) => g(m, name, Math.min(O, m.get(name)!.excess.length) - 1);
+const byNeed = (v: Valley, m: Measure) => over(LD, (x) => read(v, `open-home-${x}`, m) - read(v, `open-many-${x}`, m));
+const loveAt = (v: Valley, need: string, m: Measure) => over(SAFETY, (d) => read(v, `open-${need}-love-${d}`, m) - read(v, `open-${need}-none-${d}`, m));
+const byLove = (v: Valley, m: Measure) => over(NEEDS, (n) => loveAt(v, n, m));
+const against = (v: Valley, other: string, m: Measure) => over(['none', 'home'], (n) => read(v, `open-${n}-love-safe`, m) - read(v, `open-${n}-${other}-safe`, m));
+const lasting = (v: Valley, m: Measure, of = LD) => over(of, (x) => read(v, `gone-home-${x}`, m, AFTER) - read(v, `open-many-${x}`, m, AFTER_AGE));
+const byDanger = (f: (a: string, b: string) => number) => mean(NEEDS.flatMap((n) => ['love', 'none'].map((l) => f(`open-${n}-${l}-danger`, `open-${n}-${l}-safe`))));
 
-/** The same people in two copies: those alive to the end of year O in both, their company beyond chance in the first less in the second. */
-const same = (m: Map<string, Result>, a: string, b: string) => {
-  const of = (name: string) => new Map((m.get(name)!.everyYear[O - 1].people ?? []).filter((p) => p[1] >= 24 * 24).map((p) => [p[0], p[2] - p[3]]));
+/** The same people in two copies, those alive to the end of the fifth year in both: their company beyond chance over the late years, the first copy's less the second's. */
+function same(v: Valley, a: string, b: string): number {
+  const of = (name: string) => {
+    const years = LATE.map((y) => new Map(v.futures[name].everyYear[y - 1].people.filter((p) => p[1] >= SEEN).map((p) => [p[0], p[2] - p[3]])));
+    return new Map([...years.at(-1)!.keys()].map((id) => [id, mean(years.map((m) => m.get(id)))]));
+  };
   const [x, y] = [of(a), of(b)];
   const both = [...x.keys()].filter((id) => y.has(id));
   return both.length >= 3 ? mean(both.map((id) => x.get(id)! - y.get(id)!)) : Number.NaN;
-};
-const danger = (f: (a: string, b: string) => number) => mean(['none', 'many', 'home'].flatMap((n) => ['love', 'none'].map((l) => f(`open-${n}-${l}-danger`, `open-${n}-${l}-safe`))).filter((q) => !Number.isNaN(q)));
+}
+/** Giving along bonds: the receiver's bond over what a choice blind to it would give, a give, over the futures where the closest three are loved and no one is a stranger; twenty gives with a choice to them at least. */
+const loving = names.filter((n) => FUTURES[n].rules.love === 'three' && !FUTURES[n].rules.strangers);
+function givesAlong(v: Valley): number {
+  const g = loving.map((n) => v.futures[n].gives.bond);
+  const n = g.reduce((a, b) => a + b.informative, 0);
+  return n >= 20 ? g.reduce((a, b) => a + (b.observed - b.expected), 0) / n : Number.NaN;
+}
+/** A pecking order: the lesser of its two signs over the greater of their two nulls; ten threes and ten pairs at least in a future. */
+function pecks(v: Valley): number {
+  const l = names.filter((n) => n.startsWith('open-')).map((n) => v.futures[n].pecking).filter((p) => p.inLine.n >= 10 && p.lasting.n >= 10);
+  if (l.length === 0) return Number.NaN;
+  const beyond = (s: (p: Result['pecking']) => Sign) => mean(l.map((p) => s(p).share - Math.max(s(p).coin, s(p).totals)));
+  return Math.min(beyond((p) => p.inLine), beyond((p) => p.lasting));
+}
+/** Of the pairs who reached a well in the first days, the share at the same one within half an hour. */
+const left = (v: Valley, name: string) => (v.futures[name].wells!.pairs > 0 ? v.futures[name].wells!.together / v.futures[name].wells!.pairs : Number.NaN);
 
-const tests: [string, string, (m: Map<string, Result>) => number][] = [
-  ['Need, met only at home, holds people in place', 'share at home at 21:00, home − many', (m) => over(LD, (x) => at(m, `open-home-${x}`, H) - at(m, `open-many-${x}`, H))],
-  ['Need, met only at home, holds people to each other', 'company beyond chance, home − many', (m) => over(LD, (x) => at(m, `open-home-${x}`, E) - at(m, `open-many-${x}`, E))],
-  ['Love holds people in place', 'share at home at 21:00, love − none', (m) => over(['none', 'many', 'home'], (n) => over(['safe', 'danger'], (d) => at(m, `open-${n}-love-${d}`, H) - at(m, `open-${n}-none-${d}`, H)))],
-  ['Love holds people to each other', 'company beyond chance, love − none', (m) => over(['none', 'many', 'home'], (n) => over(['safe', 'danger'], (d) => at(m, `open-${n}-love-${d}`, E) - at(m, `open-${n}-none-${d}`, E)))],
-  ['Love, against being strangers every morning', 'company beyond chance, love − strangers', (m) => over(['none', 'home'], (n) => at(m, `open-${n}-love-safe`, E) - at(m, `open-${n}-strangers-safe`, E))],
-  ['Danger holds people to each other', 'company beyond chance of the same people, alive in both copies, danger − safe', (m) => danger((a, b) => same(m, a, b))],
-  ['Love and home together do more than each alone', '(love − none at home) − (love − none in many places)', (m) => over(['safe', 'danger'], (d) => at(m, `open-home-love-${d}`, E) - at(m, `open-home-none-${d}`, E) - (at(m, `open-many-love-${d}`, E) - at(m, `open-many-none-${d}`, E)))],
-  ['It lasts when the reason is gone', 'company beyond chance, after a reason − never one, same age', (m) => over(LD, (x) => E(m, `gone-home-${x}`) - E(m, `open-many-${x}`))],
-  ['Leaving, they leave together', 'pairs reaching the same well within 30 minutes, love − strangers', (m) => (m.get('wells-love')!.wells!.share || 0) - (m.get('wells-strangers')!.wells!.share || 0)],
+const TESTS: [string, string, (v: Valley) => number][] = [
+  ['Need met only at home holds people in place', 'home at night, only home − many places', (v) => byNeed(v, HOME)],
+  ['Need met only at home holds people to each other', 'company beyond chance, only home − many places', (v) => byNeed(v, BEYOND)],
+  ['Love holds people in place', 'home at night, love − none', (v) => byLove(v, HOME)],
+  ['Love keeps people in company', 'company as lived, love − none', (v) => byLove(v, COMPANY)],
+  ['Love holds people to each other, not only to a place', 'company beyond chance, love − none', (v) => byLove(v, BEYOND)],
+  ['Love keeps people by their own closest', 'near the closest three over near anyone else, love − none', (v) => byLove(v, CLOSEST)],
+  ['Love, against being strangers every morning', 'company as lived, love − strangers', (v) => against(v, 'strangers', COMPANY)],
+  ['Missing the closest three, against missing everyone', 'company as lived, three − everyone', (v) => against(v, 'all', COMPANY)],
+  ['Love and home together do more than each alone', 'company as lived, (love − none) only home − (love − none) many places', (v) => loveAt(v, 'home', COMPANY) - loveAt(v, 'many', COMPANY)],
+  ['Danger holds people to each other', 'company beyond chance of the same people, danger − safe', (v) => byDanger((a, b) => same(v, a, b))],
+  ['It lasts when the reason is gone', 'company as lived, after a reason − never one, same age', (v) => lasting(v, COMPANY)],
+  ['Leaving, they leave together', 'pairs at the same well within 30 minutes, love − strangers', (v) => left(v, 'wells-love') - left(v, 'wells-strangers')],
+  ['Food goes along bonds', 'the receiver’s bond over a blind choice’s, a give', givesAlong],
+  ['There is a pecking order', 'the lesser of its two signs over the greater of their nulls', pecks],
 ];
+
+const values = (f: (v: Valley) => number) => known(whole.map(([, v]) => f(v)));
+const done = TESTS.map(([name, what, f]) => {
+  const d = values(f);
+  return { name, what, d, p: signFlip(d), testable: d.length >= LEAST };
+});
+// Holm over every test, the untestable ones too (at p 1): their number was fixed before the run.
+const pOf = done.map((t) => (t.testable ? t.p : 1));
+const holm = new Array<number>(done.length).fill(1);
+let worst = 0;
+[...pOf.keys()].sort((a, b) => pOf[a] - pOf[b]).forEach((i, k) => {
+  worst = Math.max(worst, Math.min(1, pOf[i] * (done.length - k)));
+  holm[i] = worst;
+});
 
 out('# E0: what holds people together');
 out();
-out(`Written by \`analyse.ts\`. Valleys raised: ${[...raised.values()].filter((r) => r.site).length} (no site: ${[...raised.values()].filter((r) => !r.site).length}); with every future lived: ${whole.length}${whole.length > 0 ? ` (seeds ${whole.map(([s]) => s).join(', ')})` : ''}.`);
+out(`Written by \`analyse.ts\`. Valleys raised: ${seeds.filter((s) => all.get(s)!.raised.site).length}; read: ${whole.length}${whole.length > 0 ? ` (seeds ${whole.map(([s]) => s).join(', ')})` : ''}.`);
+
+// ---------------------------------------------------------------- the checks, read first
+
 out();
-out('## 1. The tests');
+out('## 1. Checks');
 out();
-out('Each is one number a valley, a difference between copies of the same village; p is a two-sided sign-flip over valleys, then Holm over all eleven.');
+out('| valley | alive after 25 years | under 10 / 10 to 17 / 18 and over | the net’s share of water, years 20–25 | of food | |');
+out('|---|---|---|---|---|---|');
+let good = 0;
+const parent: [number[], number[]] = [[], []];
+const share = (l: YearOf[]): [number, number] => [mean(l.map((y) => y.netWaterShare)), mean(l.map((y) => y.netKcal / (y.netKcal + y.eatenKcal)))];
+for (const s of seeds) {
+  const r = all.get(s)!.raised;
+  if (!r.site || !r.ages || !r.log) {
+    out(`| ${s} | no site | | | | |`);
+    continue;
+  }
+  const c = [r.ages.filter((x) => x < 10).length, r.ages.filter((x) => x >= 10 && x < 18).length, r.ages.filter((x) => x >= 18).length];
+  const [water, food] = share(r.log.slice(-6));
+  parent[0].push(water);
+  parent[1].push(food);
+  const ok = r.ages.length >= 30 && c.every((x) => x >= 5);
+  if (ok) good++;
+  out(`| ${s} | ${r.ages.length} | ${c.join(' / ')} | ${fix(100 * water, 0)}% | ${fix(100 * food, 0)}% | ${ok ? '' : 'short'} |`);
+}
 out();
-const done: { name: string; what: string; d: number[]; p: number; note: string }[] = tests.map(([name, what, f]) => {
-  const d = whole.map(([, m]) => f(m)).filter((x) => !Number.isNaN(x));
-  return { name, what, d, p: signFlip(d), note: '' };
+out(`1. **Raising:** ${good} of ${parent[0].length} have 30 people or more, with five in each age group.`);
+out(`2. **The script is not the parent:** over the last six years of raising the net gave ${fix(100 * mean(parent[0]), 0)}% of the water and ${fix(100 * mean(parent[1]), 0)}% of the food of those 6 or older (a quarter at most).`);
+const hunted = names.filter((n) => FUTURES[n].rules.danger);
+const inDanger = (f: (y: YearOf) => number) => mean(whole.flatMap(([, v]) => hunted.flatMap((n) => v.futures[n].everyYear.map(f))));
+out(`3. **Danger was there:** ${fix(inDanger((y) => y.attacks), 1)} attacks by wolves or big cats landed a village-year (one at least), and ${fix(inDanger((y) => y.deaths[11]), 1)} people were killed by them.`);
+const leash = (m: Measure) => values((v) => read(v, 'open-none-leash-safe', m) - read(v, 'open-none-none-safe', m));
+const LABELS = ['home at night', 'company as lived', 'company beyond chance', 'near the closest three'];
+out(`4. **The measures move when people are kept together** (each set down every dusk beside the one they were closest to, less the same village left alone): ${[1, 2, 3].map((i) => `${LABELS[i]} ${fix(mean(leash(MEASURES[i])), 3)} (above 0 in ${leash(MEASURES[i]).filter((x) => x > 0).length} of ${leash(MEASURES[i]).length})`).join('; ')}.`);
+const luck = (m: Measure) => Math.sqrt(mean(values((v) => sd(['open-home-love-safe', 'luck-1', 'luck-2'].map((n) => read(v, n, m))) ** 2)));
+out(`5. **The size of luck** (one village, one future, other dice; standard deviation): ${LABELS.map((l, i) => `${l} ${fix(luck(MEASURES[i]), 3)}`).join('; ')}.`);
+
+// ---------------------------------------------------------------- the tests
+
+out();
+out('## 2. The tests');
+out();
+out(`Each is one number a valley, a difference between copies of the same village; p is a two-sided sign-flip over valleys, then Holm over all ${done.length}. "Could see": the true difference these valleys would have found four times in five at Holm's strictest step.`);
+out();
+out('| | | what is compared | mean | 95% interval | valleys above 0 | p | p, Holm | could see | |');
+out('|---|---|---|---|---|---|---|---|---|---|');
+const strictest = normal(1 - 0.05 / done.length / 2) + 0.8416;
+done.forEach((t, i) => {
+  const m = mean(t.d);
+  const verdict = !t.testable ? `not testable: ${t.d.length} valleys with a number` : holm[i] < 0.05 ? (m > 0 ? '**yes**' : '**the other way**') : 'not shown';
+  out(`| ${i + 1} | ${t.name} | ${t.what} | **${fix(m, 3)}** | ${fix(m - half(t.d), 3)} to ${fix(m + half(t.d), 3)} | ${t.d.filter((x) => x > 0).length} of ${t.d.length} | ${pShown(t.p)} | ${pShown(holm[i])} | ${fix(strictest * se(t.d), 3)} | ${verdict} |`);
 });
-// Giving along bonds: the receiver's bond over what a choice blind to it would give, a give, over the futures with love.
-const loving = Object.keys(FUTURES).filter((n) => n.includes('-love'));
-const give = whole.map(([, m]) => {
-  const g = loving.map((n) => m.get(n)!.gives.bond);
-  const n = g.reduce((a, b) => a + b.informative, 0);
-  return n >= 20 ? g.reduce((a, b) => a + (b.observed - b.expected), 0) / n : Number.NaN;
-});
-const giveOk = give.filter((x) => !Number.isNaN(x));
-done.push({ name: 'Food goes along bonds', what: 'the receiver’s bond over a blind choice’s, a give', d: giveOk, p: signFlip(giveOk), note: giveOk.length < 12 ? 'not testable: fewer than 12 valleys with 20 gives' : '' });
-// A pecking order: the lesser of its two signs over the greater of their nulls.
-const peck = whole.map(([, m]) => {
-  const l = Object.keys(FUTURES).filter((n) => n.startsWith('open-') && m.get(n)!.pecking.inLine.n >= 10 && m.get(n)!.pecking.lasting.n >= 10).map((n) => m.get(n)!.pecking);
-  if (l.length === 0) return Number.NaN;
-  const over2 = (s: (p: Result['pecking']) => Sign) => mean(l.map((p) => s(p).share - Math.max(s(p).coin, s(p).totals)));
-  return Math.min(over2((p) => p.inLine), over2((p) => p.lasting));
-});
-const peckOk = peck.filter((x) => !Number.isNaN(x));
-done.push({ name: 'There is a pecking order', what: 'the lesser of its two signs, over the greater of their nulls', d: peckOk, p: signFlip(peckOk), note: peckOk.length < 12 ? 'not testable: fewer than 12 valleys with enough blows' : '' });
-const order = done.map((_, i) => i).sort((a, b) => done[a].p - done[b].p);
-const holm = new Array<number>(done.length);
-let worst = 0;
-order.forEach((i, k) => {
-  worst = Math.max(worst, Math.min(1, done[i].p * (done.length - k)));
-  holm[i] = worst;
-});
-out('| | what is compared | mean | spread between valleys | valleys above 0 | p | p, Holm | |');
+
+out();
+out('The same comparisons on every measure (mean over valleys ± its standard error; not tests):');
+out();
+out(`| | ${LABELS.join(' | ')} |`);
+out('|---|---|---|---|---|');
+const row = (label: string, f: (v: Valley, m: Measure) => number) => {
+  out(`| ${label} | ${MEASURES.map((m) => values((v) => f(v, m))).map((d) => `${fix(mean(d), 3)} ± ${fix(se(d), 3)}`).join(' | ')} |`);
+};
+row('need only at home − in many places', byNeed);
+row('need in many places − not felt', (v, m) => over(LD, (x) => read(v, `open-many-${x}`, m) - read(v, `open-none-${x}`, m)));
+row('love − none', byLove);
+row('… need not felt', (v, m) => loveAt(v, 'none', m));
+row('… need met in many places', (v, m) => loveAt(v, 'many', m));
+row('… need met only at home', (v, m) => loveAt(v, 'home', m));
+row('love − strangers every morning', (v, m) => against(v, 'strangers', m));
+row('the closest three missed − everyone missed', (v, m) => against(v, 'all', m));
+row('the three most held − the three most seen', (v, m) => against(v, 'sight', m));
+row('danger − safe (whoever is alive: it kills the lone)', (v, m) => byDanger((a, b) => read(v, a, m) - read(v, b, m)));
+row('after a reason − never one, same age', lasting);
+row('… with love', (v, m) => lasting(v, m, LD.slice(0, 2)));
+row('… without', (v, m) => lasting(v, m, LD.slice(2)));
+
+// ---------------------------------------------------------------- every future
+
+out();
+out('## 3. Every future (means over valleys)');
+out();
+out('| future | home at night, by year | company as lived, by year | by chance | beyond chance | near the closest three over anyone else | median km from home, last year | alive, of those there |');
 out('|---|---|---|---|---|---|---|---|');
-done.forEach((t, i) => out(`| ${t.name} | ${t.what} | **${f3(mean(t.d))}** | ${f3(sd(t.d))} | ${t.d.filter((x) => x > 0).length} of ${t.d.length} | ${Number.isNaN(t.p) ? '–' : t.p.toFixed(4)} | ${Number.isNaN(holm[i]) ? '–' : holm[i].toFixed(4)} | ${t.note || (holm[i] < 0.05 ? (mean(t.d) > 0 ? '**yes**' : '**the other way**') : 'not shown')} |`));
-out();
-out('## 2. Every future (means over valleys)');
-out();
-out('| future | company beyond chance, by year | company (chance), last year | beyond 500 m from home | at home at 21:00, by year | median km from home, last year | alive, of those there |');
-out('|---|---|---|---|---|---|---|');
-for (const name of Object.keys(FUTURES)) {
-  const l = whole.map(([, m]) => m.get(name)!);
+const numbers: Record<string, Record<string, number>> = {};
+for (const name of names) {
+  const l = whole.map(([, v]) => v.futures[name]);
   if (l.length === 0) continue;
-  const years = Math.min(...l.map((r) => r.excess.length));
-  const by = (g: (r: Result) => number[]) => Array.from({ length: years }, (_, y) => f2(mean(l.map((r) => g(r)[y])))).join(' / ');
-  const by3 = (g: (r: Result) => number[]) => Array.from({ length: years }, (_, y) => f3(mean(l.map((r) => g(r)[y]).filter((x) => x !== null && !Number.isNaN(x))))).join(' / ');
-  const lastOf = (g: (r: Result) => (number | null)[]) => mean(l.map((r) => g(r).at(-1)!).filter((x) => x !== null && !Number.isNaN(x)) as number[]);
-  out(`| ${name} | ${by3((r) => r.excess)} | ${f2(lastOf((r) => r.real))} (${f2(lastOf((r) => r.chance))}) | ${f3(lastOf((r) => r.awayExcess))} | ${by((r) => r.home)} | ${(lastOf((r) => r.median) / 1000).toFixed(1)} | ${lastOf((r) => r.alive).toFixed(0)} of ${mean(l.map((r) => r.there)).toFixed(0)} |`);
+  const span = name.startsWith('gone') ? AFTER : name.startsWith('wells') ? [1] : LATE;
+  const by = (m: Measure) => Array.from({ length: Math.min(...l.map((r) => r.real.length)) }, (_, y) => fix(mean(l.map((r) => m(r)[y])), 2)).join(' / ');
+  const late = (m: Measure) => known(l.map((r) => mean(span.map((y) => m(r)[y - 1]))));
+  const chance: Measure = (r) => r.chance;
+  numbers[name] = Object.fromEntries(
+    ([['home', HOME], ['company', COMPANY], ['chance', chance], ['beyond', BEYOND], ['closest', CLOSEST]] as [string, Measure][]).flatMap(([k, m]) => [
+      [k, mean(late(m))],
+      [`${k}Se`, se(late(m))],
+    ]),
+  );
+  out(`| ${name} | ${by(HOME)} | ${by(COMPANY)} | ${fix(mean(late(chance)), 2)} | ${fix(mean(late(BEYOND)), 3)} | ${fix(mean(late(CLOSEST)), 3)} | ${fix(mean(l.map((r) => r.median.at(-1))) / 1000, 1)} | ${fix(mean(l.map((r) => r.alive.at(-1))), 0)} of ${fix(mean(l.map((r) => r.there)), 0)} |`);
 }
 out();
-out('## 3. Wells: who reached one in the first three days');
+out('By chance, beyond it and near the closest are over the years the tests read.');
+
 out();
-out('| future | people who did | pairs | reached the same one within 30 minutes |');
+out('## 4. Wells: who reached one in the first ten days');
+out();
+out('| future | people who did, a valley | pairs | at the same one within 30 minutes |');
 out('|---|---|---|---|');
-for (const name of ['wells-love', 'wells-none', 'wells-strangers']) {
-  const l = whole.map(([, m]) => m.get(name)!.wells!);
-  if (l.length > 0) out(`| ${name} | ${mean(l.map((w) => w.people)).toFixed(1)} a valley | ${l.reduce((a, w) => a + w.pairs, 0)} | ${l.reduce((a, w) => a + w.together, 0)} (${f3(l.reduce((a, w) => a + w.together, 0) / Math.max(1, l.reduce((a, w) => a + w.pairs, 0)))}) |`);
+for (const name of names.filter((n) => n.startsWith('wells'))) {
+  const l = whole.map(([, v]) => v.futures[name].wells!);
+  const pairs = l.reduce((a, w) => a + w.pairs, 0);
+  const both = l.reduce((a, w) => a + w.together, 0);
+  out(`| ${name} | ${fix(mean(l.map((w) => w.people)), 1)} | ${pairs} | ${both} (${fix(both / Math.max(1, pairs), 3)}) |`);
 }
+
 out();
-out('## 4. Gives, couples, blows (all futures, a year of a village)');
+out('## 5. Gives, couples, blows (a village-year)');
 out();
 out('| future | gives of food | couples’ longest run, days | days of shared care | blows between those 14 or older | threes in line (coin, totals) | lasting (coin, totals) |');
 out('|---|---|---|---|---|---|---|');
-for (const name of Object.keys(FUTURES)) {
-  const l = whole.map(([, m]) => m.get(name)!);
+for (const name of names) {
+  const l = whole.map(([, v]) => v.futures[name]);
   if (l.length === 0) continue;
-  const y = l[0].excess.length;
-  const s = (g: (p: Result['pecking']) => Sign) => `${f2(mean(l.map((r) => g(r.pecking).share).filter((x) => x !== null)))} (${f2(mean(l.map((r) => g(r.pecking).coin).filter((x) => x !== null)))}, ${f2(mean(l.map((r) => g(r.pecking).totals).filter((x) => x !== null)))})`;
-  out(`| ${name} | ${(mean(l.map((r) => r.gives.n)) / y).toFixed(0)} | ${mean(l.map((r) => r.couples.longest)).toFixed(1)} | ${mean(l.map((r) => r.couples.careDays)).toFixed(1)} | ${(mean(l.map((r) => r.pecking.blows)) / y).toFixed(0)} | ${s((p) => p.inLine)} | ${s((p) => p.lasting)} |`);
+  const y = l[0].real.length;
+  const s = (g: (p: Result['pecking']) => Sign) => `${fix(mean(l.map((r) => g(r.pecking).share)), 2)} (${fix(mean(l.map((r) => g(r.pecking).coin)), 2)}, ${fix(mean(l.map((r) => g(r.pecking).totals)), 2)})`;
+  out(`| ${name} | ${fix(mean(l.map((r) => r.gives.n)) / y, 0)} | ${fix(mean(l.map((r) => r.couples.longest)), 1)} | ${fix(mean(l.map((r) => r.couples.careDays)), 1)} | ${fix(mean(l.map((r) => r.pecking.blows)) / y, 0)} | ${s((p) => p.inLine)} | ${s((p) => p.lasting)} |`);
 }
+
+// ---------------------------------------------------------------- the estimates
+
+const deathsOf = (y: YearOf) => y.deaths.reduce((a, b) => a + b, 0);
 out();
-const raw = whole.map(([, m]) => danger((a, b) => at(m, a, E) - at(m, b, E)));
-out(`Danger, over whoever was alive in each copy (so the lone, whom it kills, are missing from one): company beyond chance ${f3(mean(raw))} higher (p ${signFlip(raw).toFixed(4)}); not a test, since it cannot tell people keeping together from the lone being killed.`);
+out('## 6. Learning by watching: the raising with it, less the raising without (an estimate, not a test)');
 out();
-const hunted = Object.keys(FUTURES).filter((n) => n.endsWith('-danger'));
-const attacks = whole.flatMap(([, m]) => hunted.flatMap((n) => m.get(n)!.everyYear.map((y) => y.attacks ?? Number.NaN)));
-const byBeasts = whole.flatMap(([, m]) => hunted.flatMap((n) => m.get(n)!.everyYear.map((y) => y.deaths[11])));
-out(`Danger: ${mean(attacks).toFixed(1)} attacks by wolves or big cats landed a village-year, ${mean(byBeasts).toFixed(1)} people killed by them.`);
-out();
-out('## 5. Raising');
-out();
-out('| valley | alive at the end | under 10 / 10 to 17 / 18 and over | the net’s share of water, years 20–25 | of food | |');
-out('|---|---|---|---|---|---|');
-let good = 0;
-for (const [seed, r] of [...raised.entries()].sort((a, b) => a[0] - b[0])) {
-  if (!r.site || !r.ages || !r.log) {
-    out(`| ${seed} | no site | | | | |`);
-    continue;
-  }
-  const a = r.ages;
-  const c = [a.filter((x) => x < 10).length, a.filter((x) => x >= 10 && x < 18).length, a.filter((x) => x >= 18).length];
-  const last = r.log.slice(-6);
-  const water = mean(last.map((y) => y.netWaterShare));
-  const food = mean(last.map((y) => y.netKcal / (y.netKcal + y.eatenKcal)));
-  const ok = a.length >= 30 && c.every((x) => x >= 5);
-  if (ok) good++;
-  out(`| ${seed} | ${a.length} | ${c.join(' / ')} | ${(100 * water).toFixed(0)}% | ${(100 * food).toFixed(0)}% | ${ok ? '' : 'short of the check'}${water > 0.25 || food > 0.25 ? ' the script is the parent' : ''} |`);
+const twins = seeds.map((s) => all.get(s)!).filter((v) => v.raised.log && v.alone?.log);
+if (twins.length > 0) {
+  out(`${twins.length} valleys, the last six years of 25; people of 6 or older.`);
+  out();
+  out('| | with | without | difference ± standard error | p, alone |');
+  out('|---|---|---|---|---|');
+  const twin = (label: string, digits: number, f: (l: YearOf[]) => number) => {
+    const [a, b] = [twins.map((v) => f(v.raised.log!.slice(-6))), twins.map((v) => f(v.alone!.log!.slice(-6)))];
+    const d = a.map((x, i) => x - b[i]);
+    out(`| ${label} | ${fix(mean(a), digits)} | ${fix(mean(b), digits)} | ${fix(mean(d), digits)} ± ${fix(se(d), digits)} | ${pShown(signFlip(d))} |`);
+  };
+  twin('alive at the end', 1, (l) => l.at(-1)!.alive);
+  twin('kcal a day a person gets by its own acts', 0, (l) => mean(l.map((y) => y.eatenKcal)));
+  twin('the net’s share of food, %', 1, (l) => 100 * share(l)[1]);
+  twin('the net’s share of water, %', 1, (l) => 100 * share(l)[0]);
+  twin('births a year', 2, (l) => mean(l.map((y) => y.born)));
+  twin('deaths a year', 2, (l) => mean(l.map(deathsOf)));
 }
+
 out();
-out(`${good} valleys pass the raising check (30 people, five or more in each age group).`);
-mkdirSync(`${here}logs`, { recursive: true });
-writeFileSync(`${process.argv[2] ? from : `${here}logs`}/analysis.md`, `${lines.join('\n')}\n`);
+out('## 7. The supports, pulled one at a time (estimates)');
+out();
+const pulled = seeds.map((s) => all.get(s)!).filter((v) => Object.keys(PROPS).every((n) => v.props?.[n] !== undefined));
+if (pulled.length > 0) {
+  const CAUSES = ['', 'hunger', 'thirst', 'heat', 'cold', 'blood loss', 'infection', 'lightning', 'old age', 'birth defects', 'poison', 'animals', 'blows'];
+  out(`${pulled.length} valleys, ${YEARS.props} years, everyone still brought home at dusk. Growth is births less deaths a village-year. The hole a support leaves is the share of it a village cannot do without: the least at which births keep up with deaths.`);
+  out();
+  out('| support | the net gives | alive at the end, of those there | births a year | deaths a year | growth ± standard error | what they died of |');
+  out('|---|---|---|---|---|---|---|');
+  const prop = (label: string, degree: number, name: string) => {
+    const l = pulled.map((v) => v.props[name]);
+    const yearly = (f: (y: YearOf) => number) => l.map((r) => mean(r.everyYear.map(f)));
+    const grow = yearly((y) => y.born - deathsOf(y));
+    const by = CAUSES.map((c, i) => [c, l.reduce((a, r) => a + r.everyYear.reduce((q, y) => q + (y.deaths[i] ?? 0), 0), 0)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+    out(`| ${label} | ${100 * degree}% | ${fix(mean(l.map((r) => r.alive.at(-1))), 1)} of ${fix(mean(pulled.map((v) => v.raised.ages!.length)), 1)} | ${fix(mean(yearly((y) => y.born)), 2)} | ${fix(mean(yearly(deathsOf)), 2)} | ${fix(mean(grow), 2)} ± ${fix(se(grow), 2)} | ${by.slice(0, 4).map(([c, n]) => `${c} ${n}`).join(', ')} |`);
+  };
+  prop('all of them', 1, 'prop-whole');
+  for (const s of SUPPORTS) for (const d of DEGREES) prop(s, d, `prop-${s}-${100 * d}`);
+}
+
+const to = process.argv[2] ? from : `${here}logs`;
+mkdirSync(to, { recursive: true });
+writeFileSync(`${to}/analysis.md`, `${lines.join('\n')}\n`);
+writeFileSync(`${to}/numbers.json`, `${JSON.stringify({ valleys: whole.length, futures: numbers, tests: done.map((t, i) => ({ name: t.name, what: t.what, mean: mean(t.d), se: se(t.d), valleys: t.d.length, p: t.p, holm: holm[i], testable: t.testable })) }, null, 1)}\n`);
 console.log(lines.join('\n'));

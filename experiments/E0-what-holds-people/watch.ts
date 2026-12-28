@@ -24,7 +24,7 @@ export const WATCH = {
   awayM: 500,
   /** Two reach a well together within this many ticks (30 minutes). */
   togetherTicks: 3,
-  wellDays: 3,
+  wellDays: 10,
   peckingFrom: 14,
 } as const;
 
@@ -46,6 +46,8 @@ export interface Year {
   deaths: number[];
   company: Omit<Company, 'people'>;
   away: Omit<Company, 'people'>;
+  /** Of waking time, the share within 50 m of each of the three they were closest to as the gates opened, less the share within 50 m of each other person: 0 for a crowd, however full. */
+  closest: number;
   /** Each person of the year: id, samples, company as lived, company by chance. */
   people: [number, number, number, number][];
   home: number;
@@ -86,6 +88,9 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
   const L = LEDGER.entries;
   let harm = Float32Array.from(agents.column<Float32Array>(LEDGER_COLUMNS.ledHarm.name).data);
   let who = Uint32Array.from(agents.column<Uint32Array>(LEDGER_COLUMNS.ledId.name).data);
+  // Whom each was closest to as the gates opened; per person, the year's count of pairs of waking hours and near ones, with those and with others.
+  const closest = new Map(Object.entries(meta.closest ?? {}).map(([id, l]) => [Number(id), new Set(l)]));
+  let own = new Map<number, [number, number, number, number]>();
   const reached = new Set<number>();
   const began = sim.state.tick;
   let tallyWas = tally.slice();
@@ -153,6 +158,19 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
         }
       });
       seen.samples.push({ tick, ids, x: sx, y: sy, bits });
+      for (let i = 0; i < l.length; i++) {
+        const mine = closest.get(ids[i]);
+        if ((bits[i] & PersonBit.SUBJECT) === 0 || mine === undefined) continue;
+        let o = own.get(ids[i]);
+        if (o === undefined) own.set(ids[i], (o = [0, 0, 0, 0]));
+        for (let j = 0; j < l.length; j++) {
+          if (j === i || (bits[j] & PersonBit.COMPANY) === 0) continue;
+          const near = (sx[i] - sx[j]) ** 2 + (sy[i] - sy[j]) ** 2 <= WATCH.nearM * WATCH.nearM ? 1 : 0;
+          const k = mine.has(ids[j]) ? 0 : 2;
+          o[k]++;
+          o[k + 1] += near;
+        }
+      }
     }
     if (tick % perDay === Math.round(WATCH.nightAt * perDay)) {
       let home = 0;
@@ -177,6 +195,7 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
       const { people, ...company } = companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to });
       const { people: _, ...away } = companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to, beyond: { x: hx, y: hy, m: WATCH.awayM } });
       void _;
+      const prefer = [...own.values()].filter((o) => o[0] > 0 && o[2] > 0).map((o) => o[1] / o[0] - o[3] / o[2]);
       const year: Year = {
         year: Math.round(t / py),
         alive: l.length,
@@ -186,6 +205,7 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
         deaths: Array.from(died, (d, i) => d - diedWas[i]),
         company,
         away,
+        closest: prefer.length > 0 ? prefer.reduce((a, b) => a + b, 0) / prefer.length : Number.NaN,
         people: [...people].map(([id, p]) => [id, p.n, Number(p.real.toFixed(4)), Number(p.chance.toFixed(4))]),
         home: mean((n) => n.home),
         median: mean((n) => n.median),
@@ -203,6 +223,7 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
       tallyWas = tally.slice();
       diedWas = died.slice();
       landedWas = landed();
+      own = new Map();
       bornWas = meta.born.length;
       sums.fill(0);
       sumN = 0;
@@ -222,6 +243,7 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
     excess: share((y) => y.company.excess),
     real: share((y) => y.company.real),
     chance: share((y) => y.company.chance),
+    closest: share((y) => y.closest),
     awayExcess: share((y) => y.away.excess),
     awayN: share((y) => y.away.n),
     home: share((y) => y.home),

@@ -73,7 +73,8 @@ export const E0 = {
   /** A pool every this many cells each way, where water is in many places: in sight (400 m) from everywhere. */
   poolEvery: 5,
   poolDepthM: 0.5,
-  wellsAtM: 2500,
+  /** At 2.5 km, as first planned, one to four people of thirty found one in three days (the rehearsal). */
+  wellsAtM: 1000,
   /** The first drink of a thirsty life is put to the lips (once): from this thirst, within this of a pool, until one took this much thirst away. */
   lessonFrom: 1 / 3,
   lessonWithinM: 100,
@@ -95,27 +96,33 @@ export interface Shares {
   water: number;
   warmth: number;
   healing: number;
+  poison: number;
   safety: number;
 }
-export const WHOLE: Shares = { food: 1, water: 1, warmth: 1, healing: 1, safety: 1 };
+export const WHOLE: Shares = { food: 1, water: 1, warmth: 1, healing: 1, poison: 1, safety: 1 };
 
 /** The world one future is lived in. */
 export interface Rules {
   /** Food and water: felt, and held short of killing; or none, everyone kept fed and watered wherever they are. */
   need: 'felt' | 'none';
-  /** Oases, a pool with a grove of nuts beside it, the only water people can find: one, at home; one every 500 m; or eight, 2.5 km from a home gone dry and bare. */
+  /** Oases, a pool with a grove of nuts beside it, the only water people can find: one, at home; one every 500 m; or eight, 1 km from a home gone dry and bare. */
   oases: 'home' | 'many' | 'wells';
-  love: boolean;
+  /**
+   * Bonds, and who is missed: `three`, the closest, by hours in contact (touch, nursing, carrying); `sight`, the three
+   * most bond-hours were gathered with, nearly all of them hours in sight; `all`, everyone known, as the simulation has it
+   * (§5.12.4, Q30); `none`, no bonds, no one.
+   */
+  love: 'three' | 'sight' | 'all' | 'none';
   strangers: boolean;
   danger: boolean;
-  /** Who is brought home at dusk: everyone, three in four drawn afresh each dusk, or no one. */
-  night: 'home' | 'mostly' | 'free';
+  /** Who is brought home at dusk: everyone, three in four drawn afresh each dusk, or no one; or, a control, each set down beside the one they were closest to. */
+  night: 'home' | 'mostly' | 'free' | 'closest';
   /** Practice and learning by watching others (the ablations `copying` and `vicarious`). */
   watching: boolean;
   /** Of what each part of the net would give, the share it gives. */
   share: Shares;
 }
-export const RAISING: Rules = { need: 'felt', oases: 'home', love: true, strangers: false, danger: false, night: 'home', watching: true, share: WHOLE };
+export const RAISING: Rules = { need: 'felt', oases: 'home', love: 'three', strangers: false, danger: false, night: 'home', watching: true, share: WHOLE };
 
 /** What a village is beside the simulation's own state. */
 export interface Meta {
@@ -129,6 +136,8 @@ export interface Meta {
   nextBirthAt: number;
   /** Who has had a deep drink. */
   taught: number[];
+  /** As the gates first opened: whom each person was closest to, the closest first. */
+  closest?: Record<string, number[]>;
 }
 
 /** What the net gave and what people took themselves since it was last cleared, over persons of 6 years or more. */
@@ -326,9 +335,9 @@ function before(v: Village): SystemDef {
         const a = f64(sim, 'attachmentStrength');
         const s = f64(sim, 'separationSensitivity');
         for (let slot = 0; slot < agents.highWater; slot++) {
-          a[slot] = rules.love ? E0.attachment : 0;
-          // The drive as built is worked out over everyone known (Q30) and replaced in `loving`.
-          s[slot] = 0;
+          a[slot] = rules.love === 'none' ? 0 : E0.attachment;
+          // The drive as built is worked out over everyone known (Q30); for three it is replaced in `loving`.
+          s[slot] = rules.love === 'all' ? E0.missedAt : 0;
         }
         if (dawn) keepAway(v);
       };
@@ -391,9 +400,11 @@ function loving(v: Village, memory: Memory): Memory {
         v.meta.taught.push(agents.id.data[slot]);
       }
     }
-    const felt = v.rules.love ? missing(v.sim, slot, look) : 0;
-    drives[offset + Channel.SEPARATION] = felt;
-    v.sim.state.agents.column<Float32Array>(SEPARATION_COLUMN.name).data[slot] = felt;
+    if (v.rules.love !== 'all') {
+      const felt = v.rules.love === 'none' ? 0 : missing(v.sim, slot, look, v.rules.love === 'sight');
+      drives[offset + Channel.SEPARATION] = felt;
+      v.sim.state.agents.column<Float32Array>(SEPARATION_COLUMN.name).data[slot] = felt;
+    }
     memory.learn!(slot, look, drives, offset, gutPain);
   };
   return own;
@@ -402,8 +413,13 @@ function loving(v: Village, memory: Memory): Memory {
 const top = new Int32Array(E0.closest);
 const topHours = new Float64Array(E0.closest);
 
-/** Fill `top` with the entries of a person's closest: most bond-hours gathered, among bonds not yet faded. Returns how many. */
-export function closestOf(sim: Sim, slot: number): number {
+/**
+ * Fill `top` with the entries of a person's closest, among bonds not yet faded. Returns how many. The closest are those it
+ * has spent most time in contact with (`ledTouchH`: touch, nursing, carrying), ties by bond-hours. By bond-hours alone
+ * (`bySight`) hours in sight outweigh contact a hundredfold, and in a crowd everyone's three are the same three who stay at
+ * home most: half to two thirds of all namings in the rehearsal's villages, a tenth by chance (D-139).
+ */
+export function closestOf(sim: Sim, slot: number, bySight = false): number {
   const L = LEDGER.entries;
   const { agents, tick } = { agents: sim.state.agents, tick: sim.state.tick };
   const c32 = (name: string) => agents.column<Float32Array>(name).data;
@@ -417,7 +433,7 @@ export function closestOf(sim: Sim, slot: number): number {
   for (let e = slot * L; e < (slot + 1) * L; e++) {
     if (id[e] === 0 || !(bond[e] > 0)) continue;
     if (bondAfter(bond[e], tick - seenAt[e], sim.config.time.ticksPerDay) < E0.bondLeast) continue;
-    const hours = seenH[e] + (LEDGER.contactBondHours - 1) * touchH[e] + (LEDGER.rearingBondFactor - 1) * rearH[e];
+    const hours = seenH[e] + (LEDGER.contactBondHours - 1) * touchH[e] + (LEDGER.rearingBondFactor - 1) * rearH[e] + (bySight ? 0 : 1e6 * touchH[e]);
     let at = n;
     while (at > 0 && topHours[at - 1] < hours) at--;
     if (at >= E0.closest) continue;
@@ -433,12 +449,12 @@ export function closestOf(sim: Sim, slot: number): number {
 }
 export const closestEntries = top;
 
-/** Separation as §5.12.4 has it, over the closest three. */
-function missing(sim: Sim, slot: number, look: Percepts): number {
+/** Separation as §5.12.4 has it, over three. */
+function missing(sim: Sim, slot: number, look: Percepts, bySight: boolean): number {
   const agents = sim.state.agents;
   const tick = sim.state.tick;
   if (agents.column<Float64Array>('spawnTick').data[slot] === tick) return 0;
-  const n = closestOf(sim, slot);
+  const n = closestOf(sim, slot, bySight);
   if (n === 0) return 0;
   const id = agents.column<Uint32Array>(LEDGER_COLUMNS.ledId.name).data;
   const seenAt = agents.column<Uint32Array>(LEDGER_COLUMNS.ledSeenAt.name).data;
@@ -476,7 +492,7 @@ function net(v: Village): SystemDef {
       const is = new Float64Array(CHANNELS);
       // How far beyond each edge the net last left each body: nothing, unless it gives less than the whole (part 5).
       const last = new Map<number, Float64Array>();
-      let l: Float64Array = new Float64Array(8);
+      let l: Float64Array = new Float64Array(9);
       /** Of a body `gap` beyond edge `i`, what the net gives back: the share `s` of what it slipped since last time. */
       const back = (i: number, gap: number, s: number): number => {
         if (!(gap > l[i])) {
@@ -521,7 +537,7 @@ function net(v: Village): SystemDef {
           intero.read(slot, was, 0);
           const id = agents.id.data[slot];
           const known = last.get(id);
-          if (known === undefined) last.set(id, (l = new Float64Array(8)));
+          if (known === undefined) last.set(id, (l = new Float64Array(9)));
           else l = known;
           const counted = ageOf(sim, slot) >= 6;
           // Food: lean tissue and fat, as shares of what the body built (a child's grows) and of its mass.
@@ -573,7 +589,8 @@ function net(v: Village): SystemDef {
           infection[slot] -= back(6, infection[slot] - E0.infection, S.healing);
           const deadly = poisonStrength(1, mass);
           const most = (E0.poison * GUT.lethalAt) / deadly;
-          if (poison[slot] > most) poison[slot] = most;
+          const strong = back(8, poison[slot] - most, S.poison);
+          if (strong > 0) poison[slot] = S.poison === 1 ? most : poison[slot] - strong;
           if (counted) given.personTicks++;
           // Hidden from learning.
           intero.read(slot, is, 0);
@@ -633,7 +650,17 @@ function after(v: Village): SystemDef {
         // Dusk.
         const [hx, hy] = spot(sim, meta.home);
         if (tick % perDay === Math.floor(E0.duskAt * perDay)) {
-          if (rules.night !== 'free') {
+          if (rules.night === 'closest') {
+            const closest = meta.closest ?? {};
+            for (const s of all) {
+              const c = (closest[ids[s]] ?? []).map((id) => agents.slotOf(id)).find((q) => q >= 0);
+              if (c === undefined || c === s) continue;
+              x[s] = x[c] + (dice(meta.seed + tick, ids[s], 1) - 0.5) * 10;
+              y[s] = y[c] + (dice(meta.seed + tick, ids[s], 2) - 0.5) * 10;
+              const end = agents.column<Uint8Array>('actEnd').data;
+              if (agents.column<Uint8Array>('actKind').data[s] !== Act.SLEEP && end[s] === ActEnd.GOING) end[s] = ActEnd.FAILED;
+            }
+          } else if (rules.night !== 'free') {
             const day = Math.floor(tick / perDay);
             const end = agents.column<Uint8Array>('actEnd').data;
             const kind = agents.column<Uint8Array>('actKind').data;
@@ -650,7 +677,7 @@ function after(v: Village): SystemDef {
           }
           if (rules.strangers) forgetPersons(sim);
         }
-        if (!rules.love && tick % perDay === 0) agents.column<Float32Array>(LEDGER_COLUMNS.ledBond.name).data.fill(0);
+        if (rules.love === 'none' && tick % perDay === 0) agents.column<Float32Array>(LEDGER_COLUMNS.ledBond.name).data.fill(0);
         // Infants go with their mothers; one without a mother stays at home.
         for (const s of all) {
           if (ageOf(sim, s) >= E0.carriedUntil) continue;
@@ -770,6 +797,16 @@ export function open(saved: { state: Uint8Array; meta: Meta }, rules: Rules): Vi
   v.meta = structuredClone(saved.meta);
   v.sim = loadSim(saved.state, pipelineOf(v));
   if (rules.danger) bringPredators(v);
+  // The gates open the first time no one is brought home at dusk.
+  if (v.meta.closest === undefined && (rules.night === 'free' || rules.night === 'closest')) {
+    const { agents } = v.sim.state;
+    const known = agents.column<Uint32Array>(LEDGER_COLUMNS.ledId.name).data;
+    v.meta.closest = {};
+    for (const s of persons(v.sim)) {
+      const n = closestOf(v.sim, s);
+      if (n > 0) v.meta.closest[agents.id.data[s]] = Array.from(top.subarray(0, n), (e) => known[e]);
+    }
+  }
   // Strangers from the first moment, not only from the first dusk.
   if (rules.strangers) forgetPersons(v.sim);
   return v;

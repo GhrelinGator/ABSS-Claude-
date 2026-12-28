@@ -13,7 +13,7 @@ import { AnimalKind } from '../../src/sim/world/animals.ts';
 import { TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
 import { hashSim, stepSim } from '../../src/sim/sim.ts';
 import type { Sim } from '../../src/sim/sim.ts';
-import { E0, RAISING, WHOLE, begin, closestOf, dice, open, persons, save, spot } from '../../experiments/E0-what-holds-people/lib.ts';
+import { E0, RAISING, WHOLE, begin, closestEntries, closestOf, dice, open, persons, save, spot } from '../../experiments/E0-what-holds-people/lib.ts';
 import type { Rules, Village } from '../../experiments/E0-what-holds-people/lib.ts';
 
 const f64 = (sim: Sim, name: string) => sim.state.agents.column<Float64Array>(name).data;
@@ -141,7 +141,25 @@ test('dusk brings everyone home, or three in four, or no one; strangers know no 
   assert.ok(agents.column<Uint32Array>('memKey').data.some((k) => k !== 0), 'what else they know stays');
 });
 
-test('love: three closest at most, missed at up to 0.46 each; without it nothing is missed and no bond kept', () => {
+test('the closest are those most time was spent in contact with; by sight, those seen most', () => {
+  const v = live({}, 6 * DAY);
+  const { agents } = v.sim.state;
+  const id = agents.column<Uint32Array>('ledId').data;
+  const touch = agents.column<Float32Array>('ledTouchH').data;
+  const seen = agents.column<Float32Array>('ledSeenH').data;
+  const s = persons(v.sim).find((q) => closestOf(v.sim, q) === E0.closest)!;
+  const mine = Array.from(closestEntries.subarray(0, E0.closest));
+  const far = [...Array(64).keys()].map((k) => s * 64 + k).find((e) => id[e] !== 0 && !mine.includes(e) && seen[e] < Math.min(...mine.map((m) => seen[m])))!;
+  agents.column<Float32Array>('ledBond').data[far] = 0.5;
+  touch[far] = 50;
+  closestOf(v.sim, s);
+  assert.equal(closestEntries[0], far, 'fifty hours in contact outweigh any number in sight');
+  touch[far] = 0;
+  closestOf(v.sim, s, true);
+  assert.notEqual(closestEntries[0], far);
+});
+
+test('love: the closest three at most, missed at up to 0.46 each; or everyone known, as the simulation has it; or no one, and no bond kept', () => {
   const most = 1 - (1 - E0.missedAt) ** E0.closest;
   let felt = 0;
   const v = live({}, 3 * DAY, (q) => {
@@ -149,11 +167,34 @@ test('love: three closest at most, missed at up to 0.46 each; without it nothing
   });
   assert.ok(felt > 0 && felt <= most, `missed at most ${felt.toFixed(2)}`);
   for (const s of persons(v.sim)) assert.ok(closestOf(v.sim, s) <= E0.closest);
-  const none = live({ love: false }, 2 * DAY, (q) => {
+  // Everyone missed: the simulation's own drive (§5.12.4), over every bond, so it can pass what three can bring.
+  let all = 0;
+  live({ love: 'all' }, 3 * DAY, (q) => {
+    for (const s of persons(q.sim)) all = Math.max(all, q.sim.state.agents.column<Float32Array>('sepFelt').data[s]);
+  });
+  assert.ok(all > 0 && all <= 1, `everyone missed, at most ${all.toFixed(2)}`);
+  const none = live({ love: 'none' }, 2 * DAY, (q) => {
     for (const s of persons(q.sim)) assert.equal(q.sim.state.agents.column<Float32Array>('sepFelt').data[s], 0);
   });
   assert.ok(none.sim.state.agents.column<Float32Array>('ledBond').data.every((b) => b === 0));
   assert.ok(none.sim.state.agents.column<Uint32Array>('ledId').data.some((x) => x !== 0), 'they still know one another');
+});
+
+test('as the gates open, whom each was closest to is written down, before strangers forget; on the leash each is set beside that one at dusk', () => {
+  const knew = live({}, 6 * DAY);
+  assert.equal(knew.meta.closest, undefined, 'not while dusk still brings everyone home');
+  const v = open(save(knew), { ...RAISING, night: 'closest' });
+  const closest = v.meta.closest!;
+  assert.ok(Object.keys(closest).length >= 12 && Object.values(closest).every((l) => l.length >= 1 && l.length <= E0.closest));
+  while ((v.sim.state.tick - 1) % DAY !== DUSK) stepSim(v.sim, 1);
+  const { agents } = v.sim.state;
+  const l = persons(v.sim);
+  // Set down one after another, so the last of the list is surely beside its closest.
+  const s = l.filter((q) => closest[agents.id.data[q]] !== undefined).at(-1)!;
+  const c = agents.slotOf(closest[agents.id.data[s]].find((id) => agents.slotOf(id) >= 0)!);
+  assert.ok(Math.hypot(f64(v.sim, 'x')[s] - f64(v.sim, 'x')[c], f64(v.sim, 'y')[s] - f64(v.sim, 'y')[c]) <= 8);
+  const strangers = open(save(knew), { ...RAISING, night: 'free', strangers: true });
+  assert.deepEqual(strangers.meta.closest, closest, 'the same three, though they have forgotten them');
 });
 
 test('no wolf or big cat where it is safe; the valley’s own where it is not', () => {

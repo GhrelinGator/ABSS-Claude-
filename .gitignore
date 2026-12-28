@@ -33,3 +33,5 @@ experiments/P4-rain-water/out/
 experiments/P5-idea-pilots/out/
 experiments/P4-need-context/out/
 experiments/E0-what-holds-people/out/
+compute.json
+compute-out/
