@@ -8,6 +8,7 @@
 // faster for a window after the looker's own body delivers (§5.17.2). Since 5.4 signal reliability (§5.4, §6.8.8):
 // how often what each person told proved true or false when the agent went and looked. Since 4.4l where each person was
 // when last perceived (§5.18.1), which "go there" offers for the persons perceived most recently and not in sight (§5.18.2).
+// Since 4.4o the separation drive feels the absence of the three persons one is closest to, not of everyone (§5.19).
 //
 // Everything here is learned content in store columns of category `learned`, so a new agent knows no one
 // (T5) and the blank-slate guardrail covers it. It is written only from what the agent perceives: its own
@@ -55,6 +56,8 @@ export const LEDGER = {
   coRearedHours: 240,
   /** Absence is felt in full after this many hours unperceived (§5.12.4). */
   absentHours: 1,
+  /** Persons whose absence is felt: those with the strongest bonds as they stand now (§5.19.1) [estimate]. */
+  closest: 3,
   /** Distress seen: an open wound or burns, and a limp or an arm that hangs (§5.12.4). */
   distressWound: 1,
   distressLame: 0.5,
@@ -114,11 +117,13 @@ export function bondAfter(bond: number, absentTicks: number, ticksPerDay: number
 
 /**
  * How the ledger is built: `separation` false keeps every entry and feels nothing (§5.12.6); `birthBond` false
- * leaves out the window after a delivery, so bonds to infants grow at attachmentStrength alone (§5.17.3).
+ * leaves out the window after a delivery, so bonds to infants grow at attachmentStrength alone (§5.17.3); `closest`
+ * false feels the absence of everyone bonded to, as before 4.4o (§5.19.4).
  */
 export interface LedgerOptions {
   readonly separation?: boolean;
   readonly birthBond?: boolean;
+  readonly closest?: boolean;
 }
 
 /**
@@ -146,8 +151,9 @@ export interface Ledger {
   /** Is the person in agent `slot`'s entry `entry` marked co-reared (§5.12.2)? */
   coReared(slot: number, entry: number): boolean;
   /**
-   * The separation agent `slot` feels at its look `look`, after `look` has credited it (§5.12.4): written as
-   * the channel interoception reads, and returned. 0 for a body spawned this tick, and with separation off.
+   * The separation agent `slot` feels at its look `look`, after `look` has credited it (§5.12.4): the absence of the
+   * three persons it is closest to (§5.19) and the distress it sees on anyone bonded; written as the channel
+   * interoception reads, and returned. 0 for a body spawned this tick, and with separation off.
    */
   felt(slot: number, look: Percepts): number;
   /**
@@ -188,6 +194,8 @@ export function reliabilityOf(hits: number, misses: number): number {
 // the separation drive reads them by `separationSensitivity` (§5.12.5, each with its own alibi). Where each
 // was last perceived (§5.18.5): an animal that leaves its young, its den mate or its mate to feed has to find
 // it again where it left it, whether or not any group ever forms; whether going back is worth it is learned.
+// Absence is felt for the few one is closest to (§5.19.3): a young animal has a few who feed and carry it, a parent a
+// few young at a time, and finding them ends it, while an absence felt for every animal ever met is ended by nothing.
 export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   const { state, config } = sim;
   const agents = state.agents;
@@ -198,11 +206,15 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
   const perYear = ticksPerYear(config);
   const infantClock = clockFactorOf(config);
   const feels = options.separation !== false;
+  const few = options.closest !== false;
   const windowed = options.birthBond !== false;
   const windowTicks = LEDGER.birthWindowHours * ticksPerHour;
   const genomes = agents.hasColumn(GENETICS_COLUMNS.genomeFormed.name);
   const bodies = agents.hasColumn(BODY_COLUMNS.born.name);
   const distress = new Float32Array(L);
+  // Each entry's bond as it stands at the look, and the closest persons' places among them (§5.19.1).
+  const bondNow = new Float64Array(L);
+  const nearest = new Int32Array(LEDGER.closest);
   // The persons a look names, and the entries "go there" offers by recency (§5.18.2).
   const named = new Float64Array(Percepts.CAPACITY);
   const recentE = new Int32Array(LEDGER.recalled);
@@ -461,13 +473,28 @@ export function createLedger(sim: Sim, options: LedgerOptions = {}): Ledger {
         const e = find(slot, look.ref[n] >>> 0);
         if (e >= 0) distress[e - base] = d;
       }
+      // Bonds as they stand now, and the closest: the strongest of them, ties to the earlier entry (§5.19.1).
+      let found = 0;
+      for (let i = 0; i < L; i++) {
+        const e = base + i;
+        bondNow[i] = ledId[e] === 0 || !(bond[e] > 0) ? 0 : bondAfter(bond[e], tick - seenAt[e], ticksPerDay);
+        if (!few || !(bondNow[i] > 0)) continue;
+        let at = found;
+        while (at > 0 && bondNow[nearest[at - 1]] < bondNow[i]) at--;
+        if (at >= LEDGER.closest) continue;
+        if (found < LEDGER.closest) found++;
+        for (let q = found - 1; q > at; q--) nearest[q] = nearest[q - 1];
+        nearest[at] = i;
+      }
       let free = 1;
-      for (let e = base; e < base + L; e++) {
-        if (ledId[e] === 0 || !(bond[e] > 0)) continue;
-        const away = tick - seenAt[e];
-        const b = bondAfter(bond[e], away, ticksPerDay);
-        const absent = away >= absentTicks ? 1 : away / absentTicks;
-        const d = distress[e - base];
+      for (let i = 0; i < L; i++) {
+        const b = bondNow[i];
+        if (!(b > 0)) continue;
+        let missed = !few;
+        for (let q = 0; q < found && !missed; q++) missed = nearest[q] === i;
+        const away = tick - seenAt[base + i];
+        const absent = !missed ? 0 : away >= absentTicks ? 1 : away / absentTicks;
+        const d = distress[i];
         const u = sens * b * (absent > d ? absent : d);
         free *= 1 - (u < 1 ? u : 1);
       }

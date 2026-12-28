@@ -2369,7 +2369,7 @@ The **separation channel** (§4.7.4's eighth) is worked out **at each look**, fr
 
 > separation = 1 − Π_j (1 − min(1, *S* × *b*_j × max(*a*_j, *d*_j))),
 
-with *S* = max(0, `separationSensitivity`), combined as independent like pain (§4.9.1). **Nothing in it says what to do:** that approaching, following or touching a bonded person relieves it, or that striking one raises it, is learned like any act's outcome (§4.10); a mind that learns nothing (the random baseline) feels it and does nothing about it. The channel is valued with the others in choice (§4.7.10), and **counts in the unmet need** (§4.15.1, which named any pressing drive; mating stays 0). It does not change between looks, so it never interrupts an act (§4.7.2) [simplification: computing absence every tick would rise beside a bonded person merely unlooked-at and wake sleepers lying together]. A bonded person who dies is never perceived again: separation from it lasts until the bond decays.
+with *S* = max(0, `separationSensitivity`), combined as independent like pain (§4.9.1). *(Since 4.4o, §5.19: absence counts only for the three persons one is closest to.)* **Nothing in it says what to do:** that approaching, following or touching a bonded person relieves it, or that striking one raises it, is learned like any act's outcome (§4.10); a mind that learns nothing (the random baseline) feels it and does nothing about it. The channel is valued with the others in choice (§4.7.10), and **counts in the unmet need** (§4.15.1, which named any pressing drive; mating stays 0). It does not change between looks, so it never interrupts an act (§4.7.2) [simplification: computing absence every tick would rise beside a bonded person merely unlooked-at and wake sleepers lying together]. A bonded person who dies is never perceived again: separation from it lasts until the bond decays.
 
 #### 5.12.5 The dials
 Two join the genome after `conformityBias` (`DialIndex` 14 and 15):
@@ -2624,6 +2624,38 @@ A spot told by a signal (§6.8.7 item 3: a person heard of at a place enters not
 - **The null is the code before it**: founders with `lastSeen: false` match 5.4's T on all 16 seeds (alive and every cause of death); newborns' arm A0 matches 4.4i's script run on `main`, newborn by newborn, on all 8 seeds.
 - **Described** (`experiments/P4-last-seen/results.md`, preregistered; seeds 11–26, 48 days; newborns seeds 11–18): founders are offered 1.89 spots a decision and walk to one at 0.23% of decisions, a median 887 m, to spots a median 66.5 hours old; 13.3% of walks done find the person (16.6% in days 1–10, 5.6% in days 25–48). Alive at day 48 257 against 264 (p 0.75); **deaths of thirst 246 against 205** (11 seeds up, 5 down, p 0.016, a test made after the runs). A mother away from her newborn has it among her candidates in 95% of her decisions (6% from sight; 4.4i found 8%), and a walk back wins 0.2%; every newborn still dies before 24 days, nearly all of cold on the first night. Nothing was tuned.
 - **Cost:** founders' runs took the same time with and without (about 50 s a seed and arm on two cores at once); the offering is a pass over at most 64 entries and the look's named persons at each choice, and up to three predictions.
+
+### 5.19 Whom one misses: the three closest (Phase 4.4o) [provisional]
+
+Written 2026-12-28 (4.4o, an [F] milestone, Opus 5.6, the owner's chat session) before the code, and logged in `TUNING_LOG.md` T-051 first. It builds the owner's yes to Q30 (D-143): **absence is felt only for the three persons one is closest to**, not for everyone one has any bond to. It changes which bonds the separation drive (§5.12.4) reads and nothing else. Code: `src/sim/mind/ledger.ts` (`felt`).
+
+#### 5.19.1 The change
+1. **The closest** are the entries with the three strongest bonds as they stand now (§5.12.3: grown by hours seen and in contact, things given and rearing, halving over 14 days of absence), ties to the earlier entry; fewer if fewer are held. A person in sight takes one of the three places like any other: with one's three closest near, no one is missed.
+2. **Absence** *a*_j (§5.12.4) counts for those three only:
+
+> separation = 1 − Π_j (1 − min(1, *S* × *b*_j × max(*a*_j if *j* is among the three closest, else 0; *d*_j)))
+
+3. **Distress seen** *d*_j is as before, for everyone bonded whom the look names: seeing someone hurt is not missing them.
+4. Bonds, both dials and everything that reads them are as before.
+
+#### 5.19.2 Why: everyone at once is an ache nothing eases
+As built, separation combined the absence of everyone ever bonded to. A look names 16 persons at most (§4.8), so in a village dozens are always absent: in two villages those who could feel it held a median of 64 bonds, felt a median 0.90 and 0.74 *in the middle of the village*, and finding the person they were closest to would have eased it by about 0.01 (D-135). Nothing a body does changes such a feeling, so nothing is learned from it. In E0 (D-142; 32 villages) missing everyone was the same as missing no one (+0.001 of company, p 0.96); missing three was not (+0.227), whether the three were those most held or those most seen, so the bonds themselves need no change.
+
+**Three** [estimate]: infants grow attached to a few persons, not to all they know: of 60 followed in Glasgow, by 18 months 87% to more than one and 31% to five or more, most with one above the rest (Schaffer & Emerson 1964, as textbooks report it); adult female baboons' bonds are reckoned over their top three partners (Silk et al. 2010, *Curr Biol* 20: 1359, [doi](https://doi.org/10.1016/j.cub.2010.05.067); the number as remembered). E0 tried three and no other number; none is tuned here.
+
+#### 5.19.3 Alibi
+(In the drive's code, beside `separationSensitivity`'s.) A young animal has a few who feed and carry it, a parent a few young at a time, whether or not any group ever forms; an absence felt for those few is ended by finding them, which is what it is for, while one felt for every animal ever met is ended by nothing. No new dial: `separationSensitivity` at 0 still turns the drive off, `attachmentStrength` at 0 still forms no bonds.
+
+#### 5.19.4 The ablation
+`createLedger(sim, { closest: false })`, or `mindSystem(makePredictor, { closest: false })`: absence counts for everyone bonded to, bit for bit as before. With three bonds or fewer the two are the same.
+
+#### 5.19.5 Tests (`tests/unit/closest.test.ts`)
+Four bonds: the weakest, absent, adds nothing, and does with the ablation; which three as bonds fade; a closest one in sight takes a place and is not missed; distress seen on someone outside the three still felt; three bonds or fewer, and `closest: false`, the same to the bit as before; ties to the earlier entry; founders in the real pipeline deterministic, and a run in which someone holds more than three bonds differs from the ablation.
+
+#### 5.19.6 Not in this version
+- Offering the closest three's last-seen spots at a choice instead of the three perceived most recently (§5.18.2).
+- A bond that lasts longer for the closest, or grief: someone gone for good is missed as before, less each day, until others are closer.
+- What would make people go *along* with one another (D-142): missing starts an hour after someone is out of sight and is ended by going back, never by going with them.
 
 ---
 
