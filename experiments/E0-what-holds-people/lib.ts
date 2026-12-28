@@ -16,7 +16,7 @@ import { METABOLISM, Sex, basalKcalPerDay, fatKgOf } from '../../src/sim/body/me
 import { fullWaterKg } from '../../src/sim/body/heat.ts';
 import { GUT, poisonStrength, stomachMostKgOf } from '../../src/sim/body/gut.ts';
 import { bloodVolumeL } from '../../src/sim/body/injury.ts';
-import { ActEnd, Act } from '../../src/sim/mind/acts.ts';
+import { ACTS, ActEnd, Act } from '../../src/sim/mind/acts.ts';
 import type { Candidates } from '../../src/sim/mind/choice.ts';
 import { ClassKind, CueKind, classKind, classWhat, cueKind, cuePayload } from '../../src/sim/mind/cues.ts';
 import { CHANNELS, Channel, SEPARATION_COLUMN, createInteroception } from '../../src/sim/mind/interoception.ts';
@@ -133,6 +133,10 @@ export interface Rules {
   watching: boolean;
   /** Of what each part of the net would give, the share it gives. */
   share: Shares;
+  /** Whether the first drinks and meals of a life are shown (`lessonFrom`); left out, they are (E0 always did). */
+  shown?: boolean;
+  /** By script, `sucklingPull` draws a young body only to a person who makes or holds milk (a pilot, `../P4-ladder/milk.ts`); left out, to anyone it lies against, as built (§5.17.1). */
+  milkOnly?: boolean;
 }
 export const RAISING: Rules = { need: 'felt', oases: 'home', love: 'three', strangers: false, danger: false, night: 'home', watching: true, share: WHOLE };
 
@@ -427,6 +431,8 @@ function loving(v: Village, memory: Memory): Memory {
   // The first drinks and meals are put to the lips: thirsty beside a pool, or hungry beside a nut tree, it is the one thing chosen, for the stronger need that can be met there.
   own.recall = (slot: number, look: Percepts, cands: Candidates, drives: Float64Array, offset: number) => {
     memory.recall!(slot, look, cands, drives, offset);
+    if (v.rules.milkOnly === true) dryLeft(v, slot, cands, drives, offset);
+    if (v.rules.shown === false) return;
     const thirst = drives[offset + Channel.THIRST];
     const hunger = drives[offset + Channel.HUNGER];
     if ((thirst < E0.lessonFrom && hunger < E0.lessonFrom) || ageOf(v.sim, slot) < E0.carriedUntil) return;
@@ -463,6 +469,19 @@ function loving(v: Village, memory: Memory): Memory {
     memory.learn!(slot, look, drives, offset, gutPain);
   };
   return own;
+}
+
+/** `milkOnly`: what §5.17.1 is about to add to suckling at a person who neither makes nor holds milk is taken off beforehand. */
+function dryLeft(v: Village, slot: number, cands: Candidates, drives: Float64Array, offset: number): void {
+  const u = Math.max(drives[offset + Channel.HUNGER], drives[offset + Channel.THIRST]);
+  const pull = f64(v.sim, 'sucklingPull')[slot] * u * u;
+  const [milk, rate] = [f64(v.sim, 'milkKg'), f64(v.sim, 'milkRate')];
+  const { agents } = v.sim.state;
+  for (let i = 0; i < cands.n; i++) {
+    if (cands.act[i] !== Act.CONSUME || cands.source[i] !== PerceptSource.AGENT || cands.dist[i] > ACTS.touchM) continue;
+    const other = agents.slotOf(cands.ref[i]);
+    if (other >= 0 && !(milk[other] > 0) && !(rate[other] > 0)) cands.innate[i] -= pull;
+  }
 }
 
 const top = new Int32Array(E0.closest);
