@@ -18,7 +18,7 @@ import { ACTS, ACT_COLUMNS, ACT_TALLY_PART, Act, ActEnd, ActTally, PERSON_PLACE,
 import { CHOICE, Candidates, DEFAULT_CHOICE_DIALS, PREDICTION_LENGTH, choose, gatherCandidates, interrupts } from './choice.ts';
 import { BLANK_PREDICTOR } from './choice.ts';
 import type { Predictor } from './choice.ts';
-import { CueKind, SELF_CUE, cue, cueKind, cuePayload } from './cues.ts';
+import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload, showsFood } from './cues.ts';
 import { CHANNELS, Channel, createInteroception } from './interoception.ts';
 import { Looks, PerceptSource, Percepts, createPerception, declarePerception, placeColumnsOf, placeIndex, touchClass } from './perception.ts';
 import { createMemory, declareMemory, keyOf } from './memory.ts';
@@ -67,12 +67,20 @@ export interface HidesOptions {
 }
 
 /**
+ * Whether a thirsty body is drawn to the water at hand and a hungry one to the food in sight at hand (§4.21); false is
+ * its null model. Default true.
+ */
+export interface SwallowingOptions {
+  swallowingPull?: boolean;
+}
+
+/**
  * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
  * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), `otherSex` false
  * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), `signals`, `coining` and `transmission` false
- * (§6.8.11), `lastSeen` false (§5.18.6) and `hides` false (§2.15) are null models.
+ * (§6.8.11), `lastSeen` false (§5.18.6), `hides` false (§2.15) and `swallowingPull` false (§4.21.4) are null models.
  */
-export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions & LastSeenOptions & HidesOptions;
+export type MindOptions = CopyingOptions & LedgerOptions & MatingOptions & RearingActsOptions & SignalOptions & LastSeenOptions & HidesOptions & SwallowingOptions;
 
 export const MIND_PARTS = { acts: ACT_TALLY_PART } as const;
 
@@ -139,6 +147,32 @@ export function sucklingTerm(cands: Candidates, dial: number, u: number): void {
   for (let i = 0; i < cands.n; i++) {
     if (cands.act[i] === Act.CONSUME && cands.source[i] === PerceptSource.AGENT && cands.dist[i] <= ACTS.touchM) cands.innate[i] += gain;
   }
+}
+
+/**
+ * swallowingPull (§4.21.2): for a chooser with the dial at `dial`, its hunger at `hunger` and its thirst at `thirst`,
+ * consume within 0.4 m gains max(0, dial) × need² on the candidate's innate term: on water the need is thirst, on food
+ * in sight (a plant bearing, a carcass, a portion lying or held) hunger. A plant that shows no food, a person, what is
+ * farther off, what is remembered or heard of (it carries the place it is at), and every other candidate, gains nothing.
+ */
+export function swallowingTerm(cands: Candidates, dial: number, hunger: number, thirst: number): void {
+  if (!(dial > 0) || !(hunger > 0 || thirst > 0)) return;
+  const wet = thirst > 0 ? dial * thirst * thirst : 0;
+  const solid = hunger > 0 ? dial * hunger * hunger : 0;
+  for (let i = 0; i < cands.n; i++) {
+    if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || !(cands.dist[i] <= ACTS.touchM)) continue;
+    const c = cands.cue[i];
+    if (cueKind(c) !== CueKind.CLASS || cands.source[i] === PerceptSource.AGENT) continue;
+    const thing = cuePayload(c);
+    if (classKind(thing) === ClassKind.WATER) cands.innate[i] += wet;
+    else if (showsFood(thing)) cands.innate[i] += solid;
+  }
+}
+
+/** Does this look see a person within 0.4 m: a body the looker lies against, or the one carrying it (§4.21.2 item 4)? */
+export function againstSomeone(look: Percepts): boolean {
+  for (let i = 0; i < look.n; i++) if (look.source[i] === PerceptSource.AGENT && look.dist[i] <= ACTS.touchM) return true;
+  return false;
 }
 
 /**
@@ -292,6 +326,9 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
       const pull = suckling && options.sucklingPull !== false;
       const pullName = GENETICS_COLUMNS.sucklingPull.name;
       const infantClock = clockFactorOf(config);
+      // A thirsty body's pull to the water at hand, and a hungry one's to food (§4.21), unless left out; read from the genome.
+      const swallowing = options.swallowingPull !== false;
+      const swallowingName = GENETICS_COLUMNS.swallowingPull.name;
       // Where persons not in sight were last perceived (§5.18): offered by "go there", unless left out.
       const lastSeen = options.lastSeen !== false;
       const placeColumns = placeColumnsOf(config);
@@ -330,6 +367,11 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const h = drives[Channel.HUNGER];
         const t = drives[Channel.THIRST];
         sucklingTerm(cands, agents.column<Float64Array>(pullName).data[slot], h > t ? h : t);
+      }
+
+      function swallows(slot: number): void {
+        if (!agents.hasColumn(swallowingName)) return;
+        swallowingTerm(cands, agents.column<Float64Array>(swallowingName).data[slot], drives[Channel.HUNGER], drives[Channel.THIRST]);
       }
 
       /** Agent `slot`'s credence in what the person with id `teller` (0: no one known) told it, the `count`th to tell it (§6.8.8). */
@@ -413,7 +455,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         const heldN = heldCuesOf(slot);
         const carried = acts.carryingOf(slot);
         const lifts = carrying && carried === 0 && acts.carriedByOf(slot) === 0;
-        const suckles = suckling && young(slot);
+        const nursling = young(slot);
+        const suckles = suckling && nursling;
         // Something to say: its record of most worth in about the last day (§6.8.3).
         const says = signalling && signals.draft(slot, recallEpisode);
         gatherCandidates(look, heldIds, heldCues, heldN, order, cands, mating && grown(slot), suckles, lifts, carried, says);
@@ -423,6 +466,8 @@ export function mindSystem(makePredictor: (sim: Sim) => Predictor, options: Mind
         if (mating) averse(slot);
         if (otherSex) drawn(slot);
         if (pull && suckles) pulled(slot);
+        // What is at a young body's mouth when it lies against someone is that body (§5.17.1), not the ground (§4.21.2).
+        if (swallowing && !(nursling && againstSomeone(look))) swallows(slot);
         predictor.begin(slot, look);
         const dials = predictor.dials ?? DEFAULT_CHOICE_DIALS;
         // What it saw others do pulls toward the same acts (§5.14.4).
