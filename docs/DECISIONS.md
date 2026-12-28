@@ -1520,21 +1520,24 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Null-model re-run:** the pipeline without `world.burial` is the world before, to the bit; no social outcome is involved.
 - **Left of side item 30:** the long run itself (500 founders, 240 days, memory by month, a save midway, Node and Bun alike).
 
-### D-139: E0 built and rehearsed; what the rehearsal changed in its plan
+### D-139: E0 built and rehearsed; what the rehearsals changed in its plan
 - **Date:** 2026-12-27 · **Status:** Accepted; the preregistration binds (`experiments/E0-what-holds-people/PREREGISTRATION.md`)
 - **Who:** the owner's "Go ahead and do that now, while we have more usage space" (D-136); Opus 5.6, his chat session ([F]). Everything here is experiment only; nothing in `src/sim/` changed for it.
-- **Built** (E0.1, E0.2): `lib.ts` (site, net, oasis, dusk, births, love for the closest three, strangers, the valley's own predators, saving and opening a village to the bit), `futures.ts`, `watch.ts`, `valley.ts` (resumable), `analyse.ts`; `src/analysis/detectors/together.ts` (company beyond chance, arriving together) and `pecking.ts`, each with a control and a null; 18 tests.
-- **What the rehearsal found, on two throwaway valleys, and what it changed:**
+- **Built** (E0.1, E0.2): `lib.ts` (site, net, oasis, first meals, dusk, births, who is missed, strangers, the valley's own predators, saving and opening a village to the bit), `futures.ts`, `watch.ts`, `valley.ts` (resumable), `analyse.ts` (tried on made-up valleys with known answers); `src/analysis/detectors/together.ts` and `pecking.ts` (`DESIGN.md` §8.6), each with a control and a null; 20 tests.
+- **What the rehearsals found, on throwaway valleys (901–912), and what it changed:**
   1. *With water alone at home,* people spent the day away and the script supplied 86% of their water. → **Home is an oasis:** a pool and a grove that bears each dawn, eaten and drunk from by their own acts; "need" is food and water together.
-  2. *A sip teaches the wrong lesson.* Living beside a pool, minds drank at no thirst, filed water as doing nothing, and passed it by when thirsty (a drink worth less than nothing in 98% of thirsty choices beside the pool). → They **arrive thirsty**, and the first drink of a thirsty life is put to the lips, once.
-  3. *A night's cold is blamed on whatever was done at dusk* (after an evening drink, minds expected 0.2 to 0.4 more cold of drinking), and shivering took a third of what they ate. → **Everyone is kept warm.** Warmth is not one of the reasons tested.
-  4. *At a thirst held at 0.4* (6% of body mass) a drink was seldom worth it and the net gave up to half the water; **at 10% it gives 1–3%**, and people drink by themselves. Set by the plan's own check on the script's share, not by who stays together.
-  5. *The three "strongest bonds"* would always be whoever was in sight, since a bond fades by the day. → **The closest are those most time was spent with,** among bonds not yet faded.
-  6. The net's first form held a child to its last weight, not its growing body, and starved 13; mended and tested.
-  7. Births one in 30 days (in 40, villages reached 23 people). A village of 16 is 38 after 25 years, 21 grown.
-- **Smaller than planned, for time:** three years with the gates open (five in many places), two after the reason goes; learning from others and pulling the supports by degrees wait for a second part. Bigger in one way: need is two needs.
-- **Already plain in the raised villages:** a crowd at a spring. Company 75–83% of waking time, of which 0.2–1.3 points are more than sharing a place would bring; no pecking order; 2,900–6,100 blows a year among 38 people.
-- **Computing:** a village-year of 38 people takes about 14 s on a free core, so the 24 valleys are about 9–10 core-hours. Running them on GitHub's own machines (free for a public repository) was stopped by the session's safety check and put to the owner.
+  2. *About half of those born in the village never once ate.* Of the 27 of six or older born in two villages, 14 had over three quarters of their food from the net, most of them all of it, and no memory of eating, some after twenty years beside the grove; nearly every founder fed itself. See the next bullet. → As a mother puts food to a weaned child's mouth, **the first three deep drinks and meals of a life after 2.5 years are shown.** The net's share of food fell from 18% to 7% and of water from 10% to 4% (12 valleys); about one in ten still lives mostly off it.
+  3. *Nearly everyone's "closest three" were the same three people.* By the simulation's bond-hours an hour in sight counts one and an hour in contact four, and there are a hundred times more of the first, so in a crowd the closest are whoever stays at home most: three people took 54–68% of all places (9–16% by chance), and a quarter were named back. Missing them meant going home. → **The closest are those most time was spent in contact with** (touch, nursing, carrying): 21 different people of 32, half named back. By sight stays as an arm of its own.
+  4. *At a thirst held at 0.4* (6% of body mass) a drink was seldom worth it; → held at 10%. *A night's cold is blamed on whatever was done at dusk;* → everyone is kept warm.
+  5. *The net leaked:* small children bled to death within one step (its cap took no account of body size), a gore lands after it, and one grass fire took 22 of 23 sleeping villagers. → Bleeding held by body size, gores held before they land (a wolf's or cat's bite keeps its force where danger is on), the ground round home bare of litter.
+  6. *The founding mothers were past bearing by year 16* and villages ended with hardly a child under ten (4 to 9 of 12 passed the raising check). → **The youngest eight women and men** of the 80 drawn, births at most one in 30 days: 10 of 12 pass, 40 people on average.
+  7. *At 2.5 km two of thirty found a well in three days;* → 1 km, read over ten days: 7 to 21 did.
+  8. A control was added in which close people are kept together by script: company beyond chance rises from about 0.05 to 0.21, so the measure can move.
+- **Bigger than the plan in valleys (32 for 24), smaller in one part:** whether children learn to *work* as their elders did waits for a second part; here learning by watching is only an estimate (the raising with and without it).
+- **For the owner, about real minds, not changed here:**
+  - **After long need the untried looks hopeless.** A mind expects of an act it has never tried what its situation has usually brought. To someone hungry for years that is "hungrier and more tired" (−0.3 to −0.6 for a nut within reach), while walking on, which it knows warms it and which hunger itself makes more attractive, scores +0.3. So it walks and sleeps, and never takes the first bite. Watching others eat for twenty years did not help. Whether the same happens to founders, who have days and not years, is side item 35.
+  - **Bonds grow by being in sight,** so in a village everyone is bonded to everyone and most of all to whoever stays put (joins Q30).
+- **Computing:** on GitHub's machines (D-140), about an hour a valley.
 - **Null-model re-run:** each test's null is a copy of the same village (`PREREGISTRATION.md`); nothing is claimed yet.
 
 ### D-140: Experiments can run on GitHub's machines
