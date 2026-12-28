@@ -1562,3 +1562,12 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Set aside:** changing how minds judge the untried in general (the untried inherits what the situation usually brings, D-139). It is the deeper cause and a larger change; the reflex is what the source describes.
 - **Null-model re-run:** arm A is the null.
 
+### D-142: E0 run: love holds people in place, need less, danger not at all, and nothing makes a group
+- **Date:** 2026-12-28 · **Status:** Done (its first part); Q30 answered by it, for the owner to decide
+- **Who:** Opus 5.6, the owner's chat session ([F]), on his go of 2026-12-27 (D-136, D-140). `experiments/E0-what-holds-people/results.md`; 32 valleys, 1,192 village lives, 6,720 village-years; preregistered at `d17323e`, analysis unchanged since.
+- **Found** (Holm over fourteen): missing the closest three puts 47% at home at night against 25% (+0.226) and 59% of waking time in company against 34% (+0.244); need met only at home +0.151 at night; they add. Danger, nothing. **Company beyond what sharing a place brings does not rise for any of them** (love −0.015, need −0.007, danger −0.003; the scripted control +0.28); nobody leaves with anybody; no food along bonds; no pecking order. It does not outlast its reason (+0.043, Holm 0.10).
+- **No claim about society comes out of it,** so the write-up did not wait.
+- **Q30:** missing everyone one knows, as built, is the same as no love at all (+0.001 of company, p 0.96); missing the closest three is not (+0.227). The three seen most do as well as the three held most, so bonds need no change; only what the feeling adds up over. **Recommended: yes,** three, a change to minds, the owner's.
+- **Next, in order:** Q31 (founders must live first, D-141), Q30, then what would make people go *along* with one another, the piece missing between a crowd and a group: to be worked out and asked, not built. Side item 24 widens to why villagers hit each other at all (without the net's healing blows kill 109 of 375 in four years). How watching teaches is looked at before anything builds on it: with it and without it villages live alike. **E0's second part is dropped** until watching teaches something.
+- **The runs D-136 set aside for E0 are not needed:** it was built, run and written up in the chat session. The cap for the week stays the owner's to lower.
+- **Null-model re-run:** every test's null is a copy of the same village; the control and the luck copies are in the same run.
