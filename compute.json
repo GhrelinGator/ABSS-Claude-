@@ -1,0 +1,12 @@
+{
+ "perMachine": 1,
+ "atOnce": 1,
+ "minutes": 150,
+ "commands": [
+  "experiments/E0-what-holds-people/valley.ts 903 all+props:4",
+  "experiments/E0-what-holds-people/valley.ts 904 all+props:4"
+ ],
+ "keep": [
+  "experiments/E0-what-holds-people/data"
+ ]
+}
