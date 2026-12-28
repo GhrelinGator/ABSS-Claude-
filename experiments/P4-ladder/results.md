@@ -8,7 +8,7 @@ Exploratory; nothing in `src/` changes. `milk.ts`, valleys 1009–1016, each rai
 
 | growth: births less deaths a village-year | E0 (D-142; other valleys, older minds) | as built | drawn only to someone who makes milk | p (sign-flip, 8 valleys) |
 |---|---|---|---|---|
-| everything given | +0.62 | +0.66 | +0.75 | 0.56 |
+| everything given | +0.63 | +0.66 | +0.75 | 0.56 |
 | no food given | −1.78 | −0.34 (0 or more in 3 of 8) | **+0.47** (8 of 8) | 0.016 |
 | no water given | −2.84 | −0.38 (1 of 8) | **+0.31** (6 of 8) | 0.008 |
 | neither | – | −0.41 (3 of 8) | **+0.09** (6 of 8) | 0.08 |
