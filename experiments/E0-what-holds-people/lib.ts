@@ -703,8 +703,10 @@ function after(v: Village): SystemDef {
             for (const s of all) {
               const c = (closest[ids[s]] ?? []).map((id) => agents.slotOf(id)).find((q) => q >= 0);
               if (c === undefined || c === s) continue;
-              x[s] = x[c] + (dice(meta.seed + tick, ids[s], 1) - 0.5) * 10;
-              y[s] = y[c] + (dice(meta.seed + tick, ids[s], 2) - 0.5) * 10;
+              const { widthCells, heightCells, cellSizeM } = sim.config.world;
+              // Someone at the map's edge is met inside it.
+              x[s] = Math.min(widthCells * cellSizeM - 1, Math.max(1, x[c] + (dice(meta.seed + tick, ids[s], 1) - 0.5) * 10));
+              y[s] = Math.min(heightCells * cellSizeM - 1, Math.max(1, y[c] + (dice(meta.seed + tick, ids[s], 2) - 0.5) * 10));
               const end = agents.column<Uint8Array>('actEnd').data;
               if (agents.column<Uint8Array>('actKind').data[s] !== Act.SLEEP && end[s] === ActEnd.GOING) end[s] = ActEnd.FAILED;
             }
