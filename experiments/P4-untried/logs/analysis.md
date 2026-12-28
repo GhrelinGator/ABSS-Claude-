@@ -13,17 +13,17 @@ Written by `untried.ts sum`. Seeds 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 7
 
 ## The dead, by cause: was water within 10 m while they were thirsty, and did they drink then?
 
-| died of | how many | never within reach | within reach, never drunk | of those, had drunk when not thirsty | drunk |
-|---|---|---|---|---|---|
-| hunger | 692 | 445 | 189 | 105 | 58 |
-| animals | 248 | 187 | 47 | 35 | 14 |
-| thirst | 185 | 40 | 143 | 30 | 2 |
-| poison | 55 | 44 | 9 | 5 | 2 |
-| blows | 35 | 30 | 4 | 0 | 1 |
-| cold | 26 | 21 | 2 | 1 | 3 |
-| blood loss | 16 | 12 | 4 | 2 | 0 |
-| infection | 10 | 8 | 0 | 0 | 2 |
-| old age | 3 | 2 | 1 | 0 | 0 |
-| heat | 2 | 1 | 1 | 0 | 0 |
+| died of | how many | never within reach | within reach, never drunk | of those, within 1 m | of those, had drunk when not thirsty | drunk |
+|---|---|---|---|---|---|---|
+| hunger | 692 | 445 | 189 | 178 | 105 | 58 |
+| animals | 248 | 187 | 47 | 44 | 35 | 14 |
+| thirst | 185 | 40 | 143 | 140 | 30 | 2 |
+| poison | 55 | 44 | 9 | 8 | 5 | 2 |
+| blows | 35 | 30 | 4 | 4 | 0 | 1 |
+| cold | 26 | 21 | 2 | 2 | 1 | 3 |
+| blood loss | 16 | 12 | 4 | 4 | 2 | 0 |
+| infection | 10 | 8 | 0 | 0 | 0 | 2 |
+| old age | 3 | 2 | 1 | 1 | 0 | 0 |
+| heat | 2 | 1 | 1 | 1 | 0 | 0 |
 
 Founders with any thirsty choice beside water before their first drink at such a need: 585; such choices each: median 8, most 199.

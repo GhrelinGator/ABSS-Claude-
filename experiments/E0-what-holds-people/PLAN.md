@@ -1,5 +1,7 @@
 # E0: What holds people together? (a plan, 2026-12-27)
 
+> **`PREREGISTRATION.md` binds** where it differs from this plan (32 valleys, home an oasis, first meals shown, the closest by hours in contact, no wildfires; why, in D-139). What follows is the plan as he said go to it.
+
 **Nothing here has been run.** The owner asked for "a very large and in depth experiment that would really have results", to be designed and not run. He said go the same evening (D-136); no real run starts before a preregistration is written from this plan and committed. Three reviewers (agents) attacked the first draft; what they changed is at the end.
 
 ## In plain words

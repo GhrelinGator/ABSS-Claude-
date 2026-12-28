@@ -21,8 +21,9 @@ import { BODY_COLUMNS, BODY_PARTS, Sex } from '../../src/sim/body/metabolism.ts'
 import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
 
 const here = new URL('.', import.meta.url).pathname;
-/** Within reach, m; and pressing: a third of a drive's range (§4.20's first level). */
+/** Within reach, m; at hand, m, where a bend of the knees would do; and pressing: a third of a drive's range (§4.20's first level). */
 const REACH_M = 10;
+const AT_HAND_M = 1;
 const PRESSING = 1 / 3;
 const CAUSES = ['', 'hunger', 'thirst', 'heat', 'cold', 'blood loss', 'infection', 'lightning', 'old age', 'birth defects', 'poison', 'animals', 'blows'];
 
@@ -36,9 +37,10 @@ interface Told {
 }
 interface Fate {
   died: number;
-  /** Water never within reach while thirsty; within reach but never drunk then; of those, had drunk when not thirsty; drunk. */
+  /** Water never within reach while thirsty; within reach but never drunk then; of those, had it at hand; of those, had drunk when not thirsty; drunk. */
   never: number;
   passed: number;
+  atHand: number;
   sipped: number;
   drunk: number;
 }
@@ -78,6 +80,7 @@ function run(seed: number, days: number): Out {
     { channel: Channel.HUNGER, is: isFood, untried: told(), tried: told(), took: new Set<number>(), chances: new Map<number, number>() },
   ];
   const sipped = new Set<number>();
+  const atHand = new Set<number>();
   /** Choices of this tick, to be matched with the act begun: slot, which need, the entry it counts in, which candidates are within reach, and of those the one expected to relieve the need most. */
   interface Open {
     slot: number;
@@ -105,6 +108,7 @@ function run(seed: number, days: number): Out {
         const within = new Set<number>();
         for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && need.is(cands.cue[i]) && cands.dist[i] <= REACH_M) within.add(i);
         if (within.size === 0) return;
+        if (k === 0) for (const i of within) if (cands.dist[i] <= AT_HAND_M) atHand.add(id);
         const into = need.took.has(id) ? need.tried : need.untried;
         if (into === need.untried) need.chances.set(id, (need.chances.get(id) ?? 0) + 1);
         const o = { slot, k, into, within, best: Infinity, worse: 0 };
@@ -171,12 +175,13 @@ function run(seed: number, days: number): Out {
       });
       gone.forEach((id, i) => {
         // Two who die in one tick of different causes cannot be told apart from outside: taken in order.
-        const f = (fates[causes[i] ?? 'unknown'] ??= { died: 0, never: 0, passed: 0, sipped: 0, drunk: 0 });
+        const f = (fates[causes[i] ?? 'unknown'] ??= { died: 0, never: 0, passed: 0, atHand: 0, sipped: 0, drunk: 0 });
         f.died++;
         if (NEEDS[0].took.has(id)) f.drunk++;
         else if (!NEEDS[0].chances.has(id)) f.never++;
         else {
           f.passed++;
+          if (atHand.has(id)) f.atHand++;
           if (sipped.has(id)) f.sipped++;
         }
       });
@@ -212,11 +217,11 @@ function sum(): void {
   }
   const fates: Record<string, Fate> = {};
   for (const o of all) for (const [c, f] of Object.entries(o.fates)) {
-    const s = (fates[c] ??= { died: 0, never: 0, passed: 0, sipped: 0, drunk: 0 });
+    const s = (fates[c] ??= { died: 0, never: 0, passed: 0, atHand: 0, sipped: 0, drunk: 0 });
     for (const k of Object.keys(s) as (keyof Fate)[]) s[k] += f[k];
   }
-  lines.push('', '## The dead, by cause: was water within 10 m while they were thirsty, and did they drink then?', '', '| died of | how many | never within reach | within reach, never drunk | of those, had drunk when not thirsty | drunk |', '|---|---|---|---|---|---|');
-  for (const [c, f] of Object.entries(fates).sort((a, b) => b[1].died - a[1].died)) lines.push(`| ${c} | ${f.died} | ${f.never} | ${f.passed} | ${f.sipped} | ${f.drunk} |`);
+  lines.push('', '## The dead, by cause: was water within 10 m while they were thirsty, and did they drink then?', '', '| died of | how many | never within reach | within reach, never drunk | of those, within 1 m | of those, had drunk when not thirsty | drunk |', '|---|---|---|---|---|---|---|');
+  for (const [c, f] of Object.entries(fates).sort((a, b) => b[1].died - a[1].died)) lines.push(`| ${c} | ${f.died} | ${f.never} | ${f.passed} | ${f.atHand} | ${f.sipped} | ${f.drunk} |`);
   const passed = all.flatMap((o) => o.passed).sort((a, b) => a - b);
   lines.push('', `Founders with any thirsty choice beside water before their first drink at such a need: ${passed.length}; such choices each: median ${passed[passed.length >> 1]}, most ${passed.at(-1)}.`);
   mkdirSync(`${here}logs`, { recursive: true });

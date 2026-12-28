@@ -7,6 +7,8 @@
 //   node experiments/E0-what-holds-people/valley.ts <seed> all+props[:4]   the same, and the props pulled one at a time
 //   node experiments/E0-what-holds-people/valley.ts <seed> pack            every result of the valley into data/<seed>.json.gz
 //
+// The whole experiment on GitHub: node scripts/compute.ts send e0 experiments/E0-what-holds-people/run.json (D-140).
+//
 // Raising is the same to the bit every time, so a saved village need not be kept: raise it again.
 //
 // E0_OUT is where results and saved villages go (default out/ beside this file); E0_YEARS=raise,open,gone,wells,props shortens a rehearsal.
