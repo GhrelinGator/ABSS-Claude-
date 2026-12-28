@@ -14,7 +14,7 @@ export interface Future {
   readonly throw?: number;
 }
 
-/** Years of each part: raising, with the gates open, after the reason is gone, with the wells dry. */
+/** Years of each part: raising, with the gates open, after the reason is gone, with home dry. Where oases are in many places the gates stay open as long as the first two parts together, so that a village whose reason went is compared with one of its own age that never had it. */
 export const YEARS = { raise: 25, open: 3, gone: 2, wells: 1 } as const;
 
 const open = (need: Rules['need'], oases: Rules['oases'], love: boolean, danger: boolean, strangers = false): Rules => ({ need, oases, love, danger, strangers, night: 'free', watching: true, share: WHOLE });
@@ -24,7 +24,7 @@ export const FUTURES: Record<string, Future> = {};
 for (const [need, felt, oases] of [['none', 'none', 'home'], ['many', 'felt', 'many'], ['home', 'felt', 'home']] as const) {
   for (const love of [true, false]) {
     for (const danger of [false, true]) {
-      FUTURES[`open-${need}-${love ? 'love' : 'none'}-${danger ? 'danger' : 'safe'}`] = { rules: open(felt, oases, love, danger), years: YEARS.open, from: 'raised', keep: need === 'home' };
+      FUTURES[`open-${need}-${love ? 'love' : 'none'}-${danger ? 'danger' : 'safe'}`] = { rules: open(felt, oases, love, danger), years: need === 'many' ? YEARS.open + YEARS.gone : YEARS.open, from: 'raised', keep: need === 'home' };
     }
   }
 }

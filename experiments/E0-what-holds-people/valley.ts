@@ -23,6 +23,7 @@ const root = process.env.E0_OUT ?? new URL('./out/', import.meta.url).pathname;
 const dir = `${root.replace(/\/$/, '')}/${seed}`;
 mkdirSync(dir, { recursive: true });
 const short = (process.env.E0_YEARS ?? '').split(',').map(Number);
+// A rehearsal's years stand in the order raise,open,gone,wells.
 const years = (part: keyof typeof YEARS): number => (short[(['raise', 'open', 'gone', 'wells'] as const).indexOf(part)] || YEARS[part]);
 const t0 = Date.now();
 const secs = () => ((Date.now() - t0) / 1000).toFixed(0);
@@ -88,7 +89,7 @@ function future(name: string): void {
   const v = open(saved(f.from), f.rules);
   if (f.throw !== undefined) rethrow(v.sim, f.throw);
   const part = name.split('-')[0];
-  const { result } = live(v, years(part === 'gone' ? 'gone' : part === 'wells' ? 'wells' : 'open'));
+  const { result } = live(v, part === 'gone' ? years('gone') : part === 'wells' ? years('wells') : years('open') + (name.startsWith('open-many') ? years('gone') : 0));
   if (f.keep) keep(name, v);
   put(`${name}.json`, JSON.stringify({ name, ...result, hash: hashSim(v.sim), seconds: Number(secs()) }));
   const g = (l: unknown) => (l as number[]).map((q) => q.toFixed(2)).join('/');
