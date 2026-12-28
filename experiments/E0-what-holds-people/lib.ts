@@ -18,7 +18,7 @@ import { GUT, poisonStrength, stomachMostKgOf } from '../../src/sim/body/gut.ts'
 import { bloodVolumeL } from '../../src/sim/body/injury.ts';
 import { ActEnd, Act } from '../../src/sim/mind/acts.ts';
 import type { Candidates } from '../../src/sim/mind/choice.ts';
-import { ClassKind, CueKind, classKind, cueKind, cuePayload } from '../../src/sim/mind/cues.ts';
+import { ClassKind, CueKind, classKind, classWhat, cueKind, cuePayload } from '../../src/sim/mind/cues.ts';
 import { CHANNELS, Channel, SEPARATION_COLUMN, createInteroception } from '../../src/sim/mind/interoception.ts';
 import { LEDGER, LEDGER_COLUMNS, bondAfter } from '../../src/sim/mind/ledger.ts';
 import { MEMORY, createMemory, cueOfKey } from '../../src/sim/mind/memory.ts';
@@ -75,10 +75,16 @@ export const E0 = {
   poolDepthM: 0.5,
   /** At 2.5 km, as first planned, one to four people of thirty found one in three days (the rehearsal). */
   wellsAtM: 1000,
-  /** The first drink of a thirsty life is put to the lips (once): from this thirst, within this of a pool, until one took this much thirst away. */
+  /**
+   * As a mother puts food to a weaned child's mouth, the first drinks and the first meals of a life after `carriedUntil` are
+   * put to the lips: at this hunger or thirst, within this of a pool or of a bearing nut tree, until that many have each
+   * taken this much of it away. Without it about half of those born in the village never once ate, hungry beside the
+   * grove for twenty years: after long hunger the untried is expected to go as badly as everything has (D-139).
+   */
   lessonFrom: 1 / 3,
   lessonWithinM: 100,
   lesson: 0.2,
+  lessons: 3,
   /** Beside each pool a grove: nut trees over this share of the cells within `groveCells` of it, this much food standing in each at dawn. */
   groveCells: 1,
   groveCover: 0.3,
@@ -134,8 +140,8 @@ export interface Meta {
   born: [number, number, number, number][];
   /** The tick before which no waiting pregnancy may begin. */
   nextBirthAt: number;
-  /** Who has had a deep drink. */
-  taught: number[];
+  /** Deep drinks and deep meals each person has had, up to `lessons`. */
+  lessons: Record<string, [number, number]>;
   /** As the gates first opened: whom each person was closest to, the closest first. */
   closest?: Record<string, number[]>;
 }
@@ -146,6 +152,8 @@ export interface Given {
   netWaterKg: number;
   netWarmTicks: number;
   personTicks: number;
+  /** What the net gave each person, of any age: kcal, kg of water. */
+  each: Map<number, [number, number]>;
 }
 
 export interface Village {
@@ -172,6 +180,8 @@ export function dice(a: number, b: number, c: number): number {
 
 const isWater = (c: number) => cueKind(c) === CueKind.CLASS && classKind(cuePayload(c)) === ClassKind.WATER;
 const NUT = PLANT_SPECIES.find((sp) => sp.name === 'nut')!;
+const NUT_INDEX = PLANT_SPECIES.indexOf(NUT);
+const isNut = (c: number) => cueKind(c) === CueKind.CLASS && classKind(cuePayload(c)) === ClassKind.PLANT && classWhat(cuePayload(c)) === NUT_INDEX;
 const f64 = (sim: Sim, name: string) => sim.state.agents.column<Float64Array>(name).data;
 export const persons = (sim: Sim): number[] => {
   const { agents } = sim.state;
@@ -384,20 +394,39 @@ export function bringPredators(v: Village): number {
 /** The memory, with the separation drive read over a person's three closest only (PLAN.md; Q30). */
 function loving(v: Village, memory: Memory): Memory {
   const own = Object.create(memory) as Memory;
-  const taught = new Set<number>(v.meta.taught);
-  // The first drink of a thirsty life is put to the lips, once: beside a pool, thirsty, it is the one thing chosen.
+  const LESSONS = [
+    [Channel.THIRST, isWater],
+    [Channel.HUNGER, isNut],
+  ] as const;
+  // The first drinks and meals are put to the lips: thirsty beside a pool, or hungry beside a nut tree, it is the one thing chosen, for the stronger need that can be met there.
   own.recall = (slot: number, look: Percepts, cands: Candidates, drives: Float64Array, offset: number) => {
     memory.recall!(slot, look, cands, drives, offset);
-    if (drives[offset + Channel.THIRST] < E0.lessonFrom || taught.has(v.sim.state.agents.id.data[slot])) return;
-    for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isWater(cands.cue[i]) && cands.dist[i] < E0.lessonWithinM) cands.innate[i] = 10;
+    const thirst = drives[offset + Channel.THIRST];
+    const hunger = drives[offset + Channel.HUNGER];
+    if ((thirst < E0.lessonFrom && hunger < E0.lessonFrom) || ageOf(v.sim, slot) < E0.carriedUntil) return;
+    const had = v.meta.lessons[v.sim.state.agents.id.data[slot]] ?? [0, 0];
+    for (const w of thirst >= hunger ? [0, 1] : [1, 0]) {
+      const [channel, is] = LESSONS[w];
+      if (drives[offset + channel] < E0.lessonFrom || had[w] >= E0.lessons) continue;
+      let shown = false;
+      for (let i = 0; i < cands.n; i++) {
+        if (cands.act[i] !== Act.CONSUME || !is(cands.cue[i]) || cands.dist[i] >= E0.lessonWithinM) continue;
+        cands.innate[i] = 10;
+        shown = true;
+      }
+      if (shown) return;
+    }
   };
   own.learn = (slot: number, look: Percepts, drives: Float64Array, offset: number, gutPain: number) => {
     const { agents } = v.sim.state;
-    // A drink that took a real thirst away has been met: that person needs no further showing.
-    if (!taught.has(agents.id.data[slot]) && agents.column<Uint8Array>('actKind').data[slot] === Act.CONSUME && isWater(agents.column<Uint32Array>('actCue').data[slot])) {
-      if (agents.column<Float32Array>('actDrives').data[slot * CHANNELS + Channel.THIRST] - drives[offset + Channel.THIRST] >= E0.lesson) {
-        taught.add(agents.id.data[slot]);
-        v.meta.taught.push(agents.id.data[slot]);
+    // A drink or a meal that took a real thirst or hunger away counts, whether shown or not.
+    if (agents.column<Uint8Array>('actKind').data[slot] === Act.CONSUME) {
+      const what = agents.column<Uint32Array>('actCue').data[slot];
+      for (let w = 0; w < LESSONS.length; w++) {
+        const [channel, is] = LESSONS[w];
+        if (!is(what) || agents.column<Float32Array>('actDrives').data[slot * CHANNELS + channel] - drives[offset + channel] < E0.lesson) continue;
+        const had = (v.meta.lessons[agents.id.data[slot]] ??= [0, 0]);
+        if (had[w] < E0.lessons) had[w]++;
       }
     }
     if (v.rules.love !== 'all') {
@@ -540,6 +569,8 @@ function net(v: Village): SystemDef {
           if (known === undefined) last.set(id, (l = new Float64Array(9)));
           else l = known;
           const counted = ageOf(sim, slot) >= 6;
+          let each = given.each.get(id);
+          if (each === undefined) given.each.set(id, (each = [0, 0]));
           // Food: lean tissue and fat, as shares of what the body built (a child's grows) and of its mass.
           const flesh = back(0, E0.leanFloor * built[slot] - lean[slot], S.food);
           if (flesh > 0) {
@@ -547,6 +578,7 @@ function net(v: Village): SystemDef {
             energy[slot] += kcal;
             energyIn[slot] += kcal;
             lean[slot] += flesh;
+            each[0] += kcal;
             if (counted) given.netKcal += kcal;
           }
           const mass = lean[slot] + Math.max(0, fatKgOf(energy[slot], gut[slot], lean[slot]));
@@ -561,6 +593,7 @@ function net(v: Village): SystemDef {
             const kcal = fat * METABOLISM.fatKcalPerKg;
             energy[slot] += kcal;
             energyIn[slot] += kcal;
+            each[0] += kcal;
             if (counted) given.netKcal += kcal;
           }
           // Water, warmth: nothing before the body has been seen by body.heat.
@@ -570,6 +603,7 @@ function net(v: Village): SystemDef {
             if (wet > 0) {
               waterIn[slot] += wet;
               kg[slot] += wet;
+              each[1] += wet;
               if (counted) given.netWaterKg += wet;
             }
             const warmed = back(3, E0.coreFrom - core[slot], S.warmth) - back(4, core[slot] - E0.coreTo, S.warmth);
@@ -746,12 +780,12 @@ export function forgetPersons(sim: Sim): number {
 
 // ---------------------------------------------------------------- a village begun, saved, opened
 
-const noGifts = (): Given => ({ netKcal: 0, netWaterKg: 0, netWarmTicks: 0, personTicks: 0 });
+const noGifts = (): Given => ({ netKcal: 0, netWaterKg: 0, netWarmTicks: 0, personTicks: 0, each: new Map() });
 
 /** Eight women and eight men with blank minds at the valley's home on its first day; null if the valley has no site. */
 export function begin(seed: number, rules: Rules = RAISING): Village | null {
   const v = { rules, given: noGifts() } as Village;
-  v.meta = { seed, home: 0, wells: [], founders: [], born: [], nextBirthAt: 0, taught: [] };
+  v.meta = { seed, home: 0, wells: [], founders: [], born: [], nextBirthAt: 0, lessons: {} };
   const config = configOf(seed);
   // The world is made at tick 0, so the site can be read only after a step; the founders are moved before they do anything.
   const probe = createSim(config, SIM_PIPELINE);

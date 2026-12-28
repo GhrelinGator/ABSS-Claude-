@@ -56,6 +56,8 @@ export interface Year {
   netWaterShare: number;
   netKcal: number;
   eatenKcal: number;
+  /** Of those 6 or older all year long: how many had more than half of their food from the net, how many more than half of their water, of how many. */
+  leaning: [number, number, number];
   matings: number;
   given: number;
   blows: number;
@@ -92,6 +94,12 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
   const closest = new Map(Object.entries(meta.closest ?? {}).map(([id, l]) => [Number(id), new Set(l)]));
   let own = new Map<number, [number, number, number, number]>();
   const reached = new Set<number>();
+  // What every body has taken in since its birth, food (kcal) and water (kg), as the year began.
+  const taken = () => {
+    const [food, water] = [agents.column<Float64Array>('energyIn').data, agents.column<Float64Array>('waterIn').data];
+    return new Map(persons(sim).filter((s) => ageOf(sim, s) >= WATCH.subjectFrom).map((s) => [agents.id.data[s], [food[s], water[s]] as const]));
+  };
+  let takenWas = taken();
   const began = sim.state.tick;
   let tallyWas = tally.slice();
   let diedWas = died.slice();
@@ -195,6 +203,16 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
       const { people, ...company } = companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to });
       const { people: _, ...away } = companyBeyondChance(seen.samples, { perDay: 24, nearM: WATCH.nearM, from, to, beyond: { x: hx, y: hy, m: WATCH.awayM } });
       void _;
+      const takenNow = taken();
+      const leaning: [number, number, number] = [0, 0, 0];
+      for (const [id, was] of takenWas) {
+        const now = takenNow.get(id);
+        if (now === undefined) continue;
+        const net = v.given.each.get(id) ?? [0, 0];
+        if (net[0] > 0.5 * (now[0] - was[0])) leaning[0]++;
+        if (net[1] > 0.5 * (now[1] - was[1])) leaning[1]++;
+        leaning[2]++;
+      }
       const prefer = [...own.values()].filter((o) => o[0] > 0 && o[2] > 0).map((o) => o[1] / o[0] - o[3] / o[2]);
       const year: Year = {
         year: Math.round(t / py),
@@ -213,6 +231,7 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
         netWaterShare: v.given.netWaterKg / Math.max(1e-9, v.given.netWaterKg + tally[ActTally.WATER_KG] - tallyWas[ActTally.WATER_KG]),
         netKcal: v.given.netKcal / Math.max(1, v.given.personTicks / perDay),
         eatenKcal: (tally[ActTally.KCAL] - tallyWas[ActTally.KCAL]) / Math.max(1, v.given.personTicks / perDay),
+        leaning,
         matings: tally[ActTally.MATINGS] - tallyWas[ActTally.MATINGS],
         given: tally[ActTally.GIVEN] - tallyWas[ActTally.GIVEN],
         blows: tally[ActTally.BLOWS_ON_PERSONS] - tallyWas[ActTally.BLOWS_ON_PERSONS],
@@ -220,6 +239,7 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
       };
       seen.years.push(year);
       onYear(year);
+      takenWas = takenNow;
       tallyWas = tally.slice();
       diedWas = died.slice();
       landedWas = landed();

@@ -21,6 +21,7 @@ import { FUTURES, PROPS, RAISINGS, YEARS } from './futures.ts';
 import { ageOf, begin, open, persons, save } from './lib.ts';
 import type { Meta, Village } from './lib.ts';
 import { live } from './watch.ts';
+import type { Year } from './watch.ts';
 
 const seed = Number(process.argv[2]);
 const steps = process.argv.slice(3);
@@ -67,10 +68,10 @@ function raise(name: string): void {
   const ownWayFrom = 5;
   const all = years('raise');
   const log: unknown[] = [];
-  const line = (offset: number) => (y: { year: number; alive: number; grown: number; children: number; born: number; home: number; netWaterShare: number; netKcal: number; eatenKcal: number }) => {
+  const line = (offset: number) => (y: Year) => {
     log.push({ ...y, year: y.year + offset });
     const n = y.year + offset;
-    if (n % 5 === 0 || n === all) console.log(`${seed} ${name}, year ${n}: ${y.alive} alive, ${y.children} under 10, ${y.grown} grown, home at night ${(100 * y.home).toFixed(0)}%, the net's share of water ${(100 * y.netWaterShare).toFixed(0)}% and of food ${((100 * y.netKcal) / (y.netKcal + y.eatenKcal)).toFixed(0)}%, ${secs()} s`);
+    if (n % 5 === 0 || n === all) console.log(`${seed} ${name}, year ${n}: ${y.alive} alive, ${y.children} under 10, ${y.grown} grown, home at night ${(100 * y.home).toFixed(0)}%, the net's share of water ${(100 * y.netWaterShare).toFixed(0)}% and of food ${((100 * y.netKcal) / (y.netKcal + y.eatenKcal)).toFixed(0)}%; living mostly off it: ${y.leaning[1]} for water, ${y.leaning[0]} for food, of ${y.leaning[2]}; ${secs()} s`);
   };
   live(v, Math.min(all, ownWayFrom), line(0));
   let result: Record<string, unknown> = {};
