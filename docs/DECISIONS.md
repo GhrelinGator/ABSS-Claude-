@@ -1500,3 +1500,12 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **The week's cap:** he named no number. Taken as 15 more runs in the week ending Wednesday 2026-12-30, the size the plan gave him for E0 and its two jobs ("about 15 of a week's 20 runs"), so 41 in all; then 20 a week again (D-110). If he reports his usage running high, lower it.
 - **Null-model re-run:** not applicable.
 
+### D-138: Stone left lying sinks into the ground (side item 30, its first part)
+- **Date:** 2026-12-27 · **Status:** Accepted; a mechanism in the world, told to the owner, not asked (D-034)
+- **Who:** Opus 5.6, in the owner's chat session (D-136: "Go ahead and do that now").
+- **Why:** a piece of stone struck off a core never left the world (D-135: 57,000 pieces round a 19-year-old village, a village-year 70–130 s against 7 s). Wood and hides rot; stone lay on the surface for ever, which it does not.
+- **Decision:** `world.burial` (`DESIGN.md` §2.15, T-049), daily, right after `world.materials`: stone lying where it lay the day before sinks 5 mm a compressed year × the rot factor, never on bare rock, and is gone when it has sunk by its own thickness (a 3 g flake about 30 days, a 0.15 kg stone 6 years, a 3 kg one 16). Moved or held, it starts again. The rate is inside the range read (0.21–0.96 cm a year, Butt et al. 2016).
+- **Judgment calls:** the compressed year, because what feeds the soil's animals is litter, on the trees' clock; the rot factor as the measure of how fast they work; temperate pasture's rate, since none was read for a savanna; no treading in by feet, though it was measured (3–8 cm on loose sand, hardly any on loam); the buried mass is not given back to the cell's loose stone.
+- **Checked:** `tests/unit/burial.test.ts` (4 tests). Two practice villages of E0, raised 25 years to 38 people each, hold **358 and 609 pieces of stone**.
+- **Null-model re-run:** the pipeline without `world.burial` is the world before, to the bit; no social outcome is involved.
+- **Left of side item 30:** the long run itself (500 founders, 240 days, memory by month, a save midway, Node and Bun alike).
