@@ -2020,6 +2020,51 @@ The packing (every drive, level and kind of target distinct, none meeting a touc
 #### 4.20.9 Checked
 `tests/unit/need-context.test.ts` (9 tests), and founders' lives in four preregistered batches (`experiments/P4-need-context/results.md`, D-137). On fresh seeds 43–58, of meals begun at a hunger of 1/3 or more, what was expected and what was felt correlate 0.670 against 0.581 in the ablation (16 of 16 seeds; 0.650 against 0.467 at 2/3 and over); 1,337 kcal eaten a founder-day against 1,201; deaths of thirst not higher (p 0.18 over 32 fresh seeds); 633 of 3,200 alive at day 48 against 515. Drinks near water are taken as rarely as before.
 
+### 4.21 What is at the mouth is swallowed in need (Phase 4.4n) [provisional]
+
+Written 2026-12-28 (4.4n, an [F] milestone, Opus 5.6, the owner's chat session), and logged in `TUNING_LOG.md` T-050. It builds the owner's yes to Q31 (D-143): **a thirsty body is drawn to drink the water at hand, and a hungry one to eat whatever can be chewed at hand, each the more the greater that need**, by one heritable dial, neutral at 0, with its own ablation. It is §5.17.1's form and strength given to everyone, toward things instead of bodies. Code: `src/sim/mind/mind.ts` (`swallowingTerm`), `src/sim/mind/dials.ts` (`swallowingPull`), the genome's list in `body/genetics.ts`.
+
+#### 4.21.1 Why: founders die beside what they never tried
+Of 185 founders dead of thirst, 140 had had water within 1 m while thirsty and never drank then (side item 35, D-141). An untried act is expected to go as things have usually gone, so a parched mind expects nothing of a drink. The learning half is built (§4.20); the first swallow is nobody's lesson.
+
+**Read at the source** (abstracts, PubMed, 2026-12-28):
+- **Thirst makes a newborn swallow water at its mouth.** Suckling rats do it from 2 days of age, "weeks before" they go and look for any (Wirth & Epstein 1976, *Am J Physiol* 230: 188, [doi](https://doi.org/10.1152/ajplegacy.1976.230.1.188); Myers & Hall 2001, *Dev Psychobiol* 38: 145, [doi](https://doi.org/10.1002/dev.1008)).
+- **Hunger makes it swallow food there.** Three-day-old rats deprived of food feed from puddles or from milk run into the mouth (Hall 1979, *Science* 205: 206, [doi](https://doi.org/10.1126/science.451591)).
+- **The mouth tells the two apart.** Mice have taste cells that answer to water; setting them off makes thirsty mice drink with no water there, and does nothing in mice short of food or salt (Zocchi, Wennemuth & Oka 2017, *Nat Neurosci* 20: 927, [doi](https://doi.org/10.1038/nn.4575)).
+- **Thirst does not draw to food; it turns from it,** the more the drier (Watts 1999, *Physiol Behav* 65: 871, [doi](https://doi.org/10.1016/s0031-9384(98)00244-3)), in weanlings with hardly any experience of either (Bruno & Hall 1982, *Dev Psychobiol* 15: 493, [doi](https://doi.org/10.1002/dev.420150602)), and in rats whose forebrain is cut off (Flynn et al. 1995, *Behav Neurosci* 109: 1009, PMID 8554706), so it is not learned.
+- **Going to water or food is learned** (Changizi, McGehee & Hall 2002, §4.20.1; Hall, Arnold & Myers 2000).
+
+So the inborn part acts **at the mouth, in need, each need toward its own**, and says nothing of anything out of reach.
+
+**Is this knowledge (`GUARDRAILS.md` T6)?** No more than `sucklingPull` is: nothing is expected of water or food for it, no mind is told that a drink eases thirst, nothing draws anyone toward water it sees, and nothing says which plants feed and which poison. What it fixes is what a tongue and a throat do.
+
+#### 4.21.2 The term
+1. When a body values **consume on something within 0.4 m** (`touchM`), the candidate's innate term gains ***P* × *need*²**, *P* its `swallowingPull`: on **water**, the need is its thirst now; on **a plant, a carcass or a portion of food** (where it stands or lies, or held, at 0 m), its hunger now.
+2. **Nothing farther off, remembered or heard of gains anything:** going to it is learned (§4.10, §4.20). Nor does a person (that is §5.17.1's).
+3. **Among foods, what is chosen is learned.** Every food at hand gains the same, so what each is predicted to do still decides, and a plant learned to hurt loses to one learned to feed.
+4. **When both needs press,** the greater pulls harder; nothing else weighs one against the other.
+5. **A young body against someone:** under weaning age, with a person within 0.4 m (a body it lies against, or the one carrying it), what is at its mouth is that body, not the ground: §5.17.1's term alone applies. Alone, or once weaned, this one does.
+6. **At hand means in the same cell** for plants and water (a percept's distance is to a cell's nearest point, §4.8), a hectare a body can walk about in [simplification, as everywhere eating is].
+7. **Scale:** at *P* = 1 the term is worth what relieving that need entirely is worth (§5.17.1 item 3), so it is slight in a body that needs little (0.01 at a need of 0.1) and outweighs most else past a third of the range.
+
+(As first built, the same day, it was choosy about nothing: the greater of the two needs drew to water and food alike. That was a misreading of the sources above, and in a rehearsal thirsty founders ate the plants beside the water; T-050.)
+
+#### 4.21.3 The dial: `swallowingPull`
+The 27th on the genome, after `needContext`. Range 0–4, neutral 0; founders' alleles uniform 0–2 (centred near 1), noise sd 0.05, mutation sd 0.1: every number is `sucklingPull`'s (§5.17.1 item 5), none was chosen for this. A body without a genome, and the blank predictor, use 0.
+
+ALIBI (on the dial): a lone animal that has never met food or water, and whose throat takes water when it is dry and food when it is empty, is fed and watered by its first meeting with either, where one that waits to have learned dies beside them. It says nothing of what is good to eat, and pays for that where plants are poisonous.
+
+#### 4.21.4 The ablation
+`mindSystem(makePredictor, { swallowingPull: false })`, or the dial at 0 on every body: no candidate gains anything, and every step is 4.4m's.
+
+#### 4.21.5 Tests (`tests/unit/swallowing-pull.test.ts`)
+The dial's place, range and neutral; within 0.4 m, water gaining by thirst alone and a plant, a carcass, a portion lying and one held by hunger alone, and nothing farther, no person, no other act, nothing remembered or heard of; a nursling against someone gains nothing, one alone does; nothing at a dial or a need of 0; in choice, a thirsty blank mind drinks and a hungry one eats; in the real pipeline every dial at 0 hashes as the ablation, and with founders' dials differs.
+
+#### 4.21.6 Not in this version
+- **Turning from a bitter taste.** It is as inborn as the swallowing: rats refuse quinine by 15 days whether or not they ever met it (Hall & Bryan 1981, *J Comp Physiol Psychol* 95: 240, [doi](https://doi.org/10.1037/h0077771)); human newborns barely mind a bitter drink and infants past two weeks do (Kajiura, Cowart & Beauchamp 1992, *Dev Psychobiol* 25: 375, [doi](https://doi.org/10.1002/dev.420250508)). Two of the plants here are poisonous (§2.7). A mechanism in minds: the owner's, asked once this one is measured.
+- **Thirst turning a body from food** (above): the food's pull does not fall as thirst rises.
+- Mouthing without need, as infants do.
+
 ## 5. Interaction primitives
 
 ### 5.1 Perceiving others
