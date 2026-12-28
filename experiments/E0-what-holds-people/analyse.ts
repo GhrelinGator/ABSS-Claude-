@@ -33,7 +33,7 @@ interface Result {
   couples: { pairs: number; mean: number; longest: number; careDays: number };
   pecking: { blows: number; inLine: Sign; lasting: Sign };
   wells: { people: number; pairs: number; together: number; share: number } | null;
-  everyYear: { deaths: number[]; drives: number[]; netWaterShare: number; netKcal: number; eatenKcal: number; born: number }[];
+  everyYear: { attacks?: number; deaths: number[]; drives: number[]; netWaterShare: number; netKcal: number; eatenKcal: number; born: number }[];
 }
 
 const here = new URL('.', import.meta.url).pathname;
@@ -179,6 +179,11 @@ for (const name of Object.keys(FUTURES)) {
   const s = (g: (p: Result['pecking']) => Sign) => `${f2(mean(l.map((r) => g(r.pecking).share).filter((x) => x !== null)))} (${f2(mean(l.map((r) => g(r.pecking).coin).filter((x) => x !== null)))}, ${f2(mean(l.map((r) => g(r.pecking).totals).filter((x) => x !== null)))})`;
   out(`| ${name} | ${(mean(l.map((r) => r.gives.n)) / y).toFixed(0)} | ${mean(l.map((r) => r.couples.longest)).toFixed(1)} | ${mean(l.map((r) => r.couples.careDays)).toFixed(1)} | ${(mean(l.map((r) => r.pecking.blows)) / y).toFixed(0)} | ${s((p) => p.inLine)} | ${s((p) => p.lasting)} |`);
 }
+out();
+const danger = Object.keys(FUTURES).filter((n) => n.endsWith('-danger'));
+const attacks = whole.flatMap(([, m]) => danger.flatMap((n) => m.get(n)!.everyYear.map((y) => y.attacks ?? Number.NaN)));
+const byBeasts = whole.flatMap(([, m]) => danger.flatMap((n) => m.get(n)!.everyYear.map((y) => y.deaths[11])));
+out(`Danger: ${mean(attacks).toFixed(1)} attacks by wolves or big cats landed a village-year, ${mean(byBeasts).toFixed(1)} people killed by them.`);
 out();
 out('## 5. Raising');
 out();

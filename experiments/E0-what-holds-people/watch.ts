@@ -9,6 +9,7 @@ import { BODY_PARTS } from '../../src/sim/body/metabolism.ts';
 import { ACT_TALLY_PART, Act, ActEnd, ActTally } from '../../src/sim/mind/acts.ts';
 import { CHANNELS, createInteroception } from '../../src/sim/mind/interoception.ts';
 import { LEDGER, LEDGER_COLUMNS } from '../../src/sim/mind/ledger.ts';
+import { ANIMAL_FIELDS, ANIMAL_PARTS } from '../../src/sim/world/animals.ts';
 import { E0, ageOf, clearGiven, perYear, persons, spot } from './lib.ts';
 import type { Village } from './lib.ts';
 
@@ -54,6 +55,8 @@ export interface Year {
   matings: number;
   given: number;
   blows: number;
+  /** Attacks on people that landed: big cats' and wolves'. */
+  attacks: number;
 }
 
 /** Live `years` years, watching. `onYear` is called as each ends. */
@@ -69,6 +72,9 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
   const drives = new Float64Array(CHANNELS);
   const [hx, hy] = spot(sim, meta.home);
   const tally = sim.state.parts.find((p) => p.name === ACT_TALLY_PART)!.readings!() as Float64Array;
+  const beasts = sim.state.parts.find((p) => p.name === ANIMAL_PARTS.counts)!.readings!() as Float64Array;
+  const landed = () => beasts[ANIMAL_FIELDS.catLandsPerson] + beasts[ANIMAL_FIELDS.wolfAttacksPerson];
+  let landedWas = landed();
   const died = sim.state.parts.find((p) => p.name === BODY_PARTS.deaths)!.readings!() as Float64Array;
   const wells = v.rules.oases === 'wells' ? meta.wells.map((k) => spot(sim, k)) : [];
   const seen: Seen = { samples: [], blows: [], nights: [], arrivals: [], years: [] };
@@ -184,11 +190,13 @@ export function live(v: Village, years: number, onYear: (y: Year) => void = () =
         matings: tally[ActTally.MATINGS] - tallyWas[ActTally.MATINGS],
         given: tally[ActTally.GIVEN] - tallyWas[ActTally.GIVEN],
         blows: tally[ActTally.BLOWS_ON_PERSONS] - tallyWas[ActTally.BLOWS_ON_PERSONS],
+        attacks: landed() - landedWas,
       };
       seen.years.push(year);
       onYear(year);
       tallyWas = tally.slice();
       diedWas = died.slice();
+      landedWas = landed();
       bornWas = meta.born.length;
       sums.fill(0);
       sumN = 0;
