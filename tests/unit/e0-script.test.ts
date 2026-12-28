@@ -10,9 +10,10 @@ import { METABOLISM, fatKgOf } from '../../src/sim/body/metabolism.ts';
 import { CueKind, cueKind } from '../../src/sim/mind/cues.ts';
 import { cueOfKey } from '../../src/sim/mind/memory.ts';
 import { AnimalKind, bitesOf } from '../../src/sim/world/animals.ts';
+import { FIRE_LAYERS, FIRE_STORE, FireStage } from '../../src/sim/world/fire.ts';
 import { TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
-import { hashSim, loadSim, stepSim } from '../../src/sim/sim.ts';
+import { hashSim, loadSim, spawnEntity, stepSim } from '../../src/sim/sim.ts';
 import type { Sim } from '../../src/sim/sim.ts';
 import { E0, RAISING, WHOLE, begin, closestEntries, closestOf, dice, open, persons, pipelineOf, save, spot } from '../../experiments/E0-what-holds-people/lib.ts';
 import type { Rules, Village } from '../../experiments/E0-what-holds-people/lib.ts';
@@ -220,9 +221,19 @@ test('no wolf or big cat where it is safe; the valley’s own where it is not', 
   assert.ok(n >= 3, `${n} groups`);
   stepSim(danger.sim, 1);
   assert.ok(predators(danger) >= n - 1);
+  // A village raised without them: with that support pulled they come back, all of them or a share.
+  const raised = save(live({}, DAY + 1));
+  const left = (safety: number) => {
+    const v = open(raised, { ...RAISING, share: { ...WHOLE, safety } });
+    stepSim(v.sim, DAY);
+    return predators(v);
+  };
+  assert.equal(left(1), 0);
+  assert.ok(left(0) >= n - 1, 'all of them');
+  assert.ok(left(0.5) > 0 && left(0.5) < n, 'a share of them');
 });
 
-test('a wound that would bleed anyone dry in minutes kills no one, however small; no litter lies about home', () => {
+test('a wound that would bleed anyone dry in minutes kills no one, however small', () => {
   const v = open(start, RAISING);
   const { agents } = v.sim.state;
   const small = persons(v.sim)[0];
@@ -235,10 +246,26 @@ test('a wound that would bleed anyone dry in minutes kills no one, however small
   }
   assert.equal(persons(v.sim).length, 16);
   assert.ok(agents.slotOf(id) >= 0);
+});
+
+test('no wildfire burns: one set all round home is out within a step, and no one is hurt', () => {
+  const v = open(start, RAISING);
+  const { world } = v.sim.state;
   const { widthCells: W } = v.sim.config.world;
-  const litter = v.sim.state.world.layer<Float32Array>('materials.litter');
-  for (const d of [-3, 0, 3]) assert.ok(litter[v.meta.home + d] < 1e-3 && litter[v.meta.home + d * W] < 1e-3);
-  assert.ok(litter[v.meta.home + 20] > 0);
+  const fires = v.sim.state.store(FIRE_STORE);
+  const stage = world.layer<Uint8Array>(FIRE_LAYERS.stage);
+  for (let j = -4; j <= 4; j++) {
+    for (let i = -4; i <= 4; i++) {
+      const k = v.meta.home + j * W + i;
+      const f = spawnEntity(v.sim.state, fires);
+      fires.column<Int32Array>('cell').data[f] = k;
+      stage[k] = FireStage.FLAMING;
+    }
+  }
+  stepSim(v.sim, 2);
+  assert.equal(fires.count, 0);
+  assert.ok(stage.every((s) => s === FireStage.NONE));
+  assert.equal(persons(v.sim).length, 16);
 });
 
 test('a gore kills no one; a big cat’s grip kills where danger is on, and only there', () => {

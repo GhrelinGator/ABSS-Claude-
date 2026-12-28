@@ -28,7 +28,7 @@ import { Looks, PerceptSource } from '../../src/sim/mind/perception.ts';
 import type { Percepts } from '../../src/sim/mind/perception.ts';
 import { AnimalKind, BITES_INJURY_FIELDS, bitesOf } from '../../src/sim/world/animals.ts';
 import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
-import { MATERIAL_LAYERS } from '../../src/sim/world/materials.ts';
+import { FIRE_LAYERS, FIRE_STORE, FireStage } from '../../src/sim/world/fire.ts';
 import { PLANT_SPECIES, coverLayer, foodLayer } from '../../src/sim/world/plants.ts';
 import { POOL_LAYERS } from '../../src/sim/world/pools.ts';
 import { Soil, TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
@@ -75,8 +75,6 @@ export const E0 = {
   homeM: 40,
   /** On a night of finding their own way, this share of people, drawn afresh each dusk, is not brought. */
   ownWay: 0.25,
-  /** The ground this near home is trodden bare of litter, so that no grass fire takes a sleeping village (one took 22 of 23 in the rehearsal). */
-  clearedM: 300,
   /** A pool every this many cells each way, where water is in many places: in sight (400 m) from everywhere. */
   poolEvery: 5,
   poolDepthM: 0.5,
@@ -262,6 +260,12 @@ export function wellsOf(sim: Sim, home: number): number[] {
 export function pipelineOf(v: Village): SystemDef[] {
   const out: SystemDef[] = [];
   for (const system of SIM_PIPELINE) {
+    // No wildfires: one kills a village whole (22 of 23 asleep, 26 of 40 from half a kilometre off in the rehearsals) and says
+    // nothing about what holds it together. Fire keeps its state, so saves keep their shape, and never takes a step.
+    if (system.name === 'world.fire') {
+      out.push({ ...system, create: () => () => undefined });
+      continue;
+    }
     if (system.name !== 'mind') {
       out.push(system);
       continue;
@@ -300,7 +304,8 @@ function before(v: Village): SystemDef {
       let pools: number[] | null = null;
       const nutCover = world.layer<Float32Array>(coverLayer(NUT));
       const nutFood = world.layer<Float32Array>(foodLayer(NUT));
-      const litter = world.layer<Float32Array>(MATERIAL_LAYERS.litter);
+      const stage = world.layer<Uint8Array>(FIRE_LAYERS.stage);
+      const fires = sim.state.store(FIRE_STORE);
       const grove = (k: number, then: (cell: number) => void) => {
         for (let dj = -E0.groveCells; dj <= E0.groveCells; dj++) {
           for (let di = -E0.groveCells; di <= E0.groveCells; di++) {
@@ -323,11 +328,14 @@ function before(v: Village): SystemDef {
           }
         }
         const dawn = sim.state.tick % sim.config.time.ticksPerDay === 0;
-        if (dawn) {
-          const r = Math.floor(E0.clearedM / sim.config.world.cellSizeM);
-          const hi = meta.home % W;
-          const hj = (meta.home - hi) / W;
-          for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (di * di + dj * dj <= r * r) litter[(hj + dj) * W + hi + di] = 0;
+        // What a spark or an ember of someone's lit goes out at once: with fire's own step left out nothing else would end it.
+        if (fires.count > 0) {
+          const cell = fires.column<Int32Array>('cell').data;
+          for (let f = 0; f < fires.highWater; f++) {
+            if (fires.alive.data[f] !== 1) continue;
+            stage[cell[f]] = FireStage.NONE;
+            fires.remove(f);
+          }
         }
         if (dawn || kept.pools.length === 0) {
           for (const k of pools) {
@@ -368,6 +376,9 @@ function before(v: Village): SystemDef {
     },
   });
 }
+
+/** Whether wolves and big cats are about at all: where danger is on, and where less than the whole of safety is given (part 5). */
+const hunted = (rules: Rules): boolean => rules.danger || rules.share.safety < 1;
 
 /** No wolves or big cats, but the share of their groups the lesser safety leaves (part 5) or where danger is on. */
 function keepAway(v: Village): void {
@@ -568,7 +579,7 @@ function net(v: Village): SystemDef {
             const [openCm2, bleed, dirt, leg, arm, kind] = w;
             const slot = agents.slotOf(id);
             const most = slot < 0 ? 0 : (E0.bleedShare * 1000 * bloodVolumeL(f64(sim, 'leanKg')[slot])) / rules.share.healing;
-            const deadly = rules.danger && (kind === AnimalKind.WOLF || kind === AnimalKind.CAT);
+            const deadly = hunted(rules) && (kind === AnimalKind.WOLF || kind === AnimalKind.CAT);
             bites.push(id, { openCm2, bleedMlMin: deadly ? bleed : Math.min(bleed, most), dirt, breakChance: 0, breakShare: 0, leg: leg > 0 }, leg, arm, kind);
           }
         }
@@ -862,7 +873,8 @@ export function open(saved: { state: Uint8Array; meta: Meta }, rules: Rules): Vi
   const v = { rules, given: noGifts() } as Village;
   v.meta = structuredClone(saved.meta);
   v.sim = loadSim(saved.state, pipelineOf(v));
-  if (rules.danger) bringPredators(v);
+  // The raising has emptied the valley of them, so they come back wherever they are let be.
+  if (hunted(rules)) bringPredators(v);
   // The gates open the first time no one is brought home at dusk.
   if (v.meta.closest === undefined && (rules.night === 'free' || rules.night === 'closest')) {
     const { agents } = v.sim.state;
