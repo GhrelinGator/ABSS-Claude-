@@ -247,15 +247,19 @@ test('a gore kills no one; a big cat’s grip kills where danger is on, and only
     const v = open(start, { ...RAISING, danger });
     const pipeline = pipelineOf(v);
     let done = false;
-    const deal = defineSystem({
-      name: 'test.wounds',
-      create: (sim: Sim) => () => {
-        if (done) return;
-        done = true;
-        for (const s of persons(sim)) bitesOf(sim.state)!.push(sim.state.agents.id.data[s], { openCm2: 20, bleedMlMin: 1200, dirt: 1, breakChance: 0, breakShare: 0, leg: false }, 0, 0, kind);
+    const at = pipeline.findIndex((s) => s.name === 'e0.net');
+    const net = pipeline[at];
+    pipeline[at] = defineSystem({
+      name: 'e0.net',
+      create: (sim: Sim) => {
+        const catches = net.create(sim);
+        return () => {
+          if (!done) for (const s of persons(sim)) bitesOf(sim.state)!.push(sim.state.agents.id.data[s], { openCm2: 20, bleedMlMin: 1200, dirt: 1, breakChance: 0, breakShare: 0, leg: false }, 0, 0, kind);
+          done = true;
+          catches();
+        };
       },
     });
-    pipeline.splice(pipeline.findIndex((s) => s.name === 'e0.net'), 0, deal);
     v.sim = loadSim(start.state, pipeline);
     stepSim(v.sim, 6);
     return persons(v.sim).length;
