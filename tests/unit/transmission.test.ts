@@ -63,8 +63,8 @@ function minds(seed: number): { sim: Sim; a: number; b: number } {
 }
 
 test('the dials appended 24th and 25th; reliability by Laplace’s rule; credence ½ at the neutral dials and 0.8 at the bound', () => {
-  assert.equal(GENE_DIALS[GENE_DIALS.length - 2].dial, RELIABILITY_BIAS);
-  assert.equal(GENE_DIALS[GENE_DIALS.length - 1].dial, DISCLOSURE_TENDENCY, 'appended last');
+  assert.equal(GENE_DIALS[DialIndex.RELIABILITY_BIAS].dial, RELIABILITY_BIAS);
+  assert.equal(GENE_DIALS[DialIndex.DISCLOSURE_TENDENCY].dial, DISCLOSURE_TENDENCY, 'appended last then (4.4m appended needContext after it)');
   assert.deepEqual([DialIndex.RELIABILITY_BIAS, DialIndex.DISCLOSURE_TENDENCY], [23, 24]);
   const r = GENE_DIALS[DialIndex.RELIABILITY_BIAS];
   assert.deepEqual([RELIABILITY_BIAS.min, RELIABILITY_BIAS.max, RELIABILITY_BIAS.neutral, r.foundersFrom, r.foundersTo, r.noiseSd, r.mutationSd], [-2, 2, 0, -1, 1, 0.05, 0.1]);
