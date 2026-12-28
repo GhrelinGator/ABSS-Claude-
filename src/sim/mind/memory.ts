@@ -21,7 +21,7 @@ import type { Sim, SimState } from '../sim.ts';
 import { GENETICS_COLUMNS } from '../body/genetics.ts';
 import { ACTS, ACT_COLUMNS, ACT_KINDS, ACT_TALLY_PART, Act, ActEnd, ActTally, PLACE_TARGET } from './acts.ts';
 import type { Candidates, ChoiceDials, Predictor } from './choice.ts';
-import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload, isNeedOn, needLevel, needOnCue, touchOnCue } from './cues.ts';
+import { ClassKind, CueKind, SELF_CUE, classKind, cue, cueKind, cuePayload, isNeedOn, NEED_LEVELS, needLevel, needOnCue, touchOnCue } from './cues.ts';
 import { MIND_DIAL_DEFAULTS } from './dials.ts';
 import { CHANNELS, Channel } from './interoception.ts';
 import { PERCEPTION, PerceptSource } from './perception.ts';
@@ -543,7 +543,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   }
 
   // Keys in the update under way: never chosen to be forgotten.
-  const keep = new Uint32Array(24 + CHANNELS);
+  const keep = new Uint32Array(24 + CHANNELS * NEED_LEVELS);
   let keepN = 0;
 
   /** Forget the least recently learned of `sampled` slots read from a start hashed from `k` and `tick` (§4.10.2). */
@@ -632,10 +632,10 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
   let residualSize = 0;
   // The compounds of drives that pressed as the act began (§4.20.3): each one's channel, key, slot (-1: not held) and
   // variance, and what the ones taking part add to each channel's summed variance.
-  const needCh = new Int32Array(CHANNELS);
-  const needKeys = new Uint32Array(CHANNELS);
-  const needSlots = new Int32Array(CHANNELS);
-  const needV = new Float64Array(CHANNELS);
+  const needCh = new Int32Array(CHANNELS * NEED_LEVELS);
+  const needKeys = new Uint32Array(CHANNELS * NEED_LEVELS);
+  const needSlots = new Int32Array(CHANNELS * NEED_LEVELS);
+  const needV = new Float64Array(CHANNELS * NEED_LEVELS);
   const needSum = new Float64Array(CHANNELS);
 
   function findAll(a: number, keys: Uint32Array, n: number): number {
@@ -690,8 +690,8 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
         n++;
       }
     }
-    // Each drive that pressed as the act began (§4.20.3): its compound with what was done to what, if held, or if what
-    // the act did to that drive is a salient surprise to the keys above.
+    // Each drive that pressed as the act began (§4.20.3): its compounds with what was done to what, one for each level it
+    // had reached, those held; and if what the act did to that drive is still a salient surprise, the lowest not held.
     let needN = 0;
     if (start && apart && dials.needContext > 0) {
       const target = cueOfKey(keys[0]);
@@ -699,20 +699,29 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       for (let ch = 0; ch < CHANNELS; ch++) {
         const d = start[startOff + ch];
         const level = needLevel(d);
-        const c = level < 0 ? 0 : needOnCue(ch, level, target);
-        if (c === 0) continue;
-        const k = keyOf(c, act);
-        const s = find(a, k);
-        if (s < 0) {
-          let p = 0;
-          for (let i = 0; i < n; i++) if (slots[i] >= 0) p += now[slots[i] * CHANNELS + ch];
-          if (p < -d) p = -d;
-          else if (p > 1 - d) p = 1 - d;
-          if (!(Math.abs(o[ch] - p) > K.salient)) continue;
+        if (level < 0 || needOnCue(ch, 0, target) === 0) continue;
+        let p = 0;
+        for (let i = 0; i < n; i++) if (slots[i] >= 0) p += now[slots[i] * CHANNELS + ch];
+        let lowest = 0;
+        for (let q = 0; q <= level; q++) {
+          const k = keyOf(needOnCue(ch, q, target), act);
+          const s = find(a, k);
+          if (s < 0) {
+            if (lowest === 0) lowest = k;
+            continue;
+          }
+          p += now[s * CHANNELS + ch];
+          needCh[needN] = ch;
+          needKeys[needN] = k;
+          needSlots[needN++] = s;
         }
+        if (lowest === 0) continue;
+        if (p < -d) p = -d;
+        else if (p > 1 - d) p = 1 - d;
+        if (!(Math.abs(o[ch] - p) > K.salient)) continue;
         needCh[needN] = ch;
-        needKeys[needN] = k;
-        needSlots[needN++] = s;
+        needKeys[needN] = lowest;
+        needSlots[needN++] = -1;
       }
     }
     // Room first: forgetting moves entries, so find again after it.
@@ -747,7 +756,7 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
       const s = needSlots[j];
       touch(s, needKeys[j], tick);
       needV[j] = vNow[s];
-      needSum[needCh[j]] = vNow[s];
+      needSum[needCh[j]] += vNow[s];
       pred[needCh[j]] += now[s * CHANNELS + needCh[j]];
     }
     // A drive cannot go below 0 or above 1, so a body can only show the part of a predicted change that
@@ -1502,12 +1511,16 @@ export function createMemory(sim: Sim, options: MemoryOptions = {}): Memory {
     }
   }
 
-  /** What agent `a` has learned that act `act` on `c` does to drive `ch` when it presses at `level`, apart from the rest; 0 if nothing. */
+  /** What agent `a` has learned that act `act` on `c` does to drive `ch` when it presses, at every level up to `level`; 0 if nothing. */
   function atNeed(a: number, ch: number, level: number, c: number, act: number): number {
-    const nc = needOnCue(ch, level, c);
-    if (nc === 0) return 0;
-    const s = find(a, keyOf(nc, act));
-    return s < 0 ? 0 : now[s * CHANNELS + ch];
+    let x = 0;
+    for (let q = 0; q <= level; q++) {
+      const nc = needOnCue(ch, q, c);
+      if (nc === 0) return 0;
+      const s = find(a, keyOf(nc, act));
+      if (s >= 0) x += now[s * CHANNELS + ch];
+    }
+    return x;
   }
 
   // ---- go there (§4.10.4)
