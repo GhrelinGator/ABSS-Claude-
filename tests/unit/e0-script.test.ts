@@ -1,0 +1,186 @@
+// E0's scripted parts (experiments/E0-what-holds-people/lib.ts, PLAN.md): the net holds bodies at its edges and a growing
+// child to its growing body, and hides what it gives from learning; people find only the experiment's water while the world
+// keeps its own; dusk, births, strangers, love for the closest three, and the valley's own predators do what the plan says;
+// and a saved village opened again lives on exactly as it would have.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fullWaterKg } from '../../src/sim/body/heat.ts';
+import { METABOLISM, fatKgOf } from '../../src/sim/body/metabolism.ts';
+import { CueKind, cueKind } from '../../src/sim/mind/cues.ts';
+import { cueOfKey } from '../../src/sim/mind/memory.ts';
+import { AnimalKind } from '../../src/sim/world/animals.ts';
+import { TERRAIN_LAYERS, Water } from '../../src/sim/world/terrain.ts';
+import { hashSim, stepSim } from '../../src/sim/sim.ts';
+import type { Sim } from '../../src/sim/sim.ts';
+import { E0, RAISING, WHOLE, begin, closestOf, dice, open, persons, save, spot } from '../../experiments/E0-what-holds-people/lib.ts';
+import type { Rules, Village } from '../../experiments/E0-what-holds-people/lib.ts';
+
+const f64 = (sim: Sim, name: string) => sim.state.agents.column<Float64Array>(name).data;
+const DAY = 144;
+const DUSK = Math.floor(E0.duskAt * DAY);
+const village = begin(901)!;
+const start = save(village);
+const live = (rules: Partial<Rules>, ticks: number, each: (v: Village) => void = () => {}): Village => {
+  const v = open(start, { ...RAISING, ...rules });
+  for (let t = 0; t < ticks; t++) {
+    stepSim(v.sim, 1);
+    each(v);
+  }
+  return v;
+};
+const predators = (v: Village) => {
+  const a = v.sim.state.store('animals');
+  const kind = a.column<Uint8Array>('kind').data;
+  let n = 0;
+  for (let g = 0; g < a.highWater; g++) if (a.alive.data[g] === 1 && (kind[g] === AnimalKind.WOLF || kind[g] === AnimalKind.CAT)) n++;
+  return n;
+};
+
+test('the site: dry land, no river, lake or spring within 2.5 km; eight women and eight men, thirsty, at home', () => {
+  const { sim, meta } = village;
+  const { widthCells: W, cellSizeM: cs } = sim.config.world;
+  const kind = sim.state.world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind);
+  const [hx, hy] = spot(sim, meta.home);
+  for (let k = 0; k < kind.length; k++) {
+    if (kind[k] === Water.DRY) continue;
+    const d = Math.hypot(((k % W) + 0.5) * cs - hx, (Math.floor(k / W) + 0.5) * cs - hy);
+    assert.ok(d >= E0.dryWithinM, `water ${d.toFixed(0)} m from home`);
+  }
+  const l = persons(sim);
+  assert.equal(l.length, E0.women + E0.men);
+  assert.equal(l.filter((s) => sim.state.agents.column<Uint8Array>('sex').data[s] === 1).length, E0.women);
+  for (const s of l) {
+    assert.ok(Math.hypot(f64(sim, 'x')[s] - hx, f64(sim, 'y')[s] - hy) <= E0.homeM);
+    const lean = f64(sim, 'leanKg')[s];
+    const mass = lean + fatKgOf(f64(sim, 'energy')[s], f64(sim, 'gut')[s], lean);
+    assert.ok(Math.abs((fullWaterKg(lean) - f64(sim, 'water')[s]) / mass - E0.waterDeficit) < 1e-9);
+  }
+  assert.equal(meta.wells.length, 8);
+});
+
+test('saved and opened again under the same rules, it lives on to the bit; the world keeps its own water', () => {
+  const v = open(start, RAISING);
+  const kind = v.sim.state.world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind).slice();
+  stepSim(v.sim, 3 * DAY);
+  assert.deepEqual(v.sim.state.world.layer<Uint8Array>(TERRAIN_LAYERS.waterKind), kind, 'rivers and lakes are back after every tick');
+  const mid = save(v);
+  stepSim(v.sim, 2 * DAY);
+  const again = open(mid, RAISING);
+  stepSim(again.sim, 2 * DAY);
+  assert.equal(hashSim(again.sim), hashSim(v.sim));
+});
+
+test('the net: at its edges and no further, a child to its growing body; half a net lets go half as fast; what it gives is not learned from', () => {
+  // No food and no water anywhere: the oasis is 2.5 km off and the bodies are put to the edge.
+  const worst = { fat: 1, lean: 1, water: 0, core: 99 };
+  live({ oases: 'wells' }, 6 * DAY, (v) => {
+    for (const s of persons(v.sim)) {
+      const lean = f64(v.sim, 'leanKg')[s];
+      const fat = fatKgOf(f64(v.sim, 'energy')[s], f64(v.sim, 'gut')[s], lean);
+      worst.fat = Math.min(worst.fat, fat / (lean + fat));
+      worst.lean = Math.min(worst.lean, lean / f64(v.sim, 'leanBuiltKg')[s]);
+      worst.water = Math.max(worst.water, (fullWaterKg(lean) - f64(v.sim, 'water')[s]) / (lean + fat));
+      worst.core = Math.min(worst.core, f64(v.sim, 'coreC')[s]);
+    }
+  });
+  assert.ok(worst.water > 0.058 && worst.water < 0.066, `water missing, at most: ${worst.water.toFixed(4)}`);
+  assert.ok(worst.core > E0.coreFrom - 0.3, `coldest ${worst.core.toFixed(2)}`);
+  // A body whose built lean jumps by a tenth is lifted after it.
+  const v = open(start, RAISING);
+  stepSim(v.sim, 1);
+  const s = persons(v.sim)[0];
+  f64(v.sim, 'leanBuiltKg')[s] *= 1.2;
+  f64(v.sim, 'energy')[s] = f64(v.sim, 'gut')[s] + METABOLISM.leanKcalPerKg * f64(v.sim, 'leanKg')[s] + 0.01 * METABOLISM.fatKcalPerKg;
+  stepSim(v.sim, 1);
+  assert.ok(f64(v.sim, 'leanKg')[s] >= 0.919 * f64(v.sim, 'leanBuiltKg')[s], 'lean follows what the body built');
+  const lean = f64(v.sim, 'leanKg')[s];
+  const fat = fatKgOf(f64(v.sim, 'energy')[s], f64(v.sim, 'gut')[s], lean);
+  assert.ok(fat / (fat + lean) > 0.06, `and fat is held: ${(fat / (fat + lean)).toFixed(3)}`);
+  // Water, half given: the gap beyond the edge grows, but by less than with none.
+  const gap = (water: number) => {
+    let most = 0;
+    live({ oases: 'wells', share: { ...WHOLE, water } }, DAY, (q) => {
+      for (const p of persons(q.sim)) {
+        const l = f64(q.sim, 'leanKg')[p];
+        const m = l + fatKgOf(f64(q.sim, 'energy')[p], f64(q.sim, 'gut')[p], l);
+        most = Math.max(most, (fullWaterKg(l) - f64(q.sim, 'water')[p]) / m - E0.waterDeficit);
+      }
+    });
+    return most;
+  };
+  const [whole, half, none] = [gap(1), gap(0.5), gap(0)];
+  assert.ok(whole < 0.004 && half > 2 * whole && none > 1.5 * half, `beyond the edge after a day: ${[whole, half, none].map((x) => x.toFixed(4)).join(' ')}`);
+});
+
+test('dusk brings everyone home, or three in four, or no one; strangers know no one after it', () => {
+  const homeAt = (night: Rules['night']) => {
+    let near = 0;
+    let all = 0;
+    live({ night }, 6 * DAY, (v) => {
+      if ((v.sim.state.tick - 1) % DAY !== DUSK) return;
+      const [hx, hy] = spot(v.sim, v.meta.home);
+      for (const s of persons(v.sim)) {
+        all++;
+        if (Math.hypot(f64(v.sim, 'x')[s] - hx, f64(v.sim, 'y')[s] - hy) <= E0.homeM) near++;
+      }
+    });
+    return near / all;
+  };
+  assert.equal(homeAt('home'), 1);
+  const [mostly, free] = [homeAt('mostly'), homeAt('free')];
+  assert.ok(mostly > 0.6 && mostly < 1 && free < mostly, `mostly ${mostly.toFixed(2)}, free ${free.toFixed(2)}`);
+  const v = live({ strangers: true }, DUSK);
+  const { agents } = v.sim.state;
+  assert.ok(agents.column<Uint32Array>('ledId').data.every((x) => x === 0));
+  assert.ok(agents.column<Uint32Array>('memKey').data.every((k) => k === 0 || cueKind(cueOfKey(k)) !== CueKind.INDIVIDUAL));
+  assert.ok(agents.column<Uint32Array>('memKey').data.some((k) => k !== 0), 'what else they know stays');
+});
+
+test('love: three closest at most, missed at up to 0.46 each; without it nothing is missed and no bond kept', () => {
+  const most = 1 - (1 - E0.missedAt) ** E0.closest;
+  let felt = 0;
+  const v = live({}, 3 * DAY, (q) => {
+    for (const s of persons(q.sim)) felt = Math.max(felt, q.sim.state.agents.column<Float32Array>('sepFelt').data[s]);
+  });
+  assert.ok(felt > 0 && felt <= most, `missed at most ${felt.toFixed(2)}`);
+  for (const s of persons(v.sim)) assert.ok(closestOf(v.sim, s) <= E0.closest);
+  const none = live({ love: false }, 2 * DAY, (q) => {
+    for (const s of persons(q.sim)) assert.equal(q.sim.state.agents.column<Float32Array>('sepFelt').data[s], 0);
+  });
+  assert.ok(none.sim.state.agents.column<Float32Array>('ledBond').data.every((b) => b === 0));
+  assert.ok(none.sim.state.agents.column<Uint32Array>('ledId').data.some((x) => x !== 0), 'they still know one another');
+});
+
+test('no wolf or big cat where it is safe; the valley’s own where it is not', () => {
+  assert.equal(predators(live({}, DAY + 1)), 0);
+  const danger = open(start, { ...RAISING, danger: true });
+  const n = predators(danger);
+  assert.ok(n >= 3, `${n} groups`);
+  stepSim(danger.sim, 1);
+  assert.ok(predators(danger) >= n - 1);
+});
+
+test('at most one birth in thirty days: pregnancies beyond it wait at their first day', () => {
+  const v = open(start, RAISING);
+  const { agents } = v.sim.state;
+  const women = persons(v.sim).filter((s) => agents.column<Uint8Array>('sex').data[s] === 1);
+  for (const s of women) {
+    agents.column<Uint8Array>('pregnant').data[s] = 1;
+    f64(v.sim, 'conceivedAt')[s] = v.sim.state.tick;
+    agents.column<Uint8Array>('fetusSex').data[s] = 1;
+  }
+  stepSim(v.sim, 2 * DAY);
+  const tick = v.sim.state.tick;
+  const begun = women.filter((s) => tick - f64(v.sim, 'conceivedAt')[s] > 2).length;
+  assert.equal(begun, 1, 'one goes on, the rest wait');
+  assert.equal(v.meta.nextBirthAt - start.meta.nextBirthAt > 0, true);
+});
+
+test('the script’s dice are even and the same every time', () => {
+  let sum = 0;
+  for (let i = 0; i < 4000; i++) sum += dice(i, 7, 3);
+  assert.ok(Math.abs(sum / 4000 - 0.5) < 0.02);
+  assert.equal(dice(1, 2, 3), dice(1, 2, 3));
+  assert.notEqual(dice(1, 2, 3), dice(1, 2, 4));
+});
