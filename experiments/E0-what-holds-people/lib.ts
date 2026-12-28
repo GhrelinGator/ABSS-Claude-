@@ -84,7 +84,7 @@ export const E0 = {
   lessonFrom: 1 / 3,
   lessonWithinM: 100,
   lesson: 0.2,
-  lessons: 3,
+  lessons: 1,
   /** Beside each pool a grove: nut trees over this share of the cells within `groveCells` of it, this much food standing in each at dawn. */
   groveCells: 1,
   groveCover: 0.3,
