@@ -151,8 +151,8 @@ export function sucklingTerm(cands: Candidates, dial: number, u: number): void {
 
 /**
  * swallowingPull (§4.21.2): for a chooser with the dial at `dial`, its hunger at `hunger` and its thirst at `thirst`,
- * consume within 0.4 m gains max(0, dial) × need² on the candidate's innate term: on water the need is thirst, on food
- * in sight (a plant bearing, a carcass, a portion lying or held) hunger. A plant that shows no food, a person, what is
+ * consume within reach (2 m, §4.9.3) gains max(0, dial) × need² on the candidate's innate term: on water the need is
+ * thirst, on food in sight (a plant bearing, a carcass, a portion lying or held) hunger. A plant that shows no food, a person, what is
  * farther off, what is remembered or heard of (it carries the place it is at), and every other candidate, gains nothing.
  */
 export function swallowingTerm(cands: Candidates, dial: number, hunger: number, thirst: number): void {
@@ -160,7 +160,7 @@ export function swallowingTerm(cands: Candidates, dial: number, hunger: number, 
   const wet = thirst > 0 ? dial * thirst * thirst : 0;
   const solid = hunger > 0 ? dial * hunger * hunger : 0;
   for (let i = 0; i < cands.n; i++) {
-    if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || !(cands.dist[i] <= ACTS.touchM)) continue;
+    if (cands.act[i] !== Act.CONSUME || cands.place[i] !== 0 || !(cands.dist[i] <= ACTS.reachM)) continue;
     const c = cands.cue[i];
     if (cueKind(c) !== CueKind.CLASS || cands.source[i] === PerceptSource.AGENT) continue;
     const thing = cuePayload(c);

@@ -1,5 +1,5 @@
 // What is at the mouth is swallowed in need (docs/DESIGN.md §4.21, the owner's answer to Q31, D-143): `swallowingPull`
-// is on the genome, floored at its neutral 0 and drawn for founders from 0 up. Within 0.4 m, drinking gains the dial ×
+// is on the genome, floored at its neutral 0 and drawn for founders from 0 up. Within reach, 2 m, drinking gains the dial ×
 // thirst squared and eating food in sight the dial × hunger squared, whatever the food is; a plant that shows none, what
 // is farther off, remembered or heard of, a person, and every other act, gains nothing. A young body against someone has
 // that body at its mouth.
@@ -52,16 +52,16 @@ test('the dial is the 27th on the genome, floored at its neutral 0, every number
   assert.equal(MIND_DIAL_DEFAULTS.swallowingPull, 0, 'a mind without a genome feels no pull');
 });
 
-test('the term: at hand, water gains by thirst and every food by hunger, the dial × need²; nothing else gains anything', () => {
+test('the term: within reach, water gains by thirst and every food by hunger, the dial × need²; nothing else gains anything', () => {
   const cands = new Candidates();
   const place = cue(CueKind.PLACE, 12);
   const fill = () => {
     cands.n = 0;
     cands.add(Act.CONSUME, WATER, PerceptSource.CELL, 5, 0, 0, 0); // the water it stands in
     cands.add(Act.CONSUME, PLANT, PerceptSource.CELL, 5, 0, 0, 0); // a bush bearing in the cell it stands in
-    cands.add(Act.CONSUME, CARCASS, PerceptSource.OBJECT, 6, 0, 0, ACTS.touchM); // a carcass within touch
+    cands.add(Act.CONSUME, CARCASS, PerceptSource.OBJECT, 6, 0, 0, ACTS.reachM); // a carcass a step away
     cands.add(Act.CONSUME, FOOD, PerceptSource.OBJECT, 7, 0, 0, 0); // a portion held
-    cands.add(Act.CONSUME, WATER, PerceptSource.CELL, 8, 0, 0, 0.5); // just out of reach
+    cands.add(Act.CONSUME, WATER, PerceptSource.CELL, 8, 0, 0, ACTS.reachM + 0.1); // just out of reach
     cands.add(Act.CONSUME, cue(CueKind.INDIVIDUAL, 9), PerceptSource.AGENT, 9, 0, 0, 0); // a person
     cands.add(Act.PICK_UP, PLANT, PerceptSource.CELL, 5, 0, 0, 0);
     cands.add(Act.APPROACH, WATER, PerceptSource.CELL, 5, 0, 0, 0);
@@ -175,7 +175,7 @@ test('founders in the real pipeline: deterministic; it changes the run; at every
 });
 
 test('a hungry founder with food in sight at hand eats it; without the pull it mostly does not', () => {
-  // Choices made at a hunger of 0.5 or more with food in sight within 0.4 m, in the first two days, and how many ate it.
+  // Choices made at a hunger of 0.5 or more with food in sight within 2 m, in the first two days, and how many ate it.
   const share = (pull: boolean) => {
     let sim: ReturnType<typeof founders>;
     const open = new Set<number>();
@@ -185,7 +185,7 @@ test('a hungry founder with food in sight at hand eats it; without the pull it m
       own.recall = (slot, look, cands, drives, offset) => {
         m.recall!(slot, look, cands, drives, offset);
         if (drives[offset + Channel.HUNGER] < 0.5) return;
-        for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && cands.source[i] !== PerceptSource.AGENT && showsFood(cuePayload(cands.cue[i])) && cands.place[i] === 0 && cands.dist[i] <= ACTS.touchM) open.add(slot);
+        for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && cands.source[i] !== PerceptSource.AGENT && showsFood(cuePayload(cands.cue[i])) && cands.place[i] === 0 && cands.dist[i] <= ACTS.reachM) open.add(slot);
       };
       return own;
     };

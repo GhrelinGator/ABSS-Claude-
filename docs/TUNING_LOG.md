@@ -669,3 +669,14 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Plausibility target:** infants are attached to a few persons, not to all they know (Schaffer & Emerson 1964, as reported).
 - **Owner approval:** yes (Q30, D-143).
 - **Null-model re-run:** `closest: false`, in founders' lives and in E0's villages, preregistered in `experiments/P4-closest/preregistration.md`.
+
+### T-052: The pull to swallow reaches as far as a thing is reached (2 m), not as far as two bodies touch (0.4 m) (4.4p)
+- **Date / session model:** 2026-12-28 (US Eastern, evening), Opus 5.6 (the owner's chat session, [F]). Logged before the code changed.
+- **Social metrics involved:** none. Survival is read, not tuned (T4).
+- **Symptom:** a first look at founders who died of thirst with 4.4n built (seeds 91–96, throw 0; `experiments/P4-finding-water/lastdays.ts`): 64 of 106 had water in sight while thirsty, half of them within 1.3 m and three in four within 23 m, at a median of 8 choices each; one walked toward it and three drank.
+- **Broken link:** the first swallow, again (§4.21.1). The term's reach, 0.4 m, was taken from `sucklingPull`, where it is two bodies in contact (`touchM`). Things are reached within 2 m here (`reachM`, §4.9.3: "a thing is reached within this many metres"; eating a portion lying and working on a person both begin there).
+- **Classification:** (a), a number of this change carried over from the wrong act. The owner approved mending founders who "die of thirst with water at their feet" (Q31), which D-141 counted within 1 m.
+- **Change:** in `swallowingTerm`, `touchM` → `reachM`: 0.4 m → 2 m, for water and for food in sight. A young body against someone is still judged by contact, 0.4 m (§4.21.2 item 5). 2 m is the simulation's own number and no other was tried.
+- **Plausibility target:** a body is at a thing when it can act on it without setting out for it. Going to water out of reach stays learned (Changizi et al. 2002).
+- **Owner approval:** covered by Q31 (D-143); told.
+- **Null-model re-run:** against the 0.4 m version by script, and against `swallowingPull: false`, on seeds 123–138, preregistered in `experiments/P4-swallowing/preregistration.md` (second amendment).

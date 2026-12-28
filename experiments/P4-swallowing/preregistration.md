@@ -47,3 +47,21 @@ p is an exact two-sided sign-flip over the 16 seeds, each seed's three throws su
 6. More founders are alive at day 48 than in P0 (p < 0.05), by a tenth to a half; fewer than in W, or as many.
 
 **Merged if 1 and 2 hold,** as before, and held for the owner if fewer founders live than without it (p < 0.05).
+
+---
+
+## Second amendment (2026-12-28, evening, before the third batch): 4.4p, how far the pull reaches
+
+**What happened.** 4.4n was merged on the second batch. A first look at who still dies of thirst (`../P4-finding-water/lastdays.ts`, seeds 91–96) found that three in ten had had water within about a metre while thirsty and did not drink. The pull reached 0.4 m, the distance of two bodies touching, borrowed from `sucklingPull`; a *thing* counts as reached here within 2 m (`DESIGN.md` §4.9.3).
+
+**What is changed.** The term's reach for water and food in sight: 0.4 m → 2 m, the simulation's own number (T-052). Nothing else. Since 4.4o is on this branch too, every arm misses the three closest; that made no difference to founders (`../P4-closest/`).
+
+**What is run.** Fresh worlds: **seeds 123–138**, throws 0–2, 48 runs an arm: **P** as built, **T** the 0.4 m version by script (it reproduces 4.4n to the bit), **P0** `swallowingPull: false`. "At hand" now counts what is within 2 m, in every arm. Seeds 59–62 were run once in P and T while building it: 162 and 141 of 400 alive; the drink taken in 17.5% and 9.7% of such choices; 16 and 23 dead of thirst having had water within 2 m in need and never drunk, 46 and 51 who never had it.
+
+**Predictions** (P against T, unless said):
+1. Of thirsty choices with water within 2 m before a founder's first drink in thirst, P takes a larger share, by at least 1.4 times (p < 0.05).
+2. Fewer die of thirst having had water within 2 m in need and never drunk (p < 0.05).
+3. Deaths of thirst in all: fewer, by a tenth or so, which 48 runs an arm may not tell from luck. Two in three of those who die of it never have water within 2 m at all.
+4. Alive at day 48: not fewer; a little more, perhaps not told from luck. Against P0: more (p < 0.05), as in the second batch.
+
+**Merged if 1 holds** and founders do not live fewer (p < 0.05).

@@ -158,7 +158,7 @@ export class Candidates {
    * A term the body adds to a candidate's value whatever was learned: 0 but for mate on a person the chooser
    * was reared beside, which `coRearedMateAversion` lowers (§5.13.5), and mate on a person seen as the other
    * sex, which `otherSexBias` raises (§5.16.2), and, for a young chooser, consume on a person within 0.4 m, which
-   * `sucklingPull` raises (§5.17.1), and consume on water or food in sight within 0.4 m, which `swallowingPull` raises in
+   * `sucklingPull` raises (§5.17.1), and consume on water or food in sight within 2 m, which `swallowingPull` raises in
    * thirst or hunger (§4.21.2). Set after `gatherCandidates`.
    */
   readonly innate = new Float64Array(K.most);
