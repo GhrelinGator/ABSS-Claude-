@@ -9,7 +9,7 @@ Thirty-two small villages were raised by script to their second generation, abou
 - **Love holds people best.** When each person misses the three they have been closest to, 47% are home at night in the third to fifth year, against 25% without; and they are in someone's company 59% of their waking time, against 34%.
 - **Material need comes second:** food and water met only at home, 43% are home at night, against 28% when they are met in many places. The two add up; neither needs the other.
 - **Danger holds no one.** It only kills: 3.5 people a village-year, the lone, since as built wolves and big cats take no one who has company. It teaches nobody to seek any.
-- **But none of it makes a group.** People are drawn back to the same *place* and find each other there. They are no more together than sharing a place would bring, they do not set out together when the place dies, food does not follow bonds, and there is no pecking order, only a few who hit a lot.
+- **But none of it makes a group.** People are drawn back to the same *place* and find each other there. They are no more together than sharing a place would bring; when the place dies they leave no more together than strangers do; food goes no more to those they are bonded to than to anyone; and there is no pecking order, only a few who hit a lot.
 - **Love as the simulation has it today does nothing at all:** missing everyone one knows is the same as missing no one (+0.1 points of company, p 0.96).
 - **Watching others teaches nothing** that shows in how people live.
 - **The hole that most needs filling is their own fists.**
