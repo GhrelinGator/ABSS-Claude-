@@ -1,0 +1,145 @@
+// 4.4m, what an act did to a pressing drive learned apart (DESIGN.md §4.20), described in founders' lives. Written with
+// preregistration.md before any founders' run. Read-only: nothing in src/ changes here and nothing social is claimed.
+//
+//   node experiments/P4-need-context/need.ts <seed> <N|N0> [die=0] [days=48]
+//
+//   N    SIM_PIPELINE as built      N0   createMemory(sim, { needContext: false })
+//   die  0: as built; 1…: every die but the land's and the weather's thrown again once founders are placed (D-126's rethrow)
+//
+// It watches through a pass-through wrapper on the mind's predictor: at each founder's recall (after remembered things are
+// added) it notes felt thirst and whether a drink is among the candidates; after the tick it reads the act begun. It draws
+// nothing from the simulation's streams and writes nothing the simulation reads.
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { defaultConfig, validateConfig } from '../../src/sim/config.ts';
+import { STREAM_WORDS, StreamDomain, seedStream } from '../../src/sim/core/rng.ts';
+import { createSim, hashSim, stepSim } from '../../src/sim/sim.ts';
+import type { Sim } from '../../src/sim/sim.ts';
+import { SIM_PIPELINE } from '../../src/sim/pipeline.ts';
+import { ACT_COLUMNS, ACT_TALLY_PART, Act, ActTally } from '../../src/sim/mind/acts.ts';
+import { mindSystem } from '../../src/sim/mind/mind.ts';
+import { MEMORY, MEMORY_COLUMNS, createMemory, cueOfKey } from '../../src/sim/mind/memory.ts';
+import type { Memory } from '../../src/sim/mind/memory.ts';
+import { CHANNELS, Channel } from '../../src/sim/mind/interoception.ts';
+import { ClassKind, CueKind, classKind, cueKind, cuePayload, isNeedOn } from '../../src/sim/mind/cues.ts';
+import { BODY_COLUMNS, BODY_PARTS, Sex } from '../../src/sim/body/metabolism.ts';
+import { LAKE_EYASI_TEMPERATURE } from '../../src/sim/world/climate.ts';
+
+const seed = Number(process.argv[2] ?? 11);
+const arm = process.argv[3] ?? 'N';
+const die = Number(process.argv[4] ?? 0);
+const DAYS = Number(process.argv[5] ?? 48);
+if (arm !== 'N' && arm !== 'N0') throw new Error(`no arm ${arm}`);
+
+const raw = JSON.parse(JSON.stringify(defaultConfig(seed)));
+raw.founders = { count: 100, radiusM: 3000 };
+raw.climate.temperature = { ...LAKE_EYASI_TEMPERATURE };
+
+const isWater = (c: number) => cueKind(c) === CueKind.CLASS && classKind(cuePayload(c)) === ClassKind.WATER;
+const band = (d: number) => (d >= 2 / 3 ? 2 : d >= 1 / 3 ? 1 : 0);
+const choices = [0, 0, 0];
+const offered = [0, 0, 0];
+const taken = [0, 0, 0];
+const waiting = new Map<number, number>(); // slot → its band, where a drink was offered at this tick's choice
+
+function watch(m: Memory): Memory {
+  return new Proxy(m, {
+    get(target, name) {
+      if (name === 'recall') {
+        return (slot: number, look: never, cands: { n: number; act: Uint8Array; cue: Uint32Array }, drives: Float64Array, offset: number) => {
+          target.recall(slot, look, cands as never, drives, offset);
+          const b = band(drives[offset + Channel.THIRST]);
+          choices[b]++;
+          for (let i = 0; i < cands.n; i++) {
+            if (cands.act[i] !== Act.CONSUME || !isWater(cands.cue[i])) continue;
+            offered[b]++;
+            waiting.set(slot, b);
+            break;
+          }
+        };
+      }
+      const v = Reflect.get(target, name, target);
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
+}
+
+const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem((sm) => watch(createMemory(sm, { needContext: arm === 'N' }))) : s));
+const sim = createSim(validateConfig(raw), pipeline);
+const agents = sim.state.agents;
+const col = <A>(name: string) => agents.column(name).data as A;
+const perDay = sim.config.time.ticksPerDay;
+
+function rethrow(s0: Sim, d: number): void {
+  const keep: number[] = [StreamDomain.WORLD_GEN, StreamDomain.CLIMATE, StreamDomain.WIND];
+  const s = (0x10000000 + d * 1000 + s0.config.seed) >>> 0;
+  for (const domain of Object.values(StreamDomain)) if (!keep.includes(domain)) seedStream(s0.state.streams, domain * STREAM_WORDS, s, domain);
+  const rng = col<Uint32Array>('rng');
+  for (let a = 0; a < agents.highWater; a++) if (agents.alive.data[a] === 1) seedStream(rng, a * STREAM_WORDS, s, 0x40000000 + agents.id.data[a]);
+}
+
+const living = () => {
+  const sex = col<Uint8Array>(BODY_COLUMNS.sex.name);
+  const l: number[] = [];
+  for (let a = 0; a < agents.highWater; a++) if (agents.alive.data[a] === 1 && sex[a] !== Sex.NONE) l.push(a);
+  return l;
+};
+
+stepSim(sim, 1);
+if (die > 0) rethrow(sim, die);
+waiting.clear();
+choices.fill(0);
+offered.fill(0);
+
+const drinks = { n: 0, at: 0, eased: 0, deep: 0, deepEased: 0 };
+const last = new Map<number, { start: number; thirst: number }>();
+let founderDays = 0;
+for (let t = 1; t < DAYS * perDay; t++) {
+  stepSim(sim, 1);
+  const kind = col<Uint8Array>(ACT_COLUMNS.actKind.name);
+  const cueOf = col<Uint32Array>(ACT_COLUMNS.actCue.name);
+  const start = col<Float64Array>(ACT_COLUMNS.actStart.name);
+  const at = col<Float32Array>(ACT_COLUMNS.actDrives.name);
+  for (const [slot, b] of waiting) if (agents.alive.data[slot] === 1 && kind[slot] === Act.CONSUME && isWater(cueOf[slot])) taken[b]++;
+  waiting.clear();
+  // A drink is followed to the founder's next act: the thirst each began at.
+  for (const a of living()) {
+    const id = agents.id.data[a];
+    const d = last.get(id);
+    if (d && start[a] !== d.start) {
+      const now = at[a * CHANNELS + Channel.THIRST];
+      drinks.n++;
+      drinks.at += d.thirst;
+      drinks.eased += d.thirst - now;
+      if (d.thirst >= 1 / 3) {
+        drinks.deep++;
+        drinks.deepEased += d.thirst - now;
+      }
+      last.delete(id);
+    }
+    if (kind[a] === Act.CONSUME && isWater(cueOf[a]) && !last.has(id)) last.set(id, { start: start[a], thirst: at[a * CHANNELS + Channel.THIRST] });
+  }
+  if (t % perDay === 0) founderDays += living().length;
+}
+
+const key = col<Uint32Array>(MEMORY_COLUMNS.memKey.name);
+const l = living();
+let held = 0;
+let compounds = 0;
+for (const a of l) {
+  for (let i = 0; i < MEMORY.slots; i++) {
+    const k = key[a * MEMORY.slots + i];
+    if (k === 0) continue;
+    held++;
+    if (isNeedOn(cueOfKey(k))) compounds++;
+  }
+}
+const part = (name: string) => Array.from(sim.state.parts.find((p) => p.name === name)!.readings!() as Float64Array);
+const out = {
+  seed, arm, die, days: DAYS, alive: l.length, deaths: part(BODY_PARTS.deaths), choices, offered, taken, drinks, founderDays,
+  waterKg: part(ACT_TALLY_PART)[ActTally.WATER_KG], held, compounds, hash: hashSim(sim),
+};
+const dir = new URL('./out/', import.meta.url).pathname;
+mkdirSync(dir, { recursive: true });
+writeFileSync(`${dir}${arm}-${seed}-${die}.json`, JSON.stringify(out));
+console.log(arm, seed, die, 'alive', l.length, 'thirst deaths', out.deaths[2], 'taken/offered at thirst ≥ 1/3', `${taken[1] + taken[2]}/${offered[1] + offered[2]}`, 'deep drinks', drinks.deep, out.hash);

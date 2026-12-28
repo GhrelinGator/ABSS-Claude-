@@ -21,7 +21,10 @@ export const CueKind = {
   SELF: 8,
   /** What a hand holds, as touch reports it: the class sight would give it lying (§4.16.1). */
   TOUCH: 9,
-  /** An act on a class of thing with a touch class in hand: the unique cue of the compound (§4.16.3). */
+  /**
+   * An act on a thing together with something of the body's: a touch class in hand (§4.16.3), or, with the
+   * payload's top bit set, a drive that presses (§4.20.2). A kind past 10 would not fit the keys (§5.13.1).
+   */
   TOUCH_ON: 10,
 } as const;
 
@@ -58,6 +61,36 @@ export function touchCue(c: number): number {
 export function touchOnCue(t: number, target: number): number {
   if (target >>> 24 !== CueKind.CLASS) return 0;
   return ((CueKind.TOUCH_ON << 24) | ((t & 0xff) << 8) | (target & 0xff)) >>> 0;
+}
+
+/** Levels at which a drive presses (§4.20.2): the middle third of its range, and the top third. */
+export const NEED_LEVEL = { MIDDLE: 0, HIGH: 1 } as const;
+const NEED_FROM = 1 / 3;
+const NEED_HIGH_FROM = 2 / 3;
+/** The level a drive of `d` presses at, or -1 when it is slight. */
+export function needLevel(d: number): number {
+  return d >= NEED_HIGH_FROM ? NEED_LEVEL.HIGH : d >= NEED_FROM ? NEED_LEVEL.MIDDLE : -1;
+}
+
+const NEED_ON_FLAG = (CueKind.TOUCH_ON << 24) | (1 << 23);
+const NEED_ON_IDS = 1 << 17;
+/**
+ * The cue of an act on the thing whose cue is `target` while drive `channel` presses at level `level` (§4.20.2):
+ * the payload's top bit, the kind of target (2 bits: a class, a person, a place, none), the drive (3), the level (1)
+ * and the target's own number (17). 0 when the target is of another kind, or its number does not fit.
+ */
+export function needOnCue(channel: number, level: number, target: number): number {
+  const kind = target >>> 24;
+  const id = target & CUE_PAYLOAD_MAX;
+  if (id >= NEED_ON_IDS) return 0;
+  const what = kind === CueKind.CLASS ? 0 : kind === CueKind.INDIVIDUAL ? 1 : kind === CueKind.PLACE ? 2 : kind === CueKind.SELF ? 3 : -1;
+  if (what < 0) return 0;
+  return (NEED_ON_FLAG | (what << 21) | (channel << 18) | (level << 17) | id) >>> 0;
+}
+
+/** Is `c` a cue of `needOnCue`'s? */
+export function isNeedOn(c: number): boolean {
+  return c >>> 23 === NEED_ON_FLAG >>> 23;
 }
 
 /** How a plant looks: no green leaves, in leaf, or bearing what it bears above ground. */

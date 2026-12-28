@@ -158,6 +158,13 @@ export const RELIABILITY_BIAS: DialDef = defineDial({ name: 'reliabilityBias', m
 // person the look sees watching the chooser gains this × the chooser's bond to that person on its log-odds against
 // every other candidate (§6.8.9); it predicts no outcome and says nothing of what to say. At or below 0 it adds nothing.
 export const DISCLOSURE_TENDENCY: DialDef = defineDial({ name: 'disclosureTendency', min: -4, max: 4, neutral: 0 });
+
+// What an act did to a pressing drive, learned apart (§4.20, Q29 answered by D-133): floored at its neutral 0, like needGain.
+// ALIBI: what eating, drinking or resting does for a lone animal depends on how empty, dry or tired it is; one that
+// keeps apart what a thing did for it in need expects the right thing when next in need, whether or not any other
+// animal exists. The prior variance, against a thing's, of the key that holds what an act on a target did to one drive
+// while that drive pressed (a third of its range or more, §4.20.2); every drive alike, and at 0 no such key is made.
+export const NEED_CONTEXT: DialDef = defineDial({ name: 'needContext', min: 0, max: 4, neutral: 0 });
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {
   learningRate: 1,
@@ -190,6 +197,7 @@ export const MIND_DIAL_DEFAULTS = {
   birthBondGain: 0,
   /** Neutral: a mind without a genome learns from every act alike, whatever drive it eased (§4.19.5). */
   needGain: 0,
+  needContext: 0,
   /** Neutral: a mind without a genome makes up no tokens (§6.8.9). */
   coiningPropensity: 0,
   /** Neutral: a mind without a genome weighs every teller alike (§6.8.8). */
