@@ -616,3 +616,16 @@ Append-only. Every parameter or mechanism change made for tuning reasons goes he
 - **Plausibility targets:** Lee 2013, pp. 27–28 (ankle-deep depressions holding water a few weeks after heavy rain; ponds up to 90 m holding it for months); Gras-Holpan pans (*Koedoe* 64, 2022: clayey, poorly drained floors; shallow pans filled February to April, dry about August); open water lost at the world's potential evaporation (4.8 mm a day at the Hadza's mean). Two estimates, stated as such: 0.05 m to drink from, 1 litre a second for a stream to drink from. Neither is moved toward survival.
 - **Owner approval:** none needed (D-034, a mechanism in the world); he is told.
 - **Null-model re-run:** the pipeline without `world.pools` must hash as `main` before side item 34 and match 4.4l's founders (L in `experiments/P4-last-seen/logs/analysis.md`); no social outcome is claimed.
+
+### T-048: What an act did to a pressing drive is learned apart, a mechanism in minds the owner approved (4.4m)
+- **Date / session model:** 2026-12-27 (US Eastern, evening), Opus 5.6 (the owner's chat session, [F]; D-136). Logged before any code changed, with `DESIGN.md` §4.20's text.
+- **Social metrics involved:** none, as a target or otherwise. Survival is read, not tuned (T4).
+- **Symptom:** where a drink is on offer, a thirsty founder takes it about once in a hundred times (D-130).
+- **Broken link:** a mind learns the change an act made whatever the drive's level, and founders drink at a mean thirst of 0.03–0.08, so a parched mind predicts a sip's relief (§4.18.4, link 3).
+- **Classification:** (c), a missing mechanism in minds; the owner's yes to Q29 (D-133).
+- **Change:** §4.20: for each drive at a third of its range or more, a compound key of (drive, level, target; act) that learns and predicts that drive alone, made only on a salient surprise in it; one dial, `needContext`, neutral at 0. The two levels (thirds of a drive's range, as Q18's (b) first put it) and the salience threshold (0.08, already in use) were set before any run and are not tuned.
+- **Alibi:** what eating, drinking or resting does for a lone animal depends on how empty, dry or tired it is.
+- **Plausibility targets:** Changizi et al. 2002 and Balleine 1992 (§4.20.1): the lesson has to be met in that state, and one meeting can teach it.
+- **Owner approval:** yes (Q29, D-133).
+- **Null-model re-run:** `needContext: false` against the mechanism on, same founders, preregistered in `experiments/P4-need-context/preregistration.md`; no social outcome is claimed.
+
