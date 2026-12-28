@@ -1,0 +1,26 @@
+{
+ "perMachine": 4,
+ "atOnce": 4,
+ "minutes": 330,
+ "commands": [
+  "experiments/P4-ladder/milk.ts 1009 any",
+  "experiments/P4-ladder/milk.ts 1009 milk",
+  "experiments/P4-ladder/milk.ts 1010 any",
+  "experiments/P4-ladder/milk.ts 1010 milk",
+  "experiments/P4-ladder/milk.ts 1011 any",
+  "experiments/P4-ladder/milk.ts 1011 milk",
+  "experiments/P4-ladder/milk.ts 1012 any",
+  "experiments/P4-ladder/milk.ts 1012 milk",
+  "experiments/P4-ladder/milk.ts 1013 any",
+  "experiments/P4-ladder/milk.ts 1013 milk",
+  "experiments/P4-ladder/milk.ts 1014 any",
+  "experiments/P4-ladder/milk.ts 1014 milk",
+  "experiments/P4-ladder/milk.ts 1015 any",
+  "experiments/P4-ladder/milk.ts 1015 milk",
+  "experiments/P4-ladder/milk.ts 1016 any",
+  "experiments/P4-ladder/milk.ts 1016 milk"
+ ],
+ "keep": [
+  "experiments/P4-ladder/out-milk"
+ ]
+}
