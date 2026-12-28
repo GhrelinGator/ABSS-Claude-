@@ -120,10 +120,11 @@ export interface Rules {
   oases: 'home' | 'many' | 'wells';
   /**
    * Bonds, and who is missed: `three`, the closest, by hours in contact (touch, nursing, carrying); `sight`, the three
-   * most bond-hours were gathered with, nearly all of them hours in sight; `all`, everyone known, as the simulation has it
-   * (§5.12.4, Q30); `none`, no bonds, no one.
+   * most bond-hours were gathered with, nearly all of them hours in sight; `all`, everyone known, as the simulation had it
+   * when E0 ran (§5.12.4, Q30; since 4.4o its ablation `closest: false`); `built`, whoever the simulation's own mind misses
+   * (since 4.4o the three closest, §5.19); `none`, no bonds, no one.
    */
-  love: 'three' | 'sight' | 'all' | 'none';
+  love: 'three' | 'sight' | 'all' | 'built' | 'none';
   strangers: boolean;
   danger: boolean;
   /** Who is brought home at dusk: everyone, three in four drawn afresh each dusk, or no one; or, a control, each set down beside the one they were closest to. */
@@ -270,7 +271,7 @@ export function pipelineOf(v: Village): SystemDef[] {
       out.push(system);
       continue;
     }
-    out.push(before(v), mindSystem((sim) => loving(v, createMemory(sim)), { copying: v.rules.watching, vicarious: v.rules.watching }), net(v));
+    out.push(before(v), mindSystem((sim) => loving(v, createMemory(sim)), { copying: v.rules.watching, vicarious: v.rules.watching, closest: v.rules.love !== 'all' }), net(v));
   }
   out.push(after(v));
   return out;
@@ -368,8 +369,8 @@ function before(v: Village): SystemDef {
         const s = f64(sim, 'separationSensitivity');
         for (let slot = 0; slot < agents.highWater; slot++) {
           a[slot] = rules.love === 'none' ? 0 : E0.attachment;
-          // The drive as built is worked out over everyone known (Q30); for three it is replaced in `loving`.
-          s[slot] = rules.love === 'all' ? E0.missedAt : 0;
+          // For everyone, and as built, the simulation works the drive out itself; for the script's three it is replaced in `loving`.
+          s[slot] = rules.love === 'all' || rules.love === 'built' ? E0.missedAt : 0;
         }
         if (dawn) keepAway(v);
       };
@@ -454,7 +455,7 @@ function loving(v: Village, memory: Memory): Memory {
         if (had[w] < E0.lessons) had[w]++;
       }
     }
-    if (v.rules.love !== 'all') {
+    if (v.rules.love !== 'all' && v.rules.love !== 'built') {
       const felt = v.rules.love === 'none' ? 0 : missing(v.sim, slot, look, v.rules.love === 'sight');
       drives[offset + Channel.SEPARATION] = felt;
       v.sim.state.agents.column<Float32Array>(SEPARATION_COLUMN.name).data[slot] = felt;

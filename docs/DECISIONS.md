@@ -1581,3 +1581,11 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Result** (`experiments/P4-swallowing/results.md`; seeds 91–106, never used, 4,800 founders an arm): **alive at day 48, 1,771 against 891**, more on 16 of 16 seeds (the wide version 1,476); dead of thirst that had had water at hand in need and never drank, 117 against 362; starved 930 against 1,894; poisoned 39 against 197.
 - **The next hole: 684 died of thirst who never had water at hand in need** (327 without the pull). As many die of thirst as before (843 against 697, p 0.09). Finding water is what is missing now.
 - **Null-model re-run:** P0 in the same batch; no social outcome is claimed.
+
+### D-144: 4.4o built: a mind misses the three persons it is closest to, and villages hold together better for it
+- **Date:** 2026-12-28 · **Status:** Accepted; merged by its preregistered rule.
+- **Who:** the owner's yes to Q30 (D-143); Opus 5.6, his chat session ([F]).
+- **Decision:** `DESIGN.md` §5.19: the separation drive (§5.12.4) counts the absence of the three strongest bonds as they stand now, instead of everyone's; distress seen counts for everyone bonded, as before. No dial is added: `separationSensitivity` still turns the drive off. Ablation `closest: false`.
+- **Set aside:** a heritable count of how many are missed (no source for how it varies; E0 tried three and nothing else); choosing the three by hours in contact, as E0's script did (D-142 found bonds need no change); a limit on distress seen (he was asked about missing, not about seeing someone hurt).
+- **Result** (`experiments/P4-closest/results.md`; sixteen new villages, 1033–1048): with nobody brought home, company 61% against 45% of waking time and nights at home 59% against 39%, higher in 16 of 16; missing everyone is again as good as missing no one (+0.010, p 0.71). Still a crowd at a place: company beyond chance does not move. Founders in the wild live as many (1,953 against 1,920 of 4,800).
+- **Null-model re-run:** `closest: false` in every village and world. No social outcome is claimed: the drive is given.

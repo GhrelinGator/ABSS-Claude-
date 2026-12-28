@@ -75,7 +75,7 @@ export interface SwallowingOptions {
 }
 
 /**
- * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `mating` false
+ * How the mind system is built: `copying` false (§5.11.6), `separation` false (§5.12.6), `closest` false (§5.19.4), `mating` false
  * (§5.13.6), `vicarious` false (§5.14.7), `suckling` and `carrying` false (§5.15.3), `otherSex` false
  * (§5.16.3), `sucklingPull` and `birthBond` false (§5.17.3), `signals`, `coining` and `transmission` false
  * (§6.8.11), `lastSeen` false (§5.18.6), `hides` false (§2.15) and `swallowingPull` false (§4.21.4) are null models.
