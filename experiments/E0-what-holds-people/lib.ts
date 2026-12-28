@@ -43,8 +43,12 @@ export const E0 = {
   fatFloor: 0.065,
   /** Lean tissue is held at this share of what the body built (starvation kills under 0.6). */
   leanFloor: 0.92,
-  /** The water deficit is held at this share of body mass (15% kills): thirst 0.4 of 1. */
-  waterDeficit: 0.06,
+  /**
+   * The water deficit is held at this share of body mass (15% kills): thirst two thirds of its range. At 6%, as first
+   * planned, a thirst that never passed 0.4 was seldom worth a drink, and the net gave villagers up to half their water;
+   * at 10% it gives 1–3% (the rehearsal, D-139).
+   */
+  waterDeficit: 0.1,
   /** Everyone is kept warm: the core between these, the skin and limbs at least this, °C. Warmth is not one of the reasons tested, and a night's cold is blamed on whatever was done at dusk. */
   coreFrom: 36.6,
   coreTo: 37.8,
@@ -766,6 +770,8 @@ export function open(saved: { state: Uint8Array; meta: Meta }, rules: Rules): Vi
   v.meta = structuredClone(saved.meta);
   v.sim = loadSim(saved.state, pipelineOf(v));
   if (rules.danger) bringPredators(v);
+  // Strangers from the first moment, not only from the first dusk.
+  if (rules.strangers) forgetPersons(v.sim);
   return v;
 }
 

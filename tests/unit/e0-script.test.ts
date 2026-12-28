@@ -84,7 +84,7 @@ test('the net: at its edges and no further, a child to its growing body; half a 
       worst.core = Math.min(worst.core, f64(v.sim, 'coreC')[s]);
     }
   });
-  assert.ok(worst.water > 0.058 && worst.water < 0.066, `water missing, at most: ${worst.water.toFixed(4)}`);
+  assert.ok(worst.water > E0.waterDeficit - 0.002 && worst.water < E0.waterDeficit + 0.006, `water missing, at most: ${worst.water.toFixed(4)}`);
   assert.ok(worst.core > E0.coreFrom - 0.3, `coldest ${worst.core.toFixed(2)}`);
   // A body whose built lean jumps by a tenth is lifted after it.
   const v = open(start, RAISING);
@@ -130,6 +130,10 @@ test('dusk brings everyone home, or three in four, or no one; strangers know no 
   assert.equal(homeAt('home'), 1);
   const [mostly, free] = [homeAt('mostly'), homeAt('free')];
   assert.ok(mostly > 0.6 && mostly < 1 && free < mostly, `mostly ${mostly.toFixed(2)}, free ${free.toFixed(2)}`);
+  const knew = live({}, 20);
+  assert.ok(knew.sim.state.agents.column<Uint32Array>('ledId').data.some((x) => x !== 0));
+  const opened = open(save(knew), { ...RAISING, strangers: true });
+  assert.ok(opened.sim.state.agents.column<Uint32Array>('ledId').data.every((x) => x === 0), 'strangers as the gates open');
   const v = live({ strangers: true }, DUSK);
   const { agents } = v.sim.state;
   assert.ok(agents.column<Uint32Array>('ledId').data.every((x) => x === 0));
