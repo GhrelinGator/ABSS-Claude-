@@ -20,6 +20,8 @@ interface Run {
   fedOffered: number[][];
   fedTaken: number[][];
   eatenKcal: number;
+  mealsTold: number[][];
+  drinksTold: number[][];
   drinks: { n: number; at: number; eased: number; deep: number; deepEased: number };
   founderDays: number;
   waterKg: number;
@@ -73,10 +75,35 @@ function share(name: string, top: (r: Run) => number, bottom: (r: Run) => number
   );
 }
 
+/** What was expected of a meal against what it brought, from the sums need.ts keeps: how many, the means, the mean miss, the correlation. */
+function told(l: readonly Run[], what: 'mealsTold' | 'drinksTold', bands: readonly number[]): { n: number; e: number; f: number; miss: number; r: number } {
+  const q = new Float64Array(8);
+  for (const run of l) for (const b of bands) run[what][b].forEach((x, i) => (q[i] += x));
+  const n = q[0];
+  const cov = q[7] / n - (q[1] / n) * (q[2] / n);
+  const sd = Math.sqrt((q[5] / n - (q[1] / n) ** 2) * (q[6] / n - (q[2] / n) ** 2));
+  return { n, e: q[1] / n, f: q[2] / n, miss: q[3] / n, r: cov / sd };
+}
+
 out(`# 4.4m in founders' lives: seeds ${seeds.join(', ')}, throws ${dice.join(', ')}, 100 founders, 48 days`);
 out();
 out(`Written by \`analyse.ts\` from \`out/\` (${of('N').length} runs of N, ${of('N0').length} of N0). N: as built; N0: \`needContext: false\`. A share is pooled over a seed's throws, and p is an exact two-sided sign-flip over the seeds' differences.`);
 out();
+if (runs.every((r) => r.mealsTold !== undefined)) {
+  out('## 0. What was expected of a meal, and what it did to hunger');
+  out();
+  out('| meals begun at a hunger of | arm | meals | expected | felt | mean miss | correlation of the two | seeds where N is higher | p |');
+  out('|---|---|---|---|---|---|---|---|---|');
+  const rows: [string, 'mealsTold' | 'drinksTold', number[]][] = [['**1/3 or more**', 'mealsTold', [1, 2]], ['1/3 to 2/3', 'mealsTold', [1]], ['2/3 and over', 'mealsTold', [2]], ['under 1/3', 'mealsTold', [0]]];
+  for (const [name, what, bands] of rows) {
+    const d = seeds.map((s) => told(of('N', s), what, bands).r - told(of('N0', s), what, bands).r);
+    for (const arm of ['N', 'N0']) {
+      const t = told(of(arm), what, bands);
+      out(`| ${name} | ${arm} | ${t.n} | ${t.e.toFixed(3)} | ${t.f.toFixed(3)} | ${t.miss.toFixed(4)} | **${t.r.toFixed(3)}** | ${arm === 'N' ? `${d.filter((x) => x > 0).length} of ${d.length}` : ''} | ${arm === 'N' ? signFlip(d).toFixed(4) : ''} |`);
+    }
+  }
+  out();
+}
 out('## 1. A drink on offer at a thirst of 1/3 or more: is it taken?');
 out();
 out('| choices | N | N0 | N ÷ N0 | seeds higher in N | p |');
@@ -116,6 +143,8 @@ lives('drinks begun at a thirst of 1/3 or more', (r) => r.drinks.deep);
 lives('founders that ever finished one', (r) => r.met);
 lives('founders that ever ate well when hungry', (r) => r.fed);
 lives('food eaten, thousand kcal', (r) => Math.round(r.eatenKcal / 1000));
+const aDay = (l: readonly Run[]) => sum(l, (r) => r.eatenKcal) / sum(l, (r) => r.founderDays);
+out(`| food eaten, kcal a living founder-day | ${aDay(of('N')).toFixed(0)} | ${aDay(of('N0')).toFixed(0)} | ${(aDay(of('N')) - aDay(of('N0'))).toFixed(0)} | ${signFlip(seeds.map((s) => aDay(of('N', s)) - aDay(of('N0', s)))).toFixed(4)} |`);
 for (const d of dice) out(`| alive at day 48, throw ${d} | ${sum(of('N').filter((r) => r.die === d), (r) => r.alive)} | ${sum(of('N0').filter((r) => r.die === d), (r) => r.alive)} | | |`);
 const water = (arm: string) => (sum(of(arm), (r) => r.waterKg) / sum(of(arm), (r) => r.founderDays)).toFixed(3);
 out(`| water drunk, kg a living founder-day | ${water('N')} | ${water('N0')} | | |`);

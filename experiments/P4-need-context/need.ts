@@ -58,37 +58,66 @@ const fed = new Set<number>();
 const fedOffered = [[0, 0, 0], [0, 0, 0]];
 const fedTaken = [[0, 0, 0], [0, 0, 0]];
 const hungry = new Map<number, number>();
+// What a meal (or a drink) was expected to do to hunger (or thirst), against what it did (the third amendment): for each
+// band of the drive as it began, sums of n, e, f, |e − f|, (e − f)², e², f², e f; e held within what the body could show.
+const sums = () => [0, 1, 2].map(() => new Float64Array(8));
+const meals = sums();
+const drinksTold = sums();
+let choosing = -1;
+const told = new Map<number, Map<number, [number, number]>>();
+const awaited = new Map<number, { id: number; ch: number; e: number }>();
+function tell(into: Float64Array[], start: number, e0: number, f: number): void {
+  const e = Math.max(-start, Math.min(1 - start, e0));
+  const q = into[band(start)];
+  [1, e, f, Math.abs(e - f), (e - f) * (e - f), e * e, f * f, e * f].forEach((x, i) => (q[i] += x));
+}
 
 function watch(m: Memory): Memory {
-  return new Proxy(m, {
-    get(target, name) {
-      if (name === 'recall') {
-        return (slot: number, look: never, cands: { n: number; act: Uint8Array; cue: Uint32Array; dist: Float64Array }, drives: Float64Array, offset: number) => {
-          target.recall(slot, look, cands as never, drives, offset);
-          const b = band(drives[offset + Channel.THIRST]);
-          choices[b]++;
-          if (drives[offset + Channel.HUNGER] >= 1 / 3) {
-            let bite = Infinity;
-            for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isFood(cands.cue[i]) && cands.dist[i] < bite) bite = cands.dist[i];
-            if (bite < Infinity) {
-              const f = bite < FAR[0] ? 0 : bite < FAR[1] ? 1 : 2;
-              fedOffered[fed.has(agents.id.data[slot]) ? 1 : 0][f]++;
-              hungry.set(slot, f);
-            }
-          }
-          let near = Infinity;
-          for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isWater(cands.cue[i]) && cands.dist[i] < near) near = cands.dist[i];
-          if (near === Infinity) return;
-          const far = near < FAR[0] ? 0 : near < FAR[1] ? 1 : 2;
-          offered[b]++;
-          if (b > 0) metOffered[met.has(agents.id.data[slot]) ? 1 : 0][far]++;
-          waiting.set(slot, { b, far });
-        };
+  const own = Object.create(m) as Memory;
+  own.recall = (slot, look, cands, drives, offset) => {
+    m.recall!(slot, look, cands, drives, offset);
+    const b = band(drives[offset + Channel.THIRST]);
+    choices[b]++;
+    if (drives[offset + Channel.HUNGER] >= 1 / 3) {
+      let bite = Infinity;
+      for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isFood(cands.cue[i]) && cands.dist[i] < bite) bite = cands.dist[i];
+      if (bite < Infinity) {
+        const f = bite < FAR[0] ? 0 : bite < FAR[1] ? 1 : 2;
+        fedOffered[fed.has(agents.id.data[slot]) ? 1 : 0][f]++;
+        hungry.set(slot, f);
       }
-      const v = Reflect.get(target, name, target);
-      return typeof v === 'function' ? v.bind(target) : v;
-    },
-  });
+    }
+    let near = Infinity;
+    for (let i = 0; i < cands.n; i++) if (cands.act[i] === Act.CONSUME && isWater(cands.cue[i]) && cands.dist[i] < near) near = cands.dist[i];
+    if (near === Infinity) return;
+    const far = near < FAR[0] ? 0 : near < FAR[1] ? 1 : 2;
+    offered[b]++;
+    if (b > 0) metOffered[met.has(agents.id.data[slot]) ? 1 : 0][far]++;
+    waiting.set(slot, { b, far });
+  };
+  own.begin = (slot, look) => {
+    choosing = slot;
+    told.set(slot, new Map());
+    m.begin(slot, look);
+  };
+  own.predict = (c, act, dist, out, there, credence) => {
+    m.predict(c, act, dist, out, there, credence);
+    if (act !== Act.CONSUME || !(isFood(c) || isWater(c))) return;
+    const t = told.get(choosing)!;
+    if (!t.has(c)) t.set(c, [out[Channel.HUNGER], out[Channel.THIRST]]);
+  };
+  own.learn = (slot, look, drives, offset, gutPain) => {
+    const w = awaited.get(slot);
+    if (w !== undefined) {
+      if (w.id === agents.id.data[slot]) {
+        const start = col<Float32Array>(ACT_COLUMNS.actDrives.name)[slot * CHANNELS + w.ch];
+        tell(w.ch === Channel.HUNGER ? meals : drinksTold, start, w.e, drives[offset + w.ch] - start);
+      }
+      awaited.delete(slot);
+    }
+    m.learn!(slot, look, drives, offset, gutPain);
+  };
+  return own;
 }
 
 const pipeline = SIM_PIPELINE.map((s) => (s.name === 'mind' ? mindSystem((sm) => watch(createMemory(sm, { needContext: arm === 'N' }))) : s));
@@ -120,12 +149,16 @@ offered.fill(0);
 for (const x of metOffered) x.fill(0);
 for (const x of fedOffered) x.fill(0);
 hungry.clear();
+told.clear();
+awaited.clear();
+for (const q of [...meals, ...drinksTold]) q.fill(0);
 
 const drinks = { n: 0, at: 0, eased: 0, deep: 0, deepEased: 0 };
 const last = new Map<number, { start: number; thirst: number }>();
 const meal = new Map<number, { start: number; hunger: number }>();
 let founderDays = 0;
 for (let t = 1; t < DAYS * perDay; t++) {
+  const t0 = sim.state.tick;
   stepSim(sim, 1);
   const kind = col<Uint8Array>(ACT_COLUMNS.actKind.name);
   const cueOf = col<Uint32Array>(ACT_COLUMNS.actCue.name);
@@ -137,6 +170,14 @@ for (let t = 1; t < DAYS * perDay; t++) {
     if (w.b > 0) metTaken[met.has(agents.id.data[slot]) ? 1 : 0][w.far]++;
   }
   waiting.clear();
+  for (const [slot, t] of told) {
+    if (agents.alive.data[slot] !== 1 || kind[slot] !== Act.CONSUME || start[slot] !== t0) continue;
+    const e = t.get(cueOf[slot]);
+    if (e === undefined) continue;
+    const water = isWater(cueOf[slot]);
+    awaited.set(slot, { id: agents.id.data[slot], ch: water ? Channel.THIRST : Channel.HUNGER, e: e[water ? 1 : 0] });
+  }
+  told.clear();
   for (const [slot, f] of hungry) if (agents.alive.data[slot] === 1 && kind[slot] === Act.CONSUME && isFood(cueOf[slot])) fedTaken[fed.has(agents.id.data[slot]) ? 1 : 0][f]++;
   hungry.clear();
   // A drink is followed to the founder's next act: the thirst each began at.
@@ -180,7 +221,7 @@ for (const a of l) {
 }
 const part = (name: string) => Array.from(sim.state.parts.find((p) => p.name === name)!.readings!() as Float64Array);
 const out = {
-  seed, arm, die, days: DAYS, alive: l.length, deaths: part(BODY_PARTS.deaths), choices, offered, taken, met: met.size, metOffered, metTaken, fed: fed.size, fedOffered, fedTaken, eatenKcal: part(ACT_TALLY_PART)[ActTally.KCAL], drinks, founderDays,
+  seed, arm, die, days: DAYS, alive: l.length, deaths: part(BODY_PARTS.deaths), choices, offered, taken, met: met.size, metOffered, metTaken, mealsTold: meals.map((q) => Array.from(q)), drinksTold: drinksTold.map((q) => Array.from(q)), fed: fed.size, fedOffered, fedTaken, eatenKcal: part(ACT_TALLY_PART)[ActTally.KCAL], drinks, founderDays,
   waterKg: part(ACT_TALLY_PART)[ActTally.WATER_KG], held, compounds, hash: hashSim(sim),
 };
 const dir = new URL('./out/', import.meta.url).pathname;
