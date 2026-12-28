@@ -85,8 +85,10 @@ test('in a real run, the deaths recorded match the deaths counted, cause by caus
 });
 
 test('every person is put into words, and watching and reading leave the run unchanged', () => {
-  const watched = smallWorld(10, true);
-  const plain = smallWorld(10, true);
+  // 30: this desert valley's heat kills a good part of its founders in two days whatever their minds do, and of 10 too few
+  // were left to describe once 4.4n changed the run's path.
+  const watched = smallWorld(30, true);
+  const plain = smallWorld(30, true);
   const view = viewOf(watched);
   const watch = new PeopleWatch(view);
   const reader = createPersonReader(watched, view);
