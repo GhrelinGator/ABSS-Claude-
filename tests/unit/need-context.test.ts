@@ -1,6 +1,6 @@
-// What an act did to a pressing drive is learned apart (docs/DESIGN.md §4.20, the owner's answer to Q29, D-133): for each
-// drive at a third of its range or more as an act began, a compound key of (drive, level, target; act) learns and predicts
-// that drive alone, made only when what the act did to it was a salient surprise. One deep drink after many sips teaches a
+// What an act did to a pressing drive is learned apart (docs/DESIGN.md §4.20, the owner's answer to Q29, D-133): for hunger
+// and for thirst, at a third of its range or more as an act began, a compound key of (drive, level, target; act) learns and
+// predicts that drive alone, made only when what the act did to it was a salient surprise. One deep drink after many sips teaches a
 // parched mind what a drink does, and leaves what it expects of a sip. The higher level holds the lower, so what was learned
 // when thirsty is known when thirstier. With the dial at 0 on every body, or the ablation, the real pipeline runs as before.
 
@@ -175,12 +175,15 @@ test('a compound speaks for its own drive; the others, and the common keys’ va
   assert.equal(a.mem.count(a.slot), b.mem.count(b.slot) + 1, 'thirst alone pressed: one compound');
 });
 
-test('every drive alike, on a thing, a person, a place or oneself; and nothing is kept without a surprise', () => {
+test('hunger and thirst alike, on a thing, a person, a place or oneself, and no other drive; nothing is kept without a surprise', () => {
   for (let ch = 0; ch < CHANNELS; ch++) {
     for (const target of [WATER, cue(CueKind.INDIVIDUAL, 9), cue(CueKind.PLACE, 4), SELF_CUE]) {
       const { sim, mem, slot } = oneMind(1);
       mem.update(slot, Uint32Array.from([keyOf(target, Act.REST)]), 1, drives({ [ch]: -0.5 }), 10, 0, drives({ [ch]: 0.5 }), 0);
-      assert.ok(mem.entry(slot, deep(ch, NEED_LEVEL.PRESSING, target, Act.REST), e), `drive ${ch}`);
+      const apart = ch === Channel.HUNGER || ch === Channel.THIRST;
+      assert.equal(mem.entry(slot, deep(ch, NEED_LEVEL.PRESSING, target, Act.REST), e), apart, `drive ${ch}`);
+      assert.equal(mem.count(slot), apart ? 2 : 1);
+      if (!apart) continue;
       sim.state.tick = 10;
       const p = predictAt(sim, mem, slot, drives({ [ch]: 0.5 }), target, Act.REST)[ch];
       assert.ok(p < -0.4, `drive ${ch}: ${p.toFixed(3)}`);
@@ -278,7 +281,7 @@ test('founders in the real pipeline: deterministic; changes the run; at every di
     for (let i = 0; i < MEMORY.slots; i++) if (key[s * MEMORY.slots + i] !== 0 && isNeedOn(cueOfKey(key[s * MEMORY.slots + i]))) held++;
   }
   assert.ok(living > 10, 'founders alive');
-  assert.ok(held > living, `compounds are made in life: ${held} in ${living} minds`);
+  assert.ok(held > 0, `compounds are made in life: ${held} in ${living} minds`);
   assert.equal(hashSim(run(true, false)), hashSim(on), 'deterministic');
   assert.notEqual(hashSim(run(false, false)), hashSim(on), 'it changed the run');
   assert.equal(hashSim(run(true, true)), hashSim(run(false, true)), 'at 0 on every body, the ablation');

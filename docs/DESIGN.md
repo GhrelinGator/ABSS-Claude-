@@ -1969,7 +1969,7 @@ ALIBI (on the dial): a lone animal in need gains more from getting right what ea
 
 ### 4.20 What an act did to a pressing drive is learned apart (Phase 4.4m) [provisional]
 
-Written 2026-12-27 (4.4m, an [F] milestone, Opus 5.6, the owner's chat session) before the code, and logged in `TUNING_LOG.md` T-048 first. It builds the owner's yes to Q29 (D-133; Q18's (b), D-130): **what an act did to a drive that pressed hard is learned apart from what it did when that drive was slight**, for every drive alike, nothing about water, food or persons, by one heritable dial, neutral at 0, evolvable to 0, with its own ablation. Code: `src/sim/mind/cues.ts` (`needOnCue`), `src/sim/mind/memory.ts` (the update, `begin`, `predict`, `recall`), `src/sim/mind/dials.ts` (`needContext`), the genome's list in `body/genetics.ts`.
+Written 2026-12-27 (4.4m, an [F] milestone, Opus 5.6, the owner's chat session) before the code, and logged in `TUNING_LOG.md` T-048 first. It builds the owner's yes to Q29 (D-133; Q18's (b), D-130): **what an act did to a drive that pressed hard is learned apart from what it did when that drive was slight**, for hunger and thirst alike, nothing about water, food or persons, by one heritable dial, neutral at 0, evolvable to 0, with its own ablation. Code: `src/sim/mind/cues.ts` (`needOnCue`), `src/sim/mind/memory.ts` (the update, `begin`, `predict`, `recall`), `src/sim/mind/dials.ts` (`needContext`), the genome's list in `body/genetics.ts`.
 
 #### 4.20.1 Why the mind as built cannot do it
 An act is learned as the change it made in each drive (§4.10.2). A sated sip shows a fall in thirst of 0.03 whatever water does for a parched body, so a mind whose drinks were all taken in passing predicts 0.03 at a thirst of 0.7, where a drink brings 0.6–0.8 (D-130).
@@ -1981,6 +1981,7 @@ An act is learned as the change it made in each drive (§4.10.2). A sated sip sh
 So animals do learn it apart, by meeting the thing in that state, and one meeting can do.
 
 #### 4.20.2 What is kept
+- **For hunger and thirst only,** the two drives it was measured in (§4.20.1), as `restlessness` is kept to them (§4.15.2). (Built first for every drive, 2026-12-27: founders learned, rightly, that walking about eases cold, set out more on cold nights, and 733 died of thirst against 608, p 0.004; `experiments/P4-need-context/logs/diagnosis.md`, T-048.)
 - **A drive presses** from a third of its range. Two levels: *pressing*, from 1/3, and *hard*, from 2/3, **and the second holds the first**: a mind at 0.8 is at both, and what it learned of a thing at 0.4 it knows there too. Under a third the drive is slight, and nothing is kept apart. (As first built, 2026-12-27, the levels were two separate thirds: a mind that had drunk at 0.4 knew nothing of it at 0.7. 28 founders' runs showed no more offered drinks taken than without the mechanism, T-048.)
 - **The key** is one of a compound, as what is held is with what it is used on (§4.16.3): (this drive, at this level, on this target; the act). Targets are a class of thing, a person, a place, or none (rest, sleep, explore). It speaks **only for its own drive**: it holds a prediction for that channel, and nothing else reads or moves the other seven, which stay 0.
 - It takes part when an act ends, for each drive that pressed as the act began.
@@ -2002,18 +2003,22 @@ For each pressing drive *c*, with *o* the outcome, *p* the keys' prediction held
 #### 4.20.5 The dial: `needContext`
 The 26th dial on the genome, after `disclosureTendency`. Range 0–4, neutral 0; founders' alleles uniform 0–2 (centred near 1, where a compound starts as open to a surprise as any new thing: one trial teaches most of it, as one episode taught the rats), noise sd 0.05, mutation sd 0.1, like `needCuriosity`. A body without a genome, and the blank predictor, use 0.
 
-ALIBI (on the dial): what eating, drinking or resting does for a lone animal depends on how empty, dry or tired it is; one that keeps apart what a thing did for it in need expects the right thing when next in need, whether or not any other animal exists.
+ALIBI (on the dial): what eating or drinking does for a lone animal depends on how empty or dry it is; one that keeps apart what a thing did for it in need expects the right thing when next in need, whether or not any other animal exists.
 
 #### 4.20.6 The ablation
 `createMemory(sim, { needContext: false })`, or the dial at 0 on every body: no compound is made, held, read or added, and every step is bit for bit 4.4l's.
 
 #### 4.20.7 Tests (`tests/unit/need-context.test.ts`)
-The packing (every drive, level and kind of target distinct, none meeting a touch compound, ids past 17 bits left out); ten sips then one deep drink: parched it predicts most of the deep drink, slight it still predicts a sip, and with the dial at 0 neither; what was learned when thirsty is known when thirstier, and a further surprise there is kept apart again; every channel alike; no compound without a surprise; the other seven channels and the common keys' variances as in the ablation; "go there" ranks water above food for a parched mind that has learned; the table never past its most; the real pipeline with every dial at 0 hashes as the ablation, and with founders' dials differs.
+The packing (every drive, level and kind of target distinct, none meeting a touch compound, ids past 17 bits left out); ten sips then one deep drink: parched it predicts most of the deep drink, slight it still predicts a sip, and with the dial at 0 neither; what was learned when thirsty is known when thirstier, and a further surprise there is kept apart again; hunger and thirst alike and no other channel; no compound without a surprise; the other seven channels and the common keys' variances as in the ablation; "go there" ranks water above food for a parched mind that has learned; the table never past its most; the real pipeline with every dial at 0 hashes as the ablation, and with founders' dials differs.
 
 #### 4.20.8 Not in this version
 - A graded level (how much relief per unit of need), or carrying what was learned at *hard* down to a slight drive.
+- Cold, heat, pain, tiredness, mating and separation learned apart (above): no source was read for them, and cold did harm.
 - The later effects of an act kept apart by level.
-- More curiosity for what is untried in this state (§4.20.4).
+- More curiosity for what is untried in this state (§4.20.4). So the first deep drink of a life is as unlikely as before: a mind whose drinks were all sips has filed water as doing nothing, and only a drink begun when thirsty can teach it better. That is why this does not mend thirst (D-130).
+
+#### 4.20.9 Checked
+`tests/unit/need-context.test.ts` (9 tests), and founders' lives in four preregistered batches (`experiments/P4-need-context/results.md`, D-137). On fresh seeds 43–58, of meals begun at a hunger of 1/3 or more, what was expected and what was felt correlate 0.670 against 0.581 in the ablation (16 of 16 seeds; 0.650 against 0.467 at 2/3 and over); 1,337 kcal eaten a founder-day against 1,201; deaths of thirst not higher (p 0.18 over 32 fresh seeds); 633 of 3,200 alive at day 48 against 515. Drinks near water are taken as rarely as before.
 
 ## 5. Interaction primitives
 

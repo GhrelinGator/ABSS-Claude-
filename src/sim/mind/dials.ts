@@ -160,10 +160,10 @@ export const RELIABILITY_BIAS: DialDef = defineDial({ name: 'reliabilityBias', m
 export const DISCLOSURE_TENDENCY: DialDef = defineDial({ name: 'disclosureTendency', min: -4, max: 4, neutral: 0 });
 
 // What an act did to a pressing drive, learned apart (§4.20, Q29 answered by D-133): floored at its neutral 0, like needGain.
-// ALIBI: what eating, drinking or resting does for a lone animal depends on how empty, dry or tired it is; one that
-// keeps apart what a thing did for it in need expects the right thing when next in need, whether or not any other
-// animal exists. The prior variance, against a thing's, of the key that holds what an act on a target did to one drive
-// while that drive pressed (a third of its range or more, §4.20.2); every drive alike, and at 0 no such key is made.
+// ALIBI: what eating or drinking does for a lone animal depends on how empty or dry it is; one that keeps apart what a
+// thing did for it in need expects the right thing when next in need, whether or not any other animal exists. The prior
+// variance, against a thing's, of the key that holds what an act on a target did to hunger or thirst while it pressed
+// (a third of its range or more, §4.20.2); at 0 no such key is made.
 export const NEED_CONTEXT: DialDef = defineDial({ name: 'needContext', min: 0, max: 4, neutral: 0 });
 /** The values a mind uses when its body carries no genome (a pipeline without body.genetics): the toy's (§4.10.6). */
 export const MIND_DIAL_DEFAULTS = {

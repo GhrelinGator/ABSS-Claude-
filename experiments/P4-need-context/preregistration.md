@@ -44,3 +44,50 @@ If 1 fails, the mechanism does not do what it was approved for: diagnose before 
 4. Deaths of thirst: lower in N by under a tenth, which 48 runs an arm may not tell from luck.
 5. Alive at day 48 within the band of luck (about 25 of 1,600 a throw).
 6. Compounds are under a fifth of the keys in use.
+
+---
+
+## Second amendment (2026-12-27, before the third batch)
+
+**What happened.** The second batch ran whole (96 runs, `logs/analysis-second.md`). By its own rule the mechanism is **not merged as it was**:
+- Prediction 1 failed: founders that had once drunk deep, offered a drink within 500 m, took it in 7.2% of choices with the mechanism and 5.0% without, 1.44 times as often (1.5 was asked), p 0.080.
+- Predictions 4 and 5 failed the wrong way: **733 deaths of thirst against 608 (p 0.004)**, and 706 alive at day 48 against 778 (p 0.067).
+- *Why* (`logs/diagnosis.md`): built for every drive alike, it taught founders something true and costly. Walking about does ease cold (by 0.26 over an exploring act begun at a cold of 1/3 to 2/3), so when cold they set out more, and lost the water they were near. In a scratch copy with single drives left out (the same 48 worlds an arm), leaving out **cold** took most of the extra deaths of thirst away (647), and keeping **hunger and thirst alone** left 626, with **977 alive against 778** and 2,036 starved against 2,334.
+
+**What is changed.** Only hunger and thirst are learned apart (`DESIGN.md` §4.20.2; T-048). The reason is the source, not the count: both papers read (Changizi et al. 2002; Balleine 1992) deprived animals of water or food and nothing else, and stretching the finding to cold, tiredness and pain was mine. `restlessness` was kept to the same two drives for the same reason (§4.15.2). But the count is how it was noticed, on worlds already used, so it proves nothing until it holds on others.
+
+**What is run.** Fresh worlds, never looked at: **seeds 27–42**, throws 0–2, N and N0, 48 runs an arm. Nothing in `src/` is changed after.
+
+**A measure added,** the same as for drinks, for food (a plant, a carcass or a portion) on offer at a hunger of 1/3 or more, a founder having "met" it once a meal begun there eased hunger by 0.1 or more.
+
+**Predictions for the third batch:**
+1. **Founders that have once eaten well when hungry, with food within 500 m at a hunger of 1/3 or more, take it more often in N than in N0** (sign-flip over the 16 seeds, p < 0.05). This is what the mechanism is for, where founders meet it most.
+2. **Deaths of thirst are not higher in N** (no difference at p < 0.05).
+3. Deaths of starvation are lower in N (p < 0.05).
+4. More founders are alive at day 48 in N (p < 0.05): by 10–25%, less than the 26% seen while looking back.
+5. Drinks: no difference near water. The diagnostic showed none (5.0% against 5.0%), so **this does not mend what Q29 was asked about**, thirsty founders passing water by.
+
+**Merged only if 1 and 2 hold.** 3 and 4 are reported and decide nothing (T4: survival is read, never tuned toward).
+
+---
+
+## Third amendment (2026-12-27, before the fourth batch)
+
+**What happened.** The third batch ran whole on seeds 27–42 (96 runs, `logs/analysis-third.md`):
+- **Prediction 1 failed:** with food within 500 m at a hunger of 1/3 or more, founders took it in 30.9% of choices with the mechanism and 30.6% without (p 0.42). **By the rule written before it, it is not merged on that batch.**
+- Prediction 2 held: 519 deaths of thirst against 497 (p 0.28).
+- Prediction 3 held: 2,060 starved against 2,391 (p < 0.001).
+- Prediction 4 held: **1,032 alive against 853** (p < 0.001; 327, 359 and 346 a throw against 274, 293 and 286), 21% more.
+- Prediction 5 held: no difference in drinks near water (4.86% and 4.84%). It does not mend thirst.
+
+**What prediction 1 got wrong.** It asked how *often* a hungry founder takes food. The mechanism is about what a mind *expects* of an act in need. Looked at afterwards on six of those seeds (27–32, throw 0; exploratory): of meals begun at a hunger of 1/3 to 2/3, expectation and outcome correlate 0.68 with the mechanism and 0.59 without; at 2/3 and over, 0.66 and 0.45; and founders with it dig more tubers (0.95 against 0.76 kg a founder-day) and eat 1,538 kcal a founder-day against 1,371. They do not eat more often; they tell a good meal from a poor one.
+
+**What is run.** The same code (nothing in `src/` has changed since the third batch), fresh worlds again: **seeds 43–58**, throws 0 and 1, N and N0, 32 runs an arm. `need.ts` now also keeps, for every meal begun, what was expected of it for hunger as it was chosen and what hunger did by its end.
+
+**Predictions:**
+1. **Of meals begun at a hunger of 1/3 or more, expectation and outcome correlate more strongly in N than in N0** (per seed, pooled over its throws; sign-flip over the 16 seeds, p < 0.05). This is what the owner agreed to: a mind learns what an act does by the level of the drive it was in.
+2. **Deaths of thirst are not higher in N** at p < 0.05, on this batch or on the third and this one together (a sign-flip over all 32 seeds, each seed's sum).
+3. Food eaten a living founder-day is higher in N (p < 0.05).
+4. More founders alive at day 48 in N (p < 0.05).
+
+**Merged only if 1 and 2 hold,** and on nothing else. This is the last batch: if 1 fails, 4.4m goes to the owner as it stands, unmerged.
