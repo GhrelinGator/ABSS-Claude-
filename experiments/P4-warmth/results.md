@@ -24,7 +24,7 @@ A grown body with the 4-year-old against it (5% of its skin): −77 to −86 kca
 
 **On the villages' own nights** (`worth.ts village` → `logs/worth-village.txt`, added after the watched runs: the mean night at sleepers in `warmth-0`, hour by hour, pooled over the year and for its coldest eighth): one body saves a sleeping adult 225–295 kcal (15–16%) and lowers its cold drive's shivering part from 0.82–0.86 to 0.67–0.72. **A newborn of 3.3 kg dies on both nights with 0, 1, 2 or 3 bodies against it** (lowest core 26.0–26.3 °C); only 72% of its skin covered keeps it at 37 °C. A baby of half a year dies alone, on one night of two with one body, and lives with two (27.9 °C at the lowest); a toddler reaches 34.3 °C with one.
 
-## 2. Villages and the kept world (read 2026-12-29 in 4.6d-read, D-153)
+## 2. Villages and the kept world (read 2026-12-29 in 4.6d-read, D-154)
 
 `warm.ts village 1001–1008` (`whole` and `warmth-0`, watched) and `warm.ts kept 1065–1072` (KL, 96 days, bare and watched), on GitHub's machines (`compute/warmth`); `logs/analysis.md`. **Checks:** every choice of all 16 runs recomputed exactly and the act begun equal to the one drawn (about 8.5 million choices); the kept world's watched hashes equal its bare ones. The villages' hashes are to be set beside the ladder sent after 4.6b when it is back (`analyse.ts` fills the column).
 
