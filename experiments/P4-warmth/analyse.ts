@@ -44,11 +44,32 @@ const at = (a: { fields: string[]; dims: number[]; agg: number[] }, ix: number[]
   return a.agg[o * a.fields.length + a.fields.indexOf(k)];
 };
 const rungsOf = (name: string) => villages.map((v) => v[name]).filter(Boolean);
+/**
+ * Every death a run's instrument recorded. In the villages of 4.6d the instrument took its copy of the death tally
+ * before the saved valley was loaded, so the first death of each run was filed under the last cause the raising
+ * years had counted (found in 4.6d-read, D-154). The year log reads the same tally rightly: where the two disagree,
+ * the first death takes the cause the instrument is short of.
+ */
+let mended = 0;
 const deathsOf = (runs: Any[]) =>
   runs.flatMap((r) => {
     const n = r.deathFields.length;
     const out: Record<string, number>[] = [];
     for (let i = 0; i < r.deaths.length; i += n) out.push(Object.fromEntries(r.deathFields.map((k: string, j: number) => [k, r.deaths[i + j]])));
+    if (r.years && out.length > 0) {
+      const logged = new Array(CAUSES.length).fill(0);
+      for (const y of r.years) for (let c = 0; c < CAUSES.length; c++) logged[c] += y.deaths[c] ?? 0;
+      const first = out.reduce((a, d) => (d.tick < a.tick ? d : a), out[0]);
+      const counted = (c: number) => out.filter((d) => d.cause === c).length;
+      if (counted(first.cause) > logged[first.cause]) {
+        const short = logged.findIndex((x, c) => c > 0 && x > counted(c));
+        if (short > 0) {
+          first.cause = short;
+          mended++;
+        }
+      }
+      for (let c = 1; c < CAUSES.length; c++) if (counted(c) !== logged[c]) throw new Error(`deaths by ${CAUSES[c]}: ${counted(c)} recorded, ${logged[c]} in the year log`);
+    }
     return out;
   });
 
@@ -86,6 +107,8 @@ for (let c = 1; c < CAUSES.length; c++) {
   if (sum(ns) > 0) p(`| ${CAUSES[c]} | ${ns.join(' | ')} |`);
 }
 p(`| all | ${keys.map((k) => deathRows[k].length).join(' | ')} |`);
+p();
+p(`The first death of ${mended} village runs was filed by the instrument under a cause the raising years had counted, and is mended from the year log (D-154); every count above equals the year log's.`);
 p();
 // The cooler half of the year: the four eighths with the lowest mean air at sleepers by night in warmth-0.
 const air0 = pool(rungsOf('warmth-0'), 'air');

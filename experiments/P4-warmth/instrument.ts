@@ -152,7 +152,11 @@ export function createInstrument(sim: Sim, fromTick: number, home: [number, numb
 
   // ---- deaths, by cause, read from the death door's tally as each body is removed
   const tally = state.parts.find((p) => p.name === BODY_PARTS.deaths)!.readings!() as Float64Array;
+  // Taken again at the first step (4.6d-read, D-154): in a village the instrument is made before the saved state is
+  // loaded, so a copy taken here is the empty tally, and the first death was filed under the last cause the raising
+  // years had counted. The runs of 4.6d were made before this line; analyse.ts mends their first deaths from the year log.
   const tallyWas = Float64Array.from(tally);
+  let tallyTaken = false;
   const store = agents as unknown as { remove: (slot: number) => void };
   const realRemove = store.remove.bind(agents);
   store.remove = (slot: number) => {
@@ -466,6 +470,10 @@ export function createInstrument(sim: Sim, fromTick: number, home: [number, numb
 
   /** After every step of the mind system: the last choice, then every person as the last tick left it. */
   function after(): void {
+    if (!tallyTaken) {
+      tallyWas.set(tally);
+      tallyTaken = true;
+    }
     flush();
     const tick = state.tick;
     intero.refresh();

@@ -3,6 +3,12 @@
 // surroundings (tests/fixtures), no world, no mind. Nothing in src/ changes.
 //
 //   node experiments/P4-warmth/worth.ts > experiments/P4-warmth/logs/worth.txt
+//   node experiments/P4-warmth/worth.ts village > experiments/P4-warmth/logs/worth-village.txt
+//
+// `village` (added in 4.6d-read, after the watched runs): the nights are the villages' own, the mean air, radiant
+// temperature and wind at sleepers in `warmth-0` hour by hour (out/village-*.json, pooled over valleys 1001–1008 and the
+// year), and the same for the coldest eighth of the year; a newborn of 3.3 kg (4.4k's) is added, and the cases are
+// 0, 1, 2 and 3 bodies and 72% of the skin covered (side work 25's).
 //
 // Bodies asleep from 18:00 to 07:00 through side work 21's four measured nights (the founders' Lake Eyasi temperatures,
 // which villages share; hour by hour, interpolated, humidity 0.8), with 0, 1, 2 or 3 bodies of their own size against
@@ -10,7 +16,7 @@
 // Children: lean = the frame curve (src/sim/body/lifecourse.ts) × the Hadza-like woman's lean, fat a fixed share [the
 // script's choice, said in the results]. One line per body, night and case, then a table of the means over the nights.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { defaultConfig } from '../../src/sim/config.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
 import type { SystemDef } from '../../src/sim/core/registry.ts';
@@ -41,7 +47,9 @@ const child = (ageYears: number, fatShare: number): BodySpec => {
   const leanKg = frameShare(Sex.FEMALE, ageYears) * HADZA_WOMAN.leanKg;
   return { sex: Sex.FEMALE, ageYears, leanKg, fatKg: (fatShare / (1 - fatShare)) * leanKg };
 };
+const VILLAGE = process.argv[2] === 'village';
 const BODIES: [string, BodySpec][] = [
+  ...(VILLAGE ? ([['newborn3.3', { sex: Sex.FEMALE, ageYears: 0, leanKg: 2.838, fatKg: 0.462 }]] as [string, BodySpec][]) : []),
   ['man', HADZA_MAN],
   ['woman', HADZA_WOMAN],
   ['girl8', child(8, 0.15)],
@@ -56,7 +64,30 @@ interface Night {
   at: (hour: number) => { air: number; radiant: number; wind: number };
 }
 const nights: Night[] = [];
-for (const seed of [11, 12, 13, 14]) {
+if (VILLAGE) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const runs: any[] = readdirSync('experiments/P4-warmth/out').filter((f) => f.startsWith('village-')).map((f) => JSON.parse(readFileSync(`experiments/P4-warmth/out/${f}`, 'utf8'))['warmth-0'].air);
+  const F = runs[0].fields as string[];
+  const get = (part: number, h: number, k: string) => runs.reduce((a, r) => a + r.agg[(part * 24 + h) * F.length + F.indexOf(k)], 0);
+  const meanNight = (parts: number[]) => {
+    const by = Array.from({ length: 24 }, (_, h) => {
+      const n = parts.reduce((a, q) => a + get(q, h, 'n'), 0);
+      const m = (k: string) => parts.reduce((a, q) => a + get(q, h, k), 0) / n;
+      return { air: m('air'), radiant: m('radiant'), wind: m('wind') };
+    });
+    return (h: number) => {
+      const a = by[Math.floor(18 + h) % 24];
+      const b = by[Math.floor(19 + h) % 24];
+      const f = h - Math.floor(h);
+      return { air: a.air + f * (b.air - a.air), radiant: a.radiant + f * (b.radiant - a.radiant), wind: a.wind + f * (b.wind - a.wind) };
+    };
+  };
+  const all = [0, 1, 2, 3, 4, 5, 6, 7];
+  const nightAir = (q: number) => [19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5].reduce((a, h) => a + get(q, h, 'air'), 0) / [19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5].reduce((a, h) => a + get(q, h, 'n'), 0);
+  const coldest = all.reduce((c, q) => (nightAir(q) < nightAir(c) ? q : c), 0);
+  nights.push({ name: 'villages', at: meanNight(all) }, { name: `villages, eighth ${coldest}`, at: meanNight([coldest]) });
+}
+for (const seed of VILLAGE ? [] : [11, 12, 13, 14]) {
   const rows = JSON.parse(readFileSync(`experiments/P4-founder-spending/logs/nights-${seed}.json`, 'utf8')).byHour as {
     hour: number;
     air: number;
@@ -85,6 +116,7 @@ const CASES: [string, (b: BodySpec) => number][] = [
   ['one', () => EXPOSURE.contactShare],
   ['two', () => 2 * EXPOSURE.contactShare],
   ['three', () => 3 * EXPOSURE.contactShare],
+  ...(VILLAGE ? ([['72%', () => 0.72]] as [string, (b: BodySpec) => number][]) : []),
   // A grown body with a 4-year-old against it: 12% of the child's skin, as a share of its own (§3.9.2).
   ['with girl4', (b) => Math.min(EXPOSURE.contactShare, (EXPOSURE.contactShare * skin(child(4, 0.15))) / skin(b))],
 ];
@@ -134,7 +166,7 @@ function run(spec: BodySpec, night: Night, contact: number) {
 }
 
 const table: string[] = [];
-table.push('| body | kg | contact | cost of the night, kcal (mean of 4 nights) | saved against alone | share saved | shivering ÷ its most, mean | lowest core, °C | nights lived |');
+table.push(`| body | kg | contact | cost of the night, kcal (mean of ${nights.length} nights) | saved against alone | share saved | shivering ÷ its most, mean | lowest core, °C | nights lived |`);
 table.push('|---|---|---|---|---|---|---|---|---|');
 for (const [bname, spec] of BODIES) {
   const alone = nights.map((n) => run(spec, n, 0));
@@ -142,6 +174,7 @@ for (const [bname, spec] of BODIES) {
   for (const [cname, share] of CASES) {
     const c = share(spec);
     if (cname === 'with girl4' && spec.ageYears < 15) continue;
+    if (cname === '72%' && spec.ageYears >= 2.5) continue;
     const rs = nights.map((n) => run(spec, n, c));
     for (let i = 0; i < rs.length; i++) console.log(JSON.stringify({ body: bname, night: nights[i].name, case: cname, contact: Number(c.toFixed(4)), ...rs[i] }));
     const m = (f: (r: (typeof rs)[number]) => number) => rs.reduce((a, r) => a + f(r), 0) / rs.length;

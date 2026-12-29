@@ -2,6 +2,10 @@
 
 Read `preregistration.md` first. A dated part for every time it is run.
 
+## 2026-12-29: `main` with T-053 (after 4.6b, D-151)
+
+`logs/analysis-t053.md`. Wolves now read a person's size from the lean the body has grown (T-053). **Every rung is as it was on 2026-12-28 to the last death but the two where animals hunt:** safety from wolves and big cats gone, **−0.88** (4 of 8 valleys; animals 53, against −0.50 and 42), and half of it −0.44 (6 of 8; animals 41, against −0.34). In villages wolves were not taking starving women (people there are fed), so T-053 takes nothing away here and the runs part by chance where animals hunt; one throw a valley tells rungs about 0.5 apart. The watched villages of 4.6d (`whole`, `warmth-0`) end in these hashes.
+
 ## 2026-12-28: `main` with 4.4n, 4.4o and 4.4p (step 4.6a, D-147)
 
 Valleys 1001–1008, eight copies a rung, four years each; 16 rungs and a second raising; the full table is `logs/2026-12-28.md`. Growth is births less deaths a village-year. *p*: sign-flip over the eight valleys, against the whole village; not corrected for sixteen rungs. The first three columns of numbers are the preregistered reading; what stands is 0 or more on average and in at least five valleys of eight.
