@@ -2,6 +2,10 @@
 
 Read `preregistration.md` first. A dated part for every time it is run.
 
+## 2026-12-29: `main` with T-054 (after side item 39, D-155; read in 4.6d2-read, D-157)
+
+`logs/analysis-t054.md`. Children are as strong as measured grip for their age (T-054), which changes the raising too, so the valleys are copied with other people (51, 42, 48, 46, 45, 48, 48, 46). **`healing-0` −0.97** (3 of 8; blows 40, against −1.22 and 50), the worst rung still; `warmth-0` −0.50 (cold 54), `safety-0` −0.84 (animals 63), food and water alone +0.09 and +0.03 (4 and 3 of 8), both together −0.06. Half supports: food, healing, poison and **safety (+0.41, 5 of 8; animals 22 against 41)** stand, water and warmth do not. All moves but safety-50's are within what one throw a valley moves (about 0.5). The log now carries **blows on persons a village-year**: 4,091 in `healing-0` and 4,273–6,173 on every other rung, where they kill nobody. Read against `experiments/P4-child-strength/preregistration.md` in that experiment's `results.md` §3.
+
 ## 2026-12-29: `main` with T-053 (after 4.6b, D-151)
 
 `logs/analysis-t053.md`. Wolves now read a person's size from the lean the body has grown (T-053). **Every rung is as it was on 2026-12-28 to the last death but the two where animals hunt:** safety from wolves and big cats gone, **−0.88** (4 of 8 valleys; animals 53, against −0.50 and 42), and half of it −0.44 (6 of 8; animals 41, against −0.34). In villages wolves were not taking starving women (people there are fed), so T-053 takes nothing away here and the runs part by chance where animals hunt; one throw a valley tells rungs about 0.5 apart. The watched villages of 4.6d (`whole`, `warmth-0`) end in these hashes.

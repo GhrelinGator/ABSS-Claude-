@@ -51,8 +51,8 @@ const lines = [
   '',
   `Written by \`analyse.ts\` from \`out/\`. Valleys ${valleys.map((v) => v.seed).join(', ')}; ${valleys.map((v) => v.there).join(', ')} people when copied. Growth: births less deaths a village-year over four years. A rung stands if its mean is 0 or more and at least five valleys of eight are.`,
   '',
-  '| rung | growth | valleys at 0 or more | stands | E0, same valleys | alive after four years | deaths by cause, all valleys |',
-  '|---|---|---|---|---|---|---|',
+  '| rung | growth | valleys at 0 or more | stands | E0, same valleys | alive after four years | blows on persons a village-year | deaths by cause, all valleys |',
+  '|---|---|---|---|---|---|---|---|',
 ];
 for (const name of Object.keys(valleys[0].rungs)) {
   const g = valleys.map((v) => growth(v.rungs[name].years));
@@ -61,7 +61,9 @@ for (const name of Object.keys(valleys[0].rungs)) {
   for (const v of valleys) for (const y of v.rungs[name].years) y.deaths.forEach((n, i) => (dead[i] += n));
   const causes = [...dead].map((n, i) => [n, CAUSES[i]] as const).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).map(([n, c]) => `${c} ${n}`).join(', ');
   const old = before.get(name);
-  lines.push(`| ${name} | **${signed(mean(g))}** | ${up} of ${g.length} | ${mean(g) >= 0 && up >= (5 / 8) * g.length ? '**yes**' : 'no'} | ${old ? signed(mean(old)) : ''} | ${mean(valleys.map((v) => v.rungs[name].years.at(-1)!.alive)).toFixed(1)} | ${causes || '–'} |`);
+  // Blows on persons (the act tally), kept in the log because results/<name> keeps only the last run's out/ (2026-12-29).
+  const blows = mean(valleys.map((v) => mean(v.rungs[name].years.map((y) => y.blows))));
+  lines.push(`| ${name} | **${signed(mean(g))}** | ${up} of ${g.length} | ${mean(g) >= 0 && up >= (5 / 8) * g.length ? '**yes**' : 'no'} | ${old ? signed(mean(old)) : ''} | ${mean(valleys.map((v) => v.rungs[name].years.at(-1)!.alive)).toFixed(1)} | ${blows.toFixed(0)} | ${causes || '–'} |`);
 }
 const last = (y: Year[]) => y.slice(-5);
 const lean = (y: Year[], i: 0 | 1) => last(y).reduce((a, q) => a + q.leaning[i], 0) / Math.max(1, last(y).reduce((a, q) => a + q.leaning[2], 0));
