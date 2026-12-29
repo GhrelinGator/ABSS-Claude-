@@ -1,0 +1,57 @@
+{"body":"newborn3.3","night":"villages","case":"alone","contact":0,"lived":false,"hours":3,"shiverKcal":30.252393750000014,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.26559425713561,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages, eighth 6","case":"alone","contact":0,"lived":false,"hours":2.1666666666666665,"shiverKcal":21.848951041666673,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.350024577736978,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages","case":"12%","contact":0.12,"lived":false,"hours":4,"shiverKcal":40.33652500000002,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.041085460589322,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages, eighth 6","case":"12%","contact":0.12,"lived":false,"hours":3,"shiverKcal":30.252393750000014,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.095144261927828,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages","case":"19.5%","contact":0.195,"lived":false,"hours":4.666666666666667,"shiverKcal":47.0592791666667,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.151986878491805,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages, eighth 6","case":"19.5%","contact":0.195,"lived":false,"hours":3.6666666666666665,"shiverKcal":36.975147916666685,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.03022321118302,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages","case":"31.5%","contact":0.315,"lived":false,"hours":6.5,"shiverKcal":65.54685312500004,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.056056392894313,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages, eighth 6","case":"31.5%","contact":0.315,"lived":false,"hours":5,"shiverKcal":50.420656250000036,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.223733039243175,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages","case":"43.5%","contact":0.435,"lived":true,"hours":13,"shiverKcal":130.83641047747378,"costKcal":160.73614699889816,"shiveringShare":1,"shiverShareMean":0.9980373140718487,"lowestCore":26.38825152086133,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages, eighth 6","case":"43.5%","contact":0.435,"lived":false,"hours":7.833333333333333,"shiverKcal":78.95561533994618,"costKcal":null,"shiveringShare":1,"shiverShareMean":0.9995348142819285,"lowestCore":26.08422647466145,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages","case":"72%","contact":0.72,"lived":true,"hours":13,"shiverKcal":75.32944220180964,"costKcal":81.54118911214329,"shiveringShare":0.9871794871794872,"shiverShareMean":0.5746228736424148,"lowestCore":37,"basalNightKcal":87.3958041666667}
+{"body":"newborn3.3","night":"villages, eighth 6","case":"72%","contact":0.72,"lived":true,"hours":13,"shiverKcal":88.64880421619645,"costKcal":95.58195743344122,"shiveringShare":0.9871794871794872,"shiverShareMean":0.6762247155263141,"lowestCore":37,"basalNightKcal":87.3958041666667}
+{"body":"newborn2.9","night":"villages","case":"alone","contact":0,"lived":false,"hours":2.6666666666666665,"shiverKcal":23.003216666666674,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.060958359490154,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages, eighth 6","case":"alone","contact":0,"lived":false,"hours":1.8333333333333333,"shiverKcal":15.814711458333338,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.36543055875654,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages","case":"12%","contact":0.12,"lived":false,"hours":3.3333333333333335,"shiverKcal":28.754020833333346,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.228335345717998,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages, eighth 6","case":"12%","contact":0.12,"lived":false,"hours":2.5,"shiverKcal":21.565515625000007,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.186358001626225,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages","case":"19.5%","contact":0.195,"lived":false,"hours":4,"shiverKcal":34.504825000000004,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.16898400193395,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages, eighth 6","case":"19.5%","contact":0.195,"lived":false,"hours":3,"shiverKcal":25.878618750000008,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.2446258486384,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages","case":"31.5%","contact":0.315,"lived":false,"hours":5.5,"shiverKcal":47.444134374999976,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.104541873588456,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages, eighth 6","case":"31.5%","contact":0.315,"lived":false,"hours":4.333333333333333,"shiverKcal":37.38022708333333,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.066529245594374,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages","case":"43.5%","contact":0.435,"lived":false,"hours":8.5,"shiverKcal":73.32275312499998,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.000771081894698,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages, eighth 6","case":"43.5%","contact":0.435,"lived":false,"hours":6.5,"shiverKcal":56.070340624999965,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.055123200384994,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages","case":"72%","contact":0.72,"lived":true,"hours":13,"shiverKcal":77.37053290319176,"costKcal":82.61110898706156,"shiveringShare":1,"shiverShareMean":0.6899417057285954,"lowestCore":37,"basalNightKcal":74.76045416666668}
+{"body":"newborn2.9","night":"villages, eighth 6","case":"72%","contact":0.72,"lived":true,"hours":13,"shiverKcal":89.88414158745509,"costKcal":95.742776477709,"shiveringShare":1,"shiverShareMean":0.8015301903425444,"lowestCore":37,"basalNightKcal":74.76045416666668}
+{"body":"baby0.5","night":"villages","case":"alone","contact":0,"lived":false,"hours":7.833333333333333,"shiverKcal":194.01042166064215,"costKcal":null,"shiveringShare":1,"shiverShareMean":0.9996967624721871,"lowestCore":26.08888489943056,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages, eighth 6","case":"alone","contact":0,"lived":false,"hours":6,"shiverKcal":148.648803125,"costKcal":null,"shiveringShare":1,"shiverShareMean":1,"lowestCore":26.12457420593007,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages","case":"12%","contact":0.12,"lived":true,"hours":13,"shiverKcal":320.9308050312813,"costKcal":370.2352980129718,"shiveringShare":1,"shiverShareMean":0.9964554500306374,"lowestCore":27.042276247147978,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages, eighth 6","case":"12%","contact":0.12,"lived":false,"hours":8.333333333333334,"shiverKcal":205.9487945073117,"costKcal":null,"shiveringShare":1,"shiverShareMean":0.9975400334745507,"lowestCore":26.060455372647635,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages","case":"19.5%","contact":0.195,"lived":true,"hours":13,"shiverKcal":319.2380374439184,"costKcal":362.6546647992626,"shiveringShare":1,"shiverShareMean":0.9911995896968233,"lowestCore":28.714452342028956,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages, eighth 6","case":"19.5%","contact":0.195,"lived":true,"hours":13,"shiverKcal":320.72131574833674,"costKcal":373.04780849193946,"shiveringShare":1,"shiverShareMean":0.9958050084574367,"lowestCore":26.728102911013632,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages","case":"31.5%","contact":0.315,"lived":true,"hours":13,"shiverKcal":308.9375121044507,"costKcal":340.0883257644035,"shiveringShare":1,"shiverShareMean":0.9592175722283199,"lowestCore":32.10592609385382,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages, eighth 6","case":"31.5%","contact":0.315,"lived":true,"hours":13,"shiverKcal":316.13891660667525,"costKcal":356.2839601736747,"shiveringShare":1,"shiverShareMean":0.9815771545794669,"lowestCore":30.128964063874168,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages","case":"43.5%","contact":0.435,"lived":true,"hours":13,"shiverKcal":278.1118714866618,"costKcal":292.4396995867963,"shiveringShare":1,"shiverShareMean":0.8635072910314511,"lowestCore":36.48188358677771,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages, eighth 6","case":"43.5%","contact":0.435,"lived":true,"hours":13,"shiverKcal":294.4364992038981,"costKcal":317.34474215769745,"shiveringShare":1,"shiverShareMean":0.9141934950465994,"lowestCore":34.74626448851026,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages","case":"72%","contact":0.72,"lived":true,"hours":13,"shiverKcal":47.706794829624165,"costKcal":61.520697569239644,"shiveringShare":0.8205128205128205,"shiverShareMean":0.1481244398051441,"lowestCore":37,"basalNightKcal":161.03620338541663}
+{"body":"baby0.5","night":"villages, eighth 6","case":"72%","contact":0.72,"lived":true,"hours":13,"shiverKcal":64.34439117876555,"costKcal":79.62065367568098,"shiveringShare":0.8846153846153846,"shiverShareMean":0.19978237758365017,"lowestCore":37,"basalNightKcal":161.03620338541663}
+
+| body | kg | contact | cost of the night, kcal (mean of 2 nights) | saved against alone | share saved | shivering ÷ its most, mean | lowest core, °C | nights lived |
+|---|---|---|---|---|---|---|---|---|
+| newborn3.3 | 3.3 | alone (0.000) | NaN | NaN | NaN% | 1.000 | 26.27 | 0 of 2 |
+| newborn3.3 | 3.3 | 12% (0.120) | NaN | NaN | NaN% | 1.000 | 26.04 | 0 of 2 |
+| newborn3.3 | 3.3 | 19.5% (0.195) | NaN | NaN | NaN% | 1.000 | 26.03 | 0 of 2 |
+| newborn3.3 | 3.3 | 31.5% (0.315) | NaN | NaN | NaN% | 1.000 | 26.06 | 0 of 2 |
+| newborn3.3 | 3.3 | 43.5% (0.435) | NaN | NaN | NaN% | 0.999 | 26.08 | 1 of 2 |
+| newborn3.3 | 3.3 | 72% (0.720) | 89 | NaN | NaN% | 0.625 | 37.00 | 2 of 2 |
+| newborn2.9 | 2.9 | alone (0.000) | NaN | NaN | NaN% | 1.000 | 26.06 | 0 of 2 |
+| newborn2.9 | 2.9 | 12% (0.120) | NaN | NaN | NaN% | 1.000 | 26.19 | 0 of 2 |
+| newborn2.9 | 2.9 | 19.5% (0.195) | NaN | NaN | NaN% | 1.000 | 26.17 | 0 of 2 |
+| newborn2.9 | 2.9 | 31.5% (0.315) | NaN | NaN | NaN% | 1.000 | 26.07 | 0 of 2 |
+| newborn2.9 | 2.9 | 43.5% (0.435) | NaN | NaN | NaN% | 1.000 | 26.00 | 0 of 2 |
+| newborn2.9 | 2.9 | 72% (0.720) | 89 | NaN | NaN% | 0.746 | 37.00 | 2 of 2 |
+| baby0.5 | 5.6 | alone (0.000) | NaN | NaN | NaN% | 1.000 | 26.09 | 0 of 2 |
+| baby0.5 | 5.6 | 12% (0.120) | NaN | NaN | NaN% | 0.997 | 26.06 | 1 of 2 |
+| baby0.5 | 5.6 | 19.5% (0.195) | 368 | NaN | NaN% | 0.994 | 26.73 | 2 of 2 |
+| baby0.5 | 5.6 | 31.5% (0.315) | 348 | NaN | NaN% | 0.970 | 30.13 | 2 of 2 |
+| baby0.5 | 5.6 | 43.5% (0.435) | 305 | NaN | NaN% | 0.889 | 34.75 | 2 of 2 |
+| baby0.5 | 5.6 | 72% (0.720) | 71 | NaN | NaN% | 0.174 | 37.00 | 2 of 2 |

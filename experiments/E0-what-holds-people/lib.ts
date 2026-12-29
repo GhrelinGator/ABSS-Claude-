@@ -268,10 +268,17 @@ export function wellsOf(sim: Sim, home: number): number[] {
  */
 export const watchers: { wrap: ((memory: Memory, sim: Sim) => Memory) | null; after: () => void } = { wrap: null, after: () => {} };
 
+/**
+ * Systems of the simulation's own put in place of the pipeline's by name, for an experiment's off switch
+ * (experiments/P4-held-cover: `exposureSystem({ lieOn: false })`). Empty, the pipeline is exactly as before.
+ */
+export const swapped = new Map<string, SystemDef>();
+
 /** The simulation's pipeline with the script in it. `v` is filled in by the caller before the first step. */
 export function pipelineOf(v: Village): SystemDef[] {
   const out: SystemDef[] = [];
-  for (const system of SIM_PIPELINE) {
+  for (const own of SIM_PIPELINE) {
+    const system = swapped.get(own.name) ?? own;
     // No wildfires: one kills a village whole (22 of 23 asleep, 26 of 40 from half a kilometre off in the rehearsals) and says
     // nothing about what holds it together. Fire keeps its state, so saves keep their shape, and never takes a step.
     if (system.name === 'world.fire') {
