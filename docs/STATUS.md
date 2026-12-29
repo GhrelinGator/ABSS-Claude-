@@ -39,13 +39,13 @@ Phases 0–3 are done (Phase 1 exited with the fire criterion failed, D-037; Pha
 
 ## Next action
 
-**4.6g2-read [F] is next: why villagers die of thirst on `water-0`, read** (4.6g2 sent it, D-163, `experiments/P4-village-thirst/plan.md`). `node scripts/compute.ts fetch villagethirst`, then `node experiments/P4-village-thirst/analyse.ts`; first check 1001–1008's hashes against the ladder's and the recomputed choices; score the five predictions as worded, classify by plan.md's rule, write `results.md`. (The pool is the home cell; the smoke test's one death of thirst was a baby of 80 real days whose mother had no milk.) **4.6h waits until every rung stands.** **Build neither Q32's mechanism nor Q33's** (D-153); if he has said yes to Q34, 4.4q goes first.
+**4.6g2-read [F] is next: why villagers die of thirst on `water-0`, read** (4.6g2 sent it, D-163, `experiments/P4-village-thirst/plan.md`). `node scripts/compute.ts fetch villagethirst`, then `node experiments/P4-village-thirst/analyse.ts`; first check 1001–1008's hashes against the ladder's and the recomputed choices; score the five predictions as worded, classify by plan.md's rule, write `results.md`. (The pool is the home cell; the smoke test's one death of thirst was a baby of 80 real days whose mother had no milk.) **4.6h waits until every rung stands.** **Then 4.4q [F]: a baby's pull to suck, stronger toward someone who makes milk** (his yes to Q34, D-164; `ROADMAP.md`, 4.6e), in the same run if there is room. **Build neither Q32's mechanism nor Q33's** (D-153).
 - **After a merge that changes bodies, minds or the world:** `node scripts/compute.ts send ladder experiments/P4-ladder/run.json` from `main`, unless a ladder is still running (then the next run sends it after reading that one). No run waits for GitHub: it sends, commits, logs and ends, or takes the next step.
 - If every step waits, the fillers below: 44, 43, 40, 41, 36, 30, 32, 42, 45 (44, the script's carrying age, is a third of the food and water rungs' dead babies; 43, a newborn's posture, is the next link of the warmth rung).
 
 A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first, under the next free number. A mechanism in minds or between agents becomes a question for the owner only when no route without an answer serves (D-113); it is piloted by script and asked once, with whatever else waits, so that one word answers it.
 
-**Runs:** 41 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central, **all 41 done by 2026-12-29 07:11** (D-125, D-136): no run before the reset. Then 20 a week (D-110), **and from Thursday 2026-12-31 to Sunday 2027-01-03 at most 5 a day**, so that the work lasts the week he asked for (D-146). Count them in `RUNS.md`. The hourly wake-up is on again since 2026-12-28.
+**Runs:** 41 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central, **all 41 done by 2026-12-29 07:11** (D-125, D-136): no run before the reset. Then 20 a week (D-110), **and from Thursday 2026-12-31 to Sunday 2027-01-03 at most 5 a day**, so that the work lasts the week he asked for (D-146). Count them in `RUNS.md`. He paused the hourly wake-up on 2026-12-29 at noon US Eastern with 8% of his week left; it is his to turn on again, or on his word.
 
 **Baselines.** Founders on `main`: arm N of `experiments/P4-child-strength/logs/analysis.md` (seeds 1073–1088, throws 0–2, run with `experiments/P4-animal-deaths/count.ts`, which reads deaths by animals too). Villages: `experiments/P4-ladder/` (valleys 1001–1008) and `experiments/P4-closest/logs/analysis.md` (1033–1048). Older ones, each with its own ablation arm, are listed in `HISTORY.md`. Seeds used so far: 1–138, 901, 1001–1146; take fresh ones above them for a preregistered run.
 
@@ -55,11 +55,10 @@ A bug, or a number of the world or of bodies out of line with its source, is fix
 
 ## Decisions needed from the owner
 
-Nothing blocks. **Q32 was answered on 2026-12-29: no, "unless there's concrete data that that occurs"** (D-153). Q33 is held to the same bar and not asked; don't bring either up again without data that meets it. **Q34 was put to him the same night.** Open besides: Q8 and Q1 (`HISTORY.md` has every question and answer).
+Nothing blocks. **Q32 was answered on 2026-12-29: no, "unless there's concrete data that that occurs"** (D-153). Q33 is held to the same bar and not asked; don't bring either up again without data that meets it. **Q34 was answered yes** (D-164: 4.4q). Open besides: Q8 and Q1 (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
-| **Q34** | What the data on newborns do support (`RESEARCH.md`, "Whom do newborns suck at?"): keep a baby's pull to suck at any body it lies against, but make it stronger toward someone who makes milk (a third as strong toward anyone else, from the one number there is). Not "only", which the data contradict. A change to minds, with its own off switch; not piloted. | Nothing waits on it; the food and water rungs may stand sooner |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
