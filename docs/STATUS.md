@@ -19,6 +19,7 @@ Phases 0–3 are done (Phase 1 exited with the fire criterion failed, D-037; Pha
 **Where lives stand** (2026-12-28, `main` with 4.4p):
 - **Founders in the wild:** 2,086 of 4,800 alive at day 48 (seeds 123–138; 1,124 without the inborn pull). They die of animals (1,033), starvation (909) and thirst (674, of whom 484 never had water within reach in need); 28 of poison, 28 of cold, 18 of blows (`experiments/P4-swallowing/results.md`, D-143, D-145). They are within 150 m of anyone in 5.5% of hours. What was measured before (why they starve, thirst, never meet, bear no young that live) is in `HISTORY.md`, "STATUS as it stood on 2026-12-28".
 - **Villages held up by script** (E0's rig): with nobody brought home, 59% are home at night in years 3–5, 39% if everyone is missed as before, 42% if no one is (sixteen villages, D-144). Need met only at home holds people too; danger only kills. **All of it is a crowd at a place, none of it a group** (D-142). Learning by watching shows no effect on lives.
+- **Why people hit each other** (4.6c, D-148, `experiments/P4-why-blows/results.md`): exploration. Without the bonus for uncertainty 79% of strikes at persons would not be drawn (founders 94%); 88% are at someone struck minutes before; missing people triples the bonus; a strike is expected to bring nothing bad, and the struck strike back after 2%. Children make 71% of strikes; in `healing-0` single children kill most of the dead. Every death by animals with wolves and cats kept off followed strikes at an aurochs.
 - **What a village still needs from the script:** the ladder (`experiments/P4-ladder/results.md`, D-147), births less deaths a village-year over four years with one support gone, valleys 1001–1008. *Stands:* 0 or more on average and in five valleys of eight.
 
 | support gone | E0's minds (D-142) | now (4.4p) | stands | what they die of |
@@ -36,13 +37,13 @@ Phases 0–3 are done (Phase 1 exited with the fire criterion failed, D-037; Pha
 
 ## Next action
 
-**`ROADMAP.md`, 4.6: take the first of its steps that is not done and not claimed, in this order: 4.6c, b, d, e, f, g, h** (worst hole first; 4.6a is done). Each says what to do and what it ends with. In short: why people hit each other; how often animals kill, at the source; what keeps a villager warm; how milk dries up and comes back (or Q32's mechanism, 4.4q, once he says yes: then it goes first); a pilot of going *along*; water out of reach; then all supports away at once.
+**`ROADMAP.md`, 4.6: take the first of its steps that is not done and not claimed, in this order: 4.6c2, b, d, e, f, g, h** (worst hole first; 4.6a and 4.6c are done). 4.6c2 is a pilot by script for Q33; it sends to GitHub and the next run reads it. Each says what to do and what it ends with. In short: what would make a blow cost the striker (a pilot, then Q33); how often animals kill, at the source; what keeps a villager warm; how milk dries up and comes back (or Q32's mechanism, 4.4q, once he says yes: then it goes first); a pilot of going *along*; water out of reach; then all supports away at once.
 - **After a merge that changes bodies, minds or the world:** `node scripts/compute.ts send ladder experiments/P4-ladder/run.json` from `main`. No run waits for GitHub: it sends, commits, logs and ends, or takes the next step.
-- If every step waits, the fillers below: 36, 30, 32.
+- If every step waits, the fillers below: 39, 36, 30, 32.
 
 A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first, under the next free number. A mechanism in minds or between agents becomes a question for the owner only when no route without an answer serves (D-113); it is piloted by script and asked once, with whatever else waits, so that one word answers it.
 
-**Runs:** 41 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central (26 done by 2026-12-28; D-125, D-136), then 20 a week (D-110), **and from Thursday 2026-12-31 to Sunday 2027-01-03 at most 5 a day**, so that the work lasts the week he asked for (D-146). Count them in `RUNS.md`. The hourly wake-up is on again since 2026-12-28.
+**Runs:** 41 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central (27 done by 2026-12-28; D-125, D-136), then 20 a week (D-110), **and from Thursday 2026-12-31 to Sunday 2027-01-03 at most 5 a day**, so that the work lasts the week he asked for (D-146). Count them in `RUNS.md`. The hourly wake-up is on again since 2026-12-28.
 
 **Baselines.** Founders on `main`: arm P of `experiments/P4-swallowing/logs/analysis-reach.md` (seeds 123–138, throws 0–2). Villages: `experiments/P4-ladder/` (valleys 1001–1008) and `experiments/P4-closest/logs/analysis.md` (1033–1048). Older ones, each with its own ablation arm, are listed in `HISTORY.md`. Seeds used so far: 1–138, 901, 1001–1048; take fresh ones above them for a preregistered run.
 
@@ -52,11 +53,12 @@ A bug, or a number of the world or of bodies out of line with its source, is fix
 
 ## Decisions needed from the owner
 
-Nothing blocks. **Q32 was asked in his chat on 2026-12-28.** Open besides: Q8 and Q1 (`HISTORY.md` has every question and answer).
+Nothing blocks. **Q32 was asked in his chat on 2026-12-28; Q33 is foreseen** and is asked with 4.6c2's numbers, beside Q32. Open besides: Q8 and Q1 (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
 | **Q32** | Babies suckle at whomever they lie against and starve while their mothers' milk dries up. Draw a baby only to someone who makes milk, as real newborns are drawn by the smell of a nursing breast? By script it lets villages feed and water themselves (D-146). A change to minds, with its own off switch. *Recommended:* yes. | Before any village can do without the script's food and water |
+| **Q33** (foreseen) | People strike each other because a blow costs the striker nothing and a mind keeps trying whatever it is unsure of (D-148). What should give a blow a cost? (a) a struck person answers whoever struck them (pain-elicited fighting, as animals do); (b) an inborn reluctance to strike a person; (c) missing people no longer raising curiosity (§4.15.8); or none (a finding). Each a change to minds or between agents, with its own off switch. *Recommended:* wait for 4.6c2's pilot; (a) if it works, since it gives the cost through bodies and leaves minds to learn it. | Before villages can do without the script's healing |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
@@ -66,6 +68,7 @@ Q7 (his Windows PC for long batches) is not needed while GitHub's machines do th
 
 Take the first that doesn't depend on the answer (D-065); delete it from here when it is done (`RUNS.md` and `DECISIONS.md` keep the record). Add what a step leaves behind. (24, 31 and 37 are steps of 4.6; their old texts are in `HISTORY.md`.)
 
+- **39. How much blunt energy kills a small body?** [O] (D-148): blows kill children, babies and sleepers in `healing-0`; 8 J a kg of landed energy past 21 J kills (`DESIGN.md` §5.8.4), an estimate borrowed from animals (§2.17). Read it at a source (paediatric and forensic blunt head and body injury; impact energies of falls and blows by body mass); a number of bodies, mended without waiting if out of line (D-034).
 - **36. How does watching teach?** [F] (D-142): villages raised with and without it live alike. In those villages and among founders: how many watches taught anything, what, whether the watcher knew it already, and whether it ever moved a choice. A measurement; read §5.11 first.
 - **30. A long run's health** [O] (D-125; before Phase 7; the stone chips are done, D-138): 500 founders in the kept world for 240 days: time an agent-tick and memory by month, what grows without end (objects struck, records of the dead), save and load midway to the same hash, Node and Bun alike. Fix only what is a bug or bit-identical and faster.
 - **32. D5 on the well-kept world** [F] (D-129): KH's floor, seeds 11–26 and fresh ones, 96 days, S against `signals: false` and `coining: false`, D5 as 5.5 preregistered it (its minimum of 20 pairs on 16 seeds; say first whether more seeds or days are needed to reach it). A present result is a claim, held for the owner (`CLAUDE.md`). Experiment only.
@@ -74,6 +77,8 @@ Take the first that doesn't depend on the answer (D-065); delete it from here wh
 ## Risks that bear on the work in hand
 
 The rest are in `docs/RISKS.md`.
+
+- **Any act that brings next to nothing is tried for good** (D-148): the bonus for uncertainty (about 0.09 in villages) is seven to nine choosing temperatures, a key's uncertainty falls slowly when context keys share its lessons and regrows within days, and the unmet need multiplies it. Read any frequent act's value apart before taking it for a preference.
 
 - **Arms drift apart** (D-120, D-122, D-124): signals cost 5.2's founders 17.5% at day 48, but today's founders 5.0%, reversed on seeds 19–26 (p 0.51), with no route in intake or budgets; arms part on day 1, so a gap of about 15 of 140 on 8 seeds is within drift. Measure signals against N and the same branch's baseline (`experiments/P5-transmission/logs/analysis.md`).
 - **Too few messages, and none about absent places** (D-121–D-123): about 150 messages taken in and no token shared in 16 seeds' first 48 days; no message names a place the listener is not in; D5 and recruiting not testable (5.5). Not tuned toward contact (T4). No person kills large prey or lights a fire (D-123). The meaning rule was corrected in 5.3 (T-045), listed for a Fable look.

@@ -261,6 +261,13 @@ export function wellsOf(sim: Sim, home: number): number[] {
   return [[0, -d], [a, -a], [d, 0], [a, a], [0, d], [-a, a], [-d, 0], [-a, -a]].map(([i, j]) => home + Math.round(j) * W + Math.round(i));
 }
 
+/**
+ * A watcher on the minds, for experiments that read choices (experiments/P4-why-blows): `wrap` is handed each village's
+ * predictor as the pipeline is made and returns a pass-through to use instead, and `after` runs after every step of the
+ * mind system. Unset, the pipeline is exactly as before; set, it must draw nothing and write nothing the simulation reads.
+ */
+export const watchers: { wrap: ((memory: Memory, sim: Sim) => Memory) | null; after: () => void } = { wrap: null, after: () => {} };
+
 /** The simulation's pipeline with the script in it. `v` is filled in by the caller before the first step. */
 export function pipelineOf(v: Village): SystemDef[] {
   const out: SystemDef[] = [];
@@ -275,10 +282,33 @@ export function pipelineOf(v: Village): SystemDef[] {
       out.push(system);
       continue;
     }
-    out.push(before(v), mindSystem((sim) => loving(v, createMemory(sim)), { copying: v.rules.watching, vicarious: v.rules.watching, closest: v.rules.love !== 'all' }), net(v));
+    const wrap = watchers.wrap;
+    const mind = mindSystem((sim) => (wrap === null ? loving(v, createMemory(sim)) : wrap(loving(v, createMemory(sim)), sim)), {
+      copying: v.rules.watching,
+      vicarious: v.rules.watching,
+      closest: v.rules.love !== 'all',
+    });
+    out.push(before(v), wrap === null ? mind : watched(mind), net(v));
   }
   out.push(after(v));
   return out;
+}
+
+/** The mind system with `watchers.after` run after each of its steps. */
+function watched(inner: SystemDef): SystemDef {
+  return defineSystem({
+    name: inner.name,
+    every: inner.every,
+    declare: inner.declare ?? undefined,
+    init: inner.init ?? undefined,
+    create(sim) {
+      const step = inner.create(sim);
+      return () => {
+        step();
+        watchers.after();
+      };
+    },
+  });
 }
 
 // ---------------------------------------------------------------- before the minds: water, dials, animals
