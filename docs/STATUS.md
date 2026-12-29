@@ -37,13 +37,15 @@ Phases 0–3 are done (Phase 1 exited with the fire criterion failed, D-037; Pha
 
 ## Next action
 
-**`ROADMAP.md`, 4.6: take the first of its steps that is not done and not claimed, in this order: 4.6c2, b, d, e, f, g, h** (worst hole first; 4.6a and 4.6c are done). 4.6c2 is a pilot by script for Q33; it sends to GitHub and the next run reads it. Each says what to do and what it ends with. In short: what would make a blow cost the striker (a pilot, then Q33); how often animals kill, at the source; what keeps a villager warm; how milk dries up and comes back (or Q32's mechanism, 4.4q, once he says yes: then it goes first); a pilot of going *along*; water out of reach; then all supports away at once.
+**First 4.6c2-read** (on a branch `milestone-4.6c2-read`; [F]): 4.6c2's pilot is on GitHub's machines (sent 2026-12-28 at 20:33 CT, about 40 minutes; D-149). `node scripts/compute.ts fetch blowcost`, then `node experiments/P4-blow-cost/analyse.ts > experiments/P4-blow-cost/logs/analysis.md`; check `built` equals the ladder on every valley; write `results.md` against `preregistration.md`, and Q33 with its numbers by the rule fixed there, beside Q32, so one word answers both. If the results are not there, take 4.6b and read them after.
+
+**Then `ROADMAP.md`, 4.6: the first of its steps that is not done and not claimed, in this order: b, d, e, f, g, h** (worst hole first; 4.6a, 4.6c and 4.6c2's pilot are done). Each says what to do and what it ends with. In short: what would make a blow cost the striker (a pilot, then Q33); how often animals kill, at the source; what keeps a villager warm; how milk dries up and comes back (or Q32's mechanism, 4.4q, once he says yes: then it goes first); a pilot of going *along*; water out of reach; then all supports away at once.
 - **After a merge that changes bodies, minds or the world:** `node scripts/compute.ts send ladder experiments/P4-ladder/run.json` from `main`. No run waits for GitHub: it sends, commits, logs and ends, or takes the next step.
 - If every step waits, the fillers below: 39, 36, 30, 32.
 
 A bug, or a number of the world or of bodies out of line with its source, is fixed by the next run without waiting (D-034), logged first, under the next free number. A mechanism in minds or between agents becomes a question for the owner only when no route without an answer serves (D-113); it is piloted by script and asked once, with whatever else waits, so that one word answers it.
 
-**Runs:** 41 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central (27 done by 2026-12-28; D-125, D-136), then 20 a week (D-110), **and from Thursday 2026-12-31 to Sunday 2027-01-03 at most 5 a day**, so that the work lasts the week he asked for (D-146). Count them in `RUNS.md`. The hourly wake-up is on again since 2026-12-28.
+**Runs:** 41 in the week ending Wednesday 2026-12-30 at 7:59 pm US Central (28 done by 2026-12-28; D-125, D-136), then 20 a week (D-110), **and from Thursday 2026-12-31 to Sunday 2027-01-03 at most 5 a day**, so that the work lasts the week he asked for (D-146). Count them in `RUNS.md`. The hourly wake-up is on again since 2026-12-28.
 
 **Baselines.** Founders on `main`: arm P of `experiments/P4-swallowing/logs/analysis-reach.md` (seeds 123–138, throws 0–2). Villages: `experiments/P4-ladder/` (valleys 1001–1008) and `experiments/P4-closest/logs/analysis.md` (1033–1048). Older ones, each with its own ablation arm, are listed in `HISTORY.md`. Seeds used so far: 1–138, 901, 1001–1048; take fresh ones above them for a preregistered run.
 
@@ -53,12 +55,12 @@ A bug, or a number of the world or of bodies out of line with its source, is fix
 
 ## Decisions needed from the owner
 
-Nothing blocks. **Q32 was asked in his chat on 2026-12-28; Q33 is foreseen** and is asked with 4.6c2's numbers, beside Q32. Open besides: Q8 and Q1 (`HISTORY.md` has every question and answer).
+Nothing blocks. **Q32 was asked in his chat on 2026-12-28; Q33 is foreseen** and is asked with 4.6c2's numbers, beside Q32 (the pilot is on GitHub's machines, D-149). Open besides: Q8 and Q1 (`HISTORY.md` has every question and answer).
 
 | # | Question | Needed by |
 |---|---|---|
 | **Q32** | Babies suckle at whomever they lie against and starve while their mothers' milk dries up. Draw a baby only to someone who makes milk, as real newborns are drawn by the smell of a nursing breast? By script it lets villages feed and water themselves (D-146). A change to minds, with its own off switch. *Recommended:* yes. | Before any village can do without the script's food and water |
-| **Q33** (foreseen) | People strike each other because a blow costs the striker nothing and a mind keeps trying whatever it is unsure of (D-148). What should give a blow a cost? (a) a struck person answers whoever struck them (pain-elicited fighting, as animals do); (b) an inborn reluctance to strike a person; (c) missing people no longer raising curiosity (§4.15.8); or none (a finding). Each a change to minds or between agents, with its own off switch. *Recommended:* wait for 4.6c2's pilot; (a) if it works, since it gives the cost through bodies and leaves minds to learn it. | Before villages can do without the script's healing |
+| **Q33** (foreseen) | People strike each other because a blow costs the striker nothing and a mind keeps trying whatever it is unsure of (D-148). What should give a blow a cost? (a) a struck person answers whoever struck them (pain-elicited fighting, as animals do); (b) an inborn reluctance to strike a person; (c) missing people no longer raising curiosity (§4.15.8); or none (a finding). Each a change to minds or between agents, with its own off switch. *Recommended:* by the pilot's rule (`experiments/P4-blow-cost/preregistration.md`): (a) if it halves deaths by blows and brings growth to 0 or more, since it gives the cost through bodies and leaves minds to learn it; else (c); else (b) at the weaker strength that does; else none. | Before villages can do without the script's healing |
 | Q8 | Does the page still keep up on his phone at "1 year per second" now that it has animals and people? | Whenever |
 | Q1 | A player's role, if watching turns out not to be enough (D-011). | Phase 9 |
 
