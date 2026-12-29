@@ -76,6 +76,17 @@ export const REPRODUCTION = {
   /** Below this rate, kg a day, lactation is over and milk left in the breast is taken back, with this time constant, days. */
   milkEndsBelowPerDay: 0.01,
   milkReabsorbDays: 2,
+  /**
+   * Milk that has stopped comes back to suckling (§3.13.5, T-056). Suckling is the milk asked a day ÷ this, kg a day,
+   * at most 1 [source: an exclusively nursed infant's intake, 749–807 g a day, Butte and colleagues, §3.13.1].
+   */
+  milkAskedFullPerDay: 0.78,
+  /** Priming follows suckling with this time constant, days [estimate: the 42 days Hartmann & Kulski found the involuting gland still partly working]. */
+  milkPrimeDays: 42,
+  /** Suckled at a nursing infant's rate, a breast that has stopped makes milk again after this many days [source: relactation cohorts, 9.0 and 10.0 days]. */
+  milkBackDays: 10,
+  /** ... at this rate, kg a day, fading as the onset after a birth does [estimate: twice the end of lactation; "first secretion" is drops]. */
+  milkBackPerDay: 0.02,
   /** Energy of milk, kcal per kg, and its water, share (FAO/WHO/UNU 2004: 0.67 kcal/g; 87.5% water). */
   milkKcalPerKg: 670,
   milkWaterShare: 0.875,
@@ -155,9 +166,20 @@ export const REPRODUCTION_COLUMNS = {
 } as const satisfies Record<string, ColumnSpec>;
 const C = REPRODUCTION_COLUMNS;
 
+/** Kept only with relactation (§3.13.5): what the breast feels of being suckled, and how far it is primed to start again. */
+export const RELACTATION_COLUMNS = {
+  /** Milk asked of the breast this tick, kg, whether or not any came (written by `nurse`). */
+  milkAsked: { name: 'milkAsked', dtype: 'f64', category: 'body' },
+  /** Milk asked, kg a day, averaged over about a day. */
+  milkAskedAvg: { name: 'milkAskedAvg', dtype: 'f64', category: 'body' },
+  /** Priming of a breast that makes no milk, 0..1: follows suckling; milk comes back at `milkBackDays`' worth. */
+  milkPrimed: { name: 'milkPrimed', dtype: 'f64', category: 'body' },
+} as const satisfies Record<string, ColumnSpec>;
+const RC = RELACTATION_COLUMNS;
+
 /** What `body.births` counts (index = event). */
 export const BirthEvent = { CONCEPTION: 0, BIRTH: 1, STILLBIRTH: 2, LOST: 3 } as const;
-export const REPRODUCTION_PARTS = { births: 'body.births', birthAges: 'body.birthAges' } as const;
+export const REPRODUCTION_PARTS = { births: 'body.births', birthAges: 'body.birthAges', relactations: 'body.relactations' } as const;
 /** `body.birthAges` counts births by the mother's age in whole years, from 0 to this. */
 const OLDEST_MOTHER = 70;
 
@@ -310,7 +332,8 @@ export function mate(sim: Sim, a: number, b: number): void {
 /**
  * One body suckles at another: up to `kg` of milk moves from `from`'s breast into `to`'s gut and body
  * water. What the acts of Phase 3 call; who nurses whom, how often and until when are not decided
- * here. Returns the kg moved (0 if there is no milk). Milk is always digested (§3.13).
+ * here. Returns the kg moved (0 if there is no milk). Milk is always digested (§3.13). With relactation,
+ * the kg asked is recorded for a body that has delivered, whether or not any came (§3.13.5).
  */
 export function nurse(sim: Sim, from: number, to: number, kg: number): number {
   bodyOf(sim, from, 'nurse');
@@ -319,6 +342,8 @@ export function nurse(sim: Sim, from: number, to: number, kg: number): number {
   if (!(kg >= 0 && Number.isFinite(kg))) throw new RangeError(`nurse: ${kg} kg.`);
   const agents = sim.state.agents;
   const f64 = (name: string) => agents.column<Float64Array>(name).data;
+  // What the breast feels of being suckled, milk or none (§3.13.5): kept for a body that has delivered.
+  if (agents.hasColumn(RC.milkAsked.name) && f64(C.deliveredAt.name)[from] > 0) f64(RC.milkAsked.name)[from] += kg;
   const milk = f64(C.milkKg.name);
   const moved = kg < milk[from] ? kg : milk[from];
   if (!(moved > 0)) return 0;
@@ -337,291 +362,342 @@ export function nurse(sim: Sim, from: number, to: number, kg: number): number {
   return moved;
 }
 
-// ALIBI: a body of either sex can join with one of the other to begin a new body, which grows inside
-// the female at her cost, is born with a risk to her, and is fed on milk her body makes while it is
-// suckled; all of this is how mammals continue at all, whether or not any group ever forms. An urge to
-// mate that builds in a grown, fed body and falls once it has mated (§5.13.2) is how a body that must
-// find another to breed comes to seek one, with no group needed beyond the two.
-export const reproduction: SystemDef = defineSystem({
-  name: 'body.reproduction',
-  declare(state: SimState) {
-    for (const spec of Object.values(REPRODUCTION_COLUMNS)) state.agents.ensureColumn(spec);
-    state.addPart(tally(REPRODUCTION_PARTS.births, 4));
-    state.addPart(tally(REPRODUCTION_PARTS.birthAges, OLDEST_MOTHER + 1));
-  },
-  create(sim: Sim) {
-    const { config, state } = sim;
-    const agents = state.agents;
-    if (!agents.hasColumn(B.adultFrameKg.name)) throw new Error('body.reproduction needs body.metabolism in the pipeline.');
-    const perDay = config.time.ticksPerDay;
-    const perYear = ticksPerYear(config);
-    const dt = 86_400 / perDay;
-    const dtDays = 1 / perDay;
-    const gestationTicks = K.gestationYears * perYear;
-    const restTicks = K.restYears * perYear;
-    const balanceShare = 1 - exp(-1 / K.balanceDays);
-    const matingShare = 1 - exp(-dtDays / K.matingRiseDays);
-    const takenShare = 1 - exp(-dtDays / K.milkTakenDays);
-    const onsetFade = exp(-dtDays / K.milkOnsetDays);
-    const reabsorbShare = 1 - exp(-dtDays / K.milkReabsorbDays);
-    const fatDensity = METABOLISM.fatKcalPerKg;
-    const leanDensity = METABOLISM.leanKcalPerKg;
-    const milkCost = K.milkKcalPerKg / K.milkEfficiency;
-    const watered = agents.hasColumn(H.water.name);
-    const bleeds = agents.hasColumn(INJURY_BLEED);
-    const training = agents.hasColumn('trainedKg');
-    const genes = agents.hasColumn(GENETICS_COLUMNS.fetusAlleles.name);
-    const s = state.streams;
-    const o = globalStreamOffset(StreamDomain.REPRODUCTION);
-    const births = readings(state, REPRODUCTION_PARTS.births);
-    const birthAges = readings(state, REPRODUCTION_PARTS.birthAges);
-    const due: number[] = [];
-
-    /** Energy the mother can give up without her fat falling below its floor, kcal (by Forbes's split). */
-    function spareKcal(fatKg: number, massKg: number, forbes: number): number {
-      const spare = fatKg - K.keepsFatShare * massKg;
-      return spare > 0 ? spare * (fatDensity + (leanDensity * forbes) / fatKg) : 0;
-    }
-
-    /** End a pregnancy without a newborn: the fetus's energy and water leave. */
-    function lose(slot: number, event: number): void {
-      const f64 = (name: string) => agents.column<Float64Array>(name).data;
-      const kcal = f64(C.fetusKcal.name);
-      f64(C.fetusKcalOut.name)[slot] += kcal[slot];
-      kcal[slot] = 0;
-      const water = f64(C.fetusWater.name);
-      f64(C.fetusWaterOut.name)[slot] += water[slot];
-      water[slot] = 0;
-      f64(C.fetusLeanKg.name)[slot] = 0;
-      f64(C.gravidKg.name)[slot] = 0;
-      agents.column<Uint8Array>(C.pregnant.name).data[slot] = 0;
-      f64(C.restUntil.name)[slot] = state.tick + restTicks;
-      births[event] += 1;
-    }
-
-    /** A fetus at term is born: a new body with the fetus's tissue and water, and the mother bleeds. */
-    function deliver(mother: number): void {
-      const f64 = (name: string) => agents.column<Float64Array>(name).data;
-      // A delivery at term, live or not (§5.17.2).
-      f64(C.deliveredAt.name)[mother] = state.tick;
-      const sex = agents.column<Uint8Array>(C.fetusSex.name).data[mother];
-      const frame = f64(C.fetusFrameKg.name)[mother];
-      const leanKg = f64(C.fetusLeanKg.name)[mother];
-      const kcal = f64(C.fetusKcal.name)[mother];
-      const fatKg = (kcal - leanDensity * leanKg) / fatDensity;
-      if (!(leanKg + fatKg >= K.stillbornBelow * birthMassKg(sex, frame) && fatKg > 0 && leanKg > 0)) {
-        lose(mother, BirthEvent.STILLBIRTH);
-        return;
+/** body.reproduction, with or without milk that has stopped coming back to suckling (DESIGN.md §3.13.5). */
+export function reproductionSystem(options: ReproductionOptions = {}): SystemDef {
+  const relactation = options.relactation !== false;
+  // ALIBI: a body of either sex can join with one of the other to begin a new body, which grows inside
+  // the female at her cost, is born with a risk to her, and is fed on milk her body makes while it is
+  // suckled; all of this is how mammals continue at all, whether or not any group ever forms. An urge to
+  // mate that builds in a grown, fed body and falls once it has mated (§5.13.2) is how a body that must
+  // find another to breed comes to seek one, with no group needed beyond the two.
+  //
+  // ALIBI (relactation, §3.13.5): a mammal's milk is kept going by its young's suckling, and suckling is what
+  // tells a gland that has stopped to start again, so a mother parted from her young and found by it again can
+  // still feed it. The breast feels only being suckled, not by whom.
+  return defineSystem({
+    name: 'body.reproduction',
+    declare(state: SimState) {
+      for (const spec of Object.values(REPRODUCTION_COLUMNS)) state.agents.ensureColumn(spec);
+      state.addPart(tally(REPRODUCTION_PARTS.births, 4));
+      state.addPart(tally(REPRODUCTION_PARTS.birthAges, OLDEST_MOTHER + 1));
+      if (relactation) {
+        for (const spec of Object.values(RELACTATION_COLUMNS)) state.agents.ensureColumn(spec);
+        state.addPart(tally(REPRODUCTION_PARTS.relactations, 1));
       }
-      const water = f64(C.fetusWater.name)[mother];
-      const motherId = agents.id.data[mother];
-      const fatherId = agents.column<Uint32Array>(C.fetusFatherId.name).data[mother];
-      const age = (state.tick - f64(B.born.name)[mother]) / perYear;
-      const x = f64('x')[mother];
-      const y = f64('y')[mother];
-      // The fetus's stocks leave the mother before the store can grow and move its columns.
-      f64(C.fetusKcalOut.name)[mother] += kcal;
-      f64(C.fetusKcal.name)[mother] = 0;
-      f64(C.fetusWaterOut.name)[mother] += water;
-      f64(C.fetusWater.name)[mother] = 0;
-      f64(C.fetusLeanKg.name)[mother] = 0;
-      f64(C.gravidKg.name)[mother] = 0;
-      agents.column<Uint8Array>(C.pregnant.name).data[mother] = 0;
-      f64(C.restUntil.name)[mother] = state.tick + restTicks;
-      f64(C.milkOnset.name)[mother] = K.milkOnsetPerDay;
-      births[BirthEvent.BIRTH] += 1;
-      birthAges[age >= OLDEST_MOTHER ? OLDEST_MOTHER : age > 0 ? Math.floor(age) : 0] += 1;
-      const loss = K.birthBloodMl * exp(K.birthBloodSpread * nextNormal(s, o));
+    },
+    create(sim: Sim) {
+      const { config, state } = sim;
+      const agents = state.agents;
+      if (!agents.hasColumn(B.adultFrameKg.name)) throw new Error('body.reproduction needs body.metabolism in the pipeline.');
+      const perDay = config.time.ticksPerDay;
+      const perYear = ticksPerYear(config);
+      const dt = 86_400 / perDay;
+      const dtDays = 1 / perDay;
+      const gestationTicks = K.gestationYears * perYear;
+      const restTicks = K.restYears * perYear;
+      const balanceShare = 1 - exp(-1 / K.balanceDays);
+      const matingShare = 1 - exp(-dtDays / K.matingRiseDays);
+      const takenShare = 1 - exp(-dtDays / K.milkTakenDays);
+      const onsetFade = exp(-dtDays / K.milkOnsetDays);
+      const reabsorbShare = 1 - exp(-dtDays / K.milkReabsorbDays);
+      const primeShare = 1 - exp(-dtDays / K.milkPrimeDays);
+      const primedAt = 1 - exp(-K.milkBackDays / K.milkPrimeDays);
+      const relactations = relactation ? readings(state, REPRODUCTION_PARTS.relactations) : null;
+      const fatDensity = METABOLISM.fatKcalPerKg;
+      const leanDensity = METABOLISM.leanKcalPerKg;
+      const milkCost = K.milkKcalPerKg / K.milkEfficiency;
+      const watered = agents.hasColumn(H.water.name);
+      const bleeds = agents.hasColumn(INJURY_BLEED);
+      const training = agents.hasColumn('trainedKg');
+      const genes = agents.hasColumn(GENETICS_COLUMNS.fetusAlleles.name);
+      const s = state.streams;
+      const o = globalStreamOffset(StreamDomain.REPRODUCTION);
+      const births = readings(state, REPRODUCTION_PARTS.births);
+      const birthAges = readings(state, REPRODUCTION_PARTS.birthAges);
+      const due: number[] = [];
 
-      const child = spawnAgent(sim, x, y);
-      formBody(sim, child, { sex: sex as 1 | 2, ageYears: 0, leanKg, fatKg, adultFrameKg: frame });
-      // formBody counted the newborn's energy as its first inflow: the fetus's, to rounding. Columns are
-      // fetched again, since the store may have grown.
-      const g64 = (name: string) => agents.column<Float64Array>(name).data;
-      agents.column<Uint32Array>(C.motherId.name).data[child] = motherId;
-      agents.column<Uint32Array>(C.fatherId.name).data[child] = fatherId;
-      if (genes) bearGenome(sim, mother, child, motherId, fatherId);
-      if (watered && water > 0) {
-        g64(H.water.name)[child] = water;
-        g64(H.waterIn.name)[child] = water;
-        g64(H.coreC.name)[child] = HEAT.coreC;
+      /** Energy the mother can give up without her fat falling below its floor, kcal (by Forbes's split). */
+      function spareKcal(fatKg: number, massKg: number, forbes: number): number {
+        const spare = fatKg - K.keepsFatShare * massKg;
+        return spare > 0 ? spare * (fatDensity + (leanDensity * forbes) / fatKg) : 0;
       }
-      // Bleeding: the total lost is the rate at which it starts × the clotting time (§3.10).
-      if (bleeds) injure(sim, mother, { bleedMlMin: loss / (INJURY.clotSeconds / 60) });
-    }
 
-    return () => {
-      const tick = state.tick;
-      const newDay = tick % perDay === 0;
-      const alive = agents.alive.data;
-      const f64 = (name: string) => agents.column<Float64Array>(name).data;
-      const sex = agents.column<Uint8Array>(B.sex.name).data;
-      const born = f64(B.born.name);
-      const lean = f64(B.leanKg.name);
-      const leanBuilt = f64(B.leanBuiltKg.name);
-      const gut = f64(B.gut.name);
-      const energy = f64(B.energy.name);
-      const energyIn = f64(B.energyIn.name);
-      const energyOut = f64(B.energyOut.name);
-      const adultFrame = f64(B.adultFrameKg.name);
-      const trained = training ? f64('trainedKg') : null;
-      const water = watered ? f64(H.water.name) : null;
-      const waterIn = watered ? f64(H.waterIn.name) : null;
-      const waterOut = watered ? f64(H.waterOut.name) : null;
-      const pregnant = agents.column<Uint8Array>(C.pregnant.name).data;
-      const conceivedAt = f64(C.conceivedAt.name);
-      const lossAt = f64(C.lossAt.name);
-      const fetusSex = agents.column<Uint8Array>(C.fetusSex.name).data;
-      const fetusFrame = f64(C.fetusFrameKg.name);
-      const fetusLean = f64(C.fetusLeanKg.name);
-      const fetusKcal = f64(C.fetusKcal.name);
-      const fetusKcalIn = f64(C.fetusKcalIn.name);
-      const fetusWater = f64(C.fetusWater.name);
-      const fetusWaterIn = f64(C.fetusWaterIn.name);
-      const milk = f64(C.milkKg.name);
-      const milkMade = f64(C.milkMadeKg.name);
-      const milkOut = f64(C.milkOutKg.name);
-      const milkRate = f64(C.milkRate.name);
-      const takenAvg = f64(C.milkTakenAvg.name);
-      const taken = f64(C.milkTaken.name);
-      const onset = f64(C.milkOnset.name);
-      const balance = f64(C.balancePerDay.name);
-      const mark = f64(C.tissueMark.name);
-      const matingPressure = f64(C.matingPressure.name);
-      const reproW = f64(C.reproW.name);
-      const gravid = f64(C.gravidKg.name);
-      due.length = 0;
+      /** End a pregnancy without a newborn: the fetus's energy and water leave. */
+      function lose(slot: number, event: number): void {
+        const f64 = (name: string) => agents.column<Float64Array>(name).data;
+        const kcal = f64(C.fetusKcal.name);
+        f64(C.fetusKcalOut.name)[slot] += kcal[slot];
+        kcal[slot] = 0;
+        const water = f64(C.fetusWater.name);
+        f64(C.fetusWaterOut.name)[slot] += water[slot];
+        water[slot] = 0;
+        f64(C.fetusLeanKg.name)[slot] = 0;
+        f64(C.gravidKg.name)[slot] = 0;
+        agents.column<Uint8Array>(C.pregnant.name).data[slot] = 0;
+        f64(C.restUntil.name)[slot] = state.tick + restTicks;
+        births[event] += 1;
+      }
 
-      for (let slot = 0; slot < agents.highWater; slot++) {
-        if (alive[slot] !== 1 || sex[slot] === Sex.NONE) continue;
-        const leanKg = lean[slot];
-        let fatKg = fatKgOf(energy[slot], gut[slot], leanKg);
-        const mass = leanKg + fatKg;
-
-        // The energy balance fertility and the mating channel read: the day's change in the tissues' energy.
-        if (newDay) {
-          const tissue = energy[slot] - gut[slot];
-          if (mark[slot] !== 0) balance[slot] += (tissue - mark[slot] - balance[slot]) * balanceShare;
-          mark[slot] = tissue;
+      /** A fetus at term is born: a new body with the fetus's tissue and water, and the mother bleeds. */
+      function deliver(mother: number): void {
+        const f64 = (name: string) => agents.column<Float64Array>(name).data;
+        // A delivery at term, live or not (§5.17.2).
+        f64(C.deliveredAt.name)[mother] = state.tick;
+        const sex = agents.column<Uint8Array>(C.fetusSex.name).data[mother];
+        const frame = f64(C.fetusFrameKg.name)[mother];
+        const leanKg = f64(C.fetusLeanKg.name)[mother];
+        const kcal = f64(C.fetusKcal.name)[mother];
+        const fatKg = (kcal - leanDensity * leanKg) / fatDensity;
+        if (!(leanKg + fatKg >= K.stillbornBelow * birthMassKg(sex, frame) && fatKg > 0 && leanKg > 0)) {
+          lose(mother, BirthEvent.STILLBIRTH);
+          return;
         }
-        // The mating channel (§5.13.2): toward the body's readiness; a mating sets it to 0 (the door).
-        const ready = matingReadiness(sex[slot], (tick - born[slot]) / perYear, balance[slot], fatKg, mass);
-        matingPressure[slot] += (ready - matingPressure[slot]) * matingShare;
-        if (sex[slot] !== Sex.FEMALE) continue;
-        const pregnantNow = pregnant[slot] === 1;
-        const lactating = milkRate[slot] > 0 || onset[slot] > 0 || milk[slot] > 0 || taken[slot] > 0;
-        if (!pregnantNow && !lactating) continue;
+        const water = f64(C.fetusWater.name)[mother];
+        const motherId = agents.id.data[mother];
+        const fatherId = agents.column<Uint32Array>(C.fetusFatherId.name).data[mother];
+        const age = (state.tick - f64(B.born.name)[mother]) / perYear;
+        const x = f64('x')[mother];
+        const y = f64('y')[mother];
+        // The fetus's stocks leave the mother before the store can grow and move its columns.
+        f64(C.fetusKcalOut.name)[mother] += kcal;
+        f64(C.fetusKcal.name)[mother] = 0;
+        f64(C.fetusWaterOut.name)[mother] += water;
+        f64(C.fetusWater.name)[mother] = 0;
+        f64(C.fetusLeanKg.name)[mother] = 0;
+        f64(C.gravidKg.name)[mother] = 0;
+        agents.column<Uint8Array>(C.pregnant.name).data[mother] = 0;
+        f64(C.restUntil.name)[mother] = state.tick + restTicks;
+        f64(C.milkOnset.name)[mother] = K.milkOnsetPerDay;
+        births[BirthEvent.BIRTH] += 1;
+        birthAges[age >= OLDEST_MOTHER ? OLDEST_MOTHER : age > 0 ? Math.floor(age) : 0] += 1;
+        const loss = K.birthBloodMl * exp(K.birthBloodSpread * nextNormal(s, o));
 
-        const forbes = forbesKgOf(leanBuilt[slot], trained ? trained[slot] : 0, adultFrame[slot]);
-        const nourished = nourishmentOf(fatKg, mass);
-        let spare = spareKcal(fatKg, mass, forbes);
-        let heatW = 0;
+        const child = spawnAgent(sim, x, y);
+        formBody(sim, child, { sex: sex as 1 | 2, ageYears: 0, leanKg, fatKg, adultFrameKg: frame });
+        // formBody counted the newborn's energy as its first inflow: the fetus's, to rounding. Columns are
+        // fetched again, since the store may have grown.
+        const g64 = (name: string) => agents.column<Float64Array>(name).data;
+        agents.column<Uint32Array>(C.motherId.name).data[child] = motherId;
+        agents.column<Uint32Array>(C.fatherId.name).data[child] = fatherId;
+        if (genes) bearGenome(sim, mother, child, motherId, fatherId);
+        if (watered && water > 0) {
+          g64(H.water.name)[child] = water;
+          g64(H.waterIn.name)[child] = water;
+          g64(H.coreC.name)[child] = HEAT.coreC;
+        }
+        // Bleeding: the total lost is the rate at which it starts × the clotting time (§3.10).
+        if (bleeds) injure(sim, mother, { bleedMlMin: loss / (INJURY.clotSeconds / 60) });
+      }
 
-        // Pregnancy.
-        if (pregnantNow) {
-          const g = (tick - conceivedAt[slot]) / gestationTicks;
-          if (lossAt[slot] > 0 && g >= lossAt[slot]) {
-            lose(slot, BirthEvent.LOST);
-          } else if (g >= 1) {
-            due.push(slot);
-          } else {
-            const age = (tick - born[slot]) / perYear;
-            const basalW = (basalKcalPerDay(Sex.FEMALE, age, mass) * JOULES_PER_KCAL) / 86_400;
-            heatW += basalRiseAt(g) * basalW;
-            // The fetus takes what it lacks of its curve, × the mother's nourishment.
-            const fatShare = interpolate(K.fetalFat, g);
-            const target = interpolate(K.fetalMass, g) * birthMassKg(fetusSex[slot], fetusFrame[slot]);
-            const fl = fetusLean[slot];
-            const ff = (fetusKcal[slot] - leanDensity * fl) / fatDensity;
-            let dLean = target * (1 - fatShare) - fl;
-            let dFat = target * fatShare - ff;
-            dLean = dLean > 0 ? dLean * nourished : 0;
-            dFat = dFat > 0 ? dFat * nourished : 0;
-            let kcal = leanDensity * dLean + fatDensity * dFat;
-            if (kcal > spare) {
-              const cut = spare / kcal;
-              dLean *= cut;
-              dFat *= cut;
-              kcal = spare;
-            }
-            if (kcal > 0) {
-              energy[slot] -= kcal;
-              energyOut[slot] += kcal;
-              lean[slot] += leanShiftKg(-kcal, fatKg, forbes);
-              fetusKcal[slot] += kcal;
-              fetusKcalIn[slot] += kcal;
-              fetusLean[slot] = fl + dLean;
-              spare -= kcal;
-              if (water && waterOut && dLean > 0) {
-                const w = HEAT.leanWaterShare * dLean;
-                water[slot] -= w;
-                waterOut[slot] += w;
-                fetusWater[slot] += w;
-                fetusWaterIn[slot] += w;
-              }
-              fatKg = fatKgOf(energy[slot], gut[slot], lean[slot]);
-            }
-            const fetusKg = fetusLean[slot] + (fetusKcal[slot] - leanDensity * fetusLean[slot]) / fatDensity;
-            gravid[slot] = K.gravidShare * fetusKg;
+      return () => {
+        const tick = state.tick;
+        const newDay = tick % perDay === 0;
+        const alive = agents.alive.data;
+        const f64 = (name: string) => agents.column<Float64Array>(name).data;
+        const sex = agents.column<Uint8Array>(B.sex.name).data;
+        const born = f64(B.born.name);
+        const lean = f64(B.leanKg.name);
+        const leanBuilt = f64(B.leanBuiltKg.name);
+        const gut = f64(B.gut.name);
+        const energy = f64(B.energy.name);
+        const energyIn = f64(B.energyIn.name);
+        const energyOut = f64(B.energyOut.name);
+        const adultFrame = f64(B.adultFrameKg.name);
+        const trained = training ? f64('trainedKg') : null;
+        const water = watered ? f64(H.water.name) : null;
+        const waterIn = watered ? f64(H.waterIn.name) : null;
+        const waterOut = watered ? f64(H.waterOut.name) : null;
+        const pregnant = agents.column<Uint8Array>(C.pregnant.name).data;
+        const conceivedAt = f64(C.conceivedAt.name);
+        const lossAt = f64(C.lossAt.name);
+        const fetusSex = agents.column<Uint8Array>(C.fetusSex.name).data;
+        const fetusFrame = f64(C.fetusFrameKg.name);
+        const fetusLean = f64(C.fetusLeanKg.name);
+        const fetusKcal = f64(C.fetusKcal.name);
+        const fetusKcalIn = f64(C.fetusKcalIn.name);
+        const fetusWater = f64(C.fetusWater.name);
+        const fetusWaterIn = f64(C.fetusWaterIn.name);
+        const milk = f64(C.milkKg.name);
+        const milkMade = f64(C.milkMadeKg.name);
+        const milkOut = f64(C.milkOutKg.name);
+        const milkRate = f64(C.milkRate.name);
+        const takenAvg = f64(C.milkTakenAvg.name);
+        const taken = f64(C.milkTaken.name);
+        const onset = f64(C.milkOnset.name);
+        const balance = f64(C.balancePerDay.name);
+        const mark = f64(C.tissueMark.name);
+        const matingPressure = f64(C.matingPressure.name);
+        const reproW = f64(C.reproW.name);
+        const gravid = f64(C.gravidKg.name);
+        const delivered = f64(C.deliveredAt.name);
+        const asked = relactation ? f64(RC.milkAsked.name) : null;
+        const askedAvg = relactation ? f64(RC.milkAskedAvg.name) : null;
+        const primed = relactation ? f64(RC.milkPrimed.name) : null;
+        due.length = 0;
+
+        for (let slot = 0; slot < agents.highWater; slot++) {
+          if (alive[slot] !== 1 || sex[slot] === Sex.NONE) continue;
+          const leanKg = lean[slot];
+          let fatKg = fatKgOf(energy[slot], gut[slot], leanKg);
+          const mass = leanKg + fatKg;
+
+          // The energy balance fertility and the mating channel read: the day's change in the tissues' energy.
+          if (newDay) {
+            const tissue = energy[slot] - gut[slot];
+            if (mark[slot] !== 0) balance[slot] += (tissue - mark[slot] - balance[slot]) * balanceShare;
+            mark[slot] = tissue;
           }
-        }
+          // The mating channel (§5.13.2): toward the body's readiness; a mating sets it to 0 (the door).
+          const ready = matingReadiness(sex[slot], (tick - born[slot]) / perYear, balance[slot], fatKg, mass);
+          matingPressure[slot] += (ready - matingPressure[slot]) * matingShare;
+          if (sex[slot] !== Sex.FEMALE) continue;
+          const pregnantNow = pregnant[slot] === 1;
+          let lactating = milkRate[slot] > 0 || onset[slot] > 0 || milk[slot] > 0 || taken[slot] > 0;
+          const suckled = asked !== null && askedAvg !== null && primed !== null && delivered[slot] > 0 && (asked[slot] > 0 || askedAvg[slot] > 0 || primed[slot] > 0);
+          if (!pregnantNow && !lactating && !suckled) continue;
 
-        // Milk: made to follow what is taken, from the mother's tissues and water, into the breast.
-        if (lactating) {
-          const took = taken[slot];
-          taken[slot] = 0;
-          takenAvg[slot] += (took / dtDays - takenAvg[slot]) * takenShare;
-          let o0 = onset[slot] * onsetFade;
-          if (o0 < 1e-6) o0 = 0;
-          onset[slot] = o0;
-          let rate = K.milkHeadroom * takenAvg[slot];
-          if (rate < o0) rate = o0;
-          if (rate > K.milkMostPerDay) rate = K.milkMostPerDay;
-          rate *= nourished;
-          if (rate < 1e-9) rate = 0;
-          milkRate[slot] = rate;
-          if (rate >= K.milkEndsBelowPerDay) {
-            const room = K.milkStoreKg - milk[slot];
-            let made = rate * dtDays;
-            if (made > room) made = room > 0 ? room : 0;
-            const most = spare / milkCost;
-            if (made > most) made = most;
-            if (made > 0) {
-              const kcal = made * K.milkKcalPerKg;
-              energy[slot] -= kcal;
-              energyOut[slot] += kcal;
-              lean[slot] += leanShiftKg(-kcal, fatKg, forbes);
-              heatW += ((made * milkCost - kcal) * JOULES_PER_KCAL) / dt;
-              milk[slot] += made;
-              milkMade[slot] += made;
-              if (water && waterOut) {
-                const w = made * K.milkWaterShare;
-                water[slot] -= w;
-                waterOut[slot] += w;
+          const forbes = forbesKgOf(leanBuilt[slot], trained ? trained[slot] : 0, adultFrame[slot]);
+          const nourished = nourishmentOf(fatKg, mass);
+          let spare = spareKcal(fatKg, mass, forbes);
+          let heatW = 0;
+
+          // Pregnancy.
+          if (pregnantNow) {
+            const g = (tick - conceivedAt[slot]) / gestationTicks;
+            if (lossAt[slot] > 0 && g >= lossAt[slot]) {
+              lose(slot, BirthEvent.LOST);
+            } else if (g >= 1) {
+              due.push(slot);
+            } else {
+              const age = (tick - born[slot]) / perYear;
+              const basalW = (basalKcalPerDay(Sex.FEMALE, age, mass) * JOULES_PER_KCAL) / 86_400;
+              heatW += basalRiseAt(g) * basalW;
+              // The fetus takes what it lacks of its curve, × the mother's nourishment.
+              const fatShare = interpolate(K.fetalFat, g);
+              const target = interpolate(K.fetalMass, g) * birthMassKg(fetusSex[slot], fetusFrame[slot]);
+              const fl = fetusLean[slot];
+              const ff = (fetusKcal[slot] - leanDensity * fl) / fatDensity;
+              let dLean = target * (1 - fatShare) - fl;
+              let dFat = target * fatShare - ff;
+              dLean = dLean > 0 ? dLean * nourished : 0;
+              dFat = dFat > 0 ? dFat * nourished : 0;
+              let kcal = leanDensity * dLean + fatDensity * dFat;
+              if (kcal > spare) {
+                const cut = spare / kcal;
+                dLean *= cut;
+                dFat *= cut;
+                kcal = spare;
               }
-            }
-          } else if (milk[slot] > 0) {
-            // Lactation is over: what is left in the breast is taken back.
-            let back = milk[slot] * reabsorbShare;
-            if (milk[slot] < 1e-6) back = milk[slot];
-            const kcal = back * K.milkKcalPerKg;
-            milk[slot] -= back;
-            milkOut[slot] += back;
-            energy[slot] += kcal;
-            energyIn[slot] += kcal;
-            lean[slot] += leanShiftKg(kcal, fatKg, forbes);
-            if (water && waterIn) {
-              const w = back * K.milkWaterShare;
-              water[slot] += w;
-              waterIn[slot] += w;
+              if (kcal > 0) {
+                energy[slot] -= kcal;
+                energyOut[slot] += kcal;
+                lean[slot] += leanShiftKg(-kcal, fatKg, forbes);
+                fetusKcal[slot] += kcal;
+                fetusKcalIn[slot] += kcal;
+                fetusLean[slot] = fl + dLean;
+                spare -= kcal;
+                if (water && waterOut && dLean > 0) {
+                  const w = HEAT.leanWaterShare * dLean;
+                  water[slot] -= w;
+                  waterOut[slot] += w;
+                  fetusWater[slot] += w;
+                  fetusWaterIn[slot] += w;
+                }
+                fatKg = fatKgOf(energy[slot], gut[slot], lean[slot]);
+              }
+              const fetusKg = fetusLean[slot] + (fetusKcal[slot] - leanDensity * fetusLean[slot]) / fatDensity;
+              gravid[slot] = K.gravidShare * fetusKg;
             }
           }
-        }
-        reproW[slot] = heatW;
-      }
 
-      // Births, after the loop: a new body may grow the store and move every column.
-      for (const mother of due) deliver(mother);
-    };
-  },
-});
+          // Suckling and priming (§3.13.5): a breast that has stopped starts again after enough of being suckled.
+          if (suckled && asked !== null && askedAvg !== null && primed !== null && relactations !== null) {
+            const a = asked[slot];
+            asked[slot] = 0;
+            let avg = askedAvg[slot] + (a / dtDays - askedAvg[slot]) * takenShare;
+            if (avg < 1e-9) avg = 0;
+            askedAvg[slot] = avg;
+            if (milkRate[slot] >= K.milkEndsBelowPerDay) {
+              primed[slot] = 0;
+            } else {
+              let share = avg / K.milkAskedFullPerDay;
+              if (share > 1) share = 1;
+              let p = primed[slot] + (share - primed[slot]) * primeShare;
+              if (p < 1e-9) p = 0;
+              if (p >= primedAt) {
+                if (onset[slot] < K.milkBackPerDay) onset[slot] = K.milkBackPerDay;
+                p = 0;
+                relactations[0] += 1;
+                lactating = true;
+              }
+              primed[slot] = p;
+            }
+          }
+
+          // Milk: made to follow what is taken, from the mother's tissues and water, into the breast.
+          if (lactating) {
+            const took = taken[slot];
+            taken[slot] = 0;
+            takenAvg[slot] += (took / dtDays - takenAvg[slot]) * takenShare;
+            let o0 = onset[slot] * onsetFade;
+            if (o0 < 1e-6) o0 = 0;
+            onset[slot] = o0;
+            let rate = K.milkHeadroom * takenAvg[slot];
+            if (rate < o0) rate = o0;
+            if (rate > K.milkMostPerDay) rate = K.milkMostPerDay;
+            rate *= nourished;
+            if (rate < 1e-9) rate = 0;
+            milkRate[slot] = rate;
+            if (rate >= K.milkEndsBelowPerDay) {
+              const room = K.milkStoreKg - milk[slot];
+              let made = rate * dtDays;
+              if (made > room) made = room > 0 ? room : 0;
+              const most = spare / milkCost;
+              if (made > most) made = most;
+              if (made > 0) {
+                const kcal = made * K.milkKcalPerKg;
+                energy[slot] -= kcal;
+                energyOut[slot] += kcal;
+                lean[slot] += leanShiftKg(-kcal, fatKg, forbes);
+                heatW += ((made * milkCost - kcal) * JOULES_PER_KCAL) / dt;
+                milk[slot] += made;
+                milkMade[slot] += made;
+                if (water && waterOut) {
+                  const w = made * K.milkWaterShare;
+                  water[slot] -= w;
+                  waterOut[slot] += w;
+                }
+              }
+            } else if (milk[slot] > 0) {
+              // Lactation is over: what is left in the breast is taken back.
+              let back = milk[slot] * reabsorbShare;
+              if (milk[slot] < 1e-6) back = milk[slot];
+              const kcal = back * K.milkKcalPerKg;
+              milk[slot] -= back;
+              milkOut[slot] += back;
+              energy[slot] += kcal;
+              energyIn[slot] += kcal;
+              lean[slot] += leanShiftKg(kcal, fatKg, forbes);
+              if (water && waterIn) {
+                const w = back * K.milkWaterShare;
+                water[slot] += w;
+                waterIn[slot] += w;
+              }
+            }
+          }
+          reproW[slot] = heatW;
+        }
+
+        // Births, after the loop: a new body may grow the store and move every column.
+        for (const mother of due) deliver(mother);
+      };
+    },
+  });
+}
+
+/** Options of body.reproduction: `relactation: false` is §3.13 before 4.6e (T-056), milk that has stopped never coming back. */
+export interface ReproductionOptions {
+  readonly relactation?: boolean;
+}
+
+export const reproduction: SystemDef = reproductionSystem();
