@@ -32,7 +32,17 @@ export const LIFECOURSE = {
   growthKeepsFatShare: 0.01,
   /** What age leaves of capacity, of strength (on top of the frame's loss) and of skill: [age, factor] points. */
   capacityByAge: [[30, 1], [80, 0.65], [100, 0.5]] as ReadonlyArray<readonly [number, number]>,
-  strengthByAge: [[40, 1], [80, 0.72], [100, 0.58]] as ReadonlyArray<readonly [number, number]>,
+  /**
+   * Strength before 20 (T-054, §3.12 item 4): a child is weaker than its frame alone makes it. For each year
+   * from 3 to 15, measured grip at that age (Dodds et al. 2014, PLoS One, Table 2, boys' medians, linear
+   * between them and carried back from 5 to 3) ÷ 51 kg, men's peak median, ÷ the strength the frame curve
+   * gives a boy of that age through the infant clock; joined linearly to 1 at 20, so adults are as they were.
+   * Nothing under 3 was read, so the factor at 3 holds below it.
+   */
+  strengthByAge: [
+    [3, 0.24], [4, 0.31], [5, 0.38], [6, 0.43], [7, 0.48], [8, 0.52], [9, 0.57], [10, 0.61],
+    [11, 0.66], [12, 0.7], [13, 0.73], [14, 0.76], [15, 0.78], [20, 1], [40, 1], [80, 0.72], [100, 0.58],
+  ] as ReadonlyArray<readonly [number, number]>,
   skillByAge: [[50, 1], [80, 0.8], [100, 0.6]] as ReadonlyArray<readonly [number, number]>,
   /**
    * The hazard of dying of old age, per year: oldAgeA × e^(oldAgeB × age). The senescent (Gompertz)
