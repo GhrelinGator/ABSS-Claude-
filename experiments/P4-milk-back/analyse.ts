@@ -99,7 +99,17 @@ if (existsSync(vdir)) {
   lines.push(`- **V2.** Of ${rs.length} breasts that started again (raising and rungs), ${rs.filter((r) => r.mostPerDay >= 0.1).length} reached 0.1 kg a day within 30 days (${followed.length} followed 30 days or reaching it); median most a day ${[...rs.map((r) => r.mostPerDay)].sort((a, b) => a - b)[Math.floor(rs.length / 2)]?.toFixed(3) ?? '–'} kg; milk taken from them in those days ${sum(rs.map((r) => r.takenKg)).toFixed(1)} kg in all. With a child of her own under 5 alive: ${rs.filter((r) => r.ownYoung).length}; median ${[...rs.map((r) => r.daysSinceDelivered)].sort((a, b) => a - b)[Math.floor(rs.length / 2)]?.toFixed(0) ?? '–'} days since she last delivered; ages ${rs.length ? `${Math.min(...rs.map((r) => r.ageYears)).toFixed(0)}–${Math.max(...rs.map((r) => r.ageYears)).toFixed(0)}` : '–'} model years.`);
   const gone = ['food-0', 'water-0', 'fed-0'];
   const u5 = (a: string) => sum(of(a).flatMap((o) => gone.map((g) => under5(o[g]))));
-  lines.push(`- **V3.** Deaths under 5 model years over food-0, water-0 and fed-0: ${u5('built')} (\`built\`) against ${u5('off')} (\`off\`), ${(100 * (1 - u5('built') / u5('off'))).toFixed(0)}% fewer.`, '');
+  const change = 100 * (1 - u5('built') / u5('off'));
+  lines.push(`- **V3.** Deaths under 5 model years over food-0, water-0 and fed-0: ${u5('built')} (\`built\`) against ${u5('off')} (\`off\`), ${Math.abs(change).toFixed(0)}% ${change >= 0 ? 'fewer' : 'more'}.`);
+  // Added in 4.6e-read, after the first results: the rungs start from the raising's end, whose queue of waiting
+  // pregnancies differs by arm (E0 lets one birth through every 30 days), so babies at risk differ. Weighed per birth,
+  // and the ages of the dead read in real days (a model year is 48 real days).
+  const born = (a: string) => sum(of(a).flatMap((o) => gone.map((g) => o[g].born)));
+  lines.push(`- Births in those three rungs: ${born('built')} against ${born('off')}; under-5 dead a birth ${(u5('built') / born('built')).toFixed(2)} against ${(u5('off') / born('off')).toFixed(2)}. By valley (built − off births in \`whole\`): ${of('built').map((o, i) => `${o.whole.born - of("off")[i].whole.born >= 0 ? "+" : "−"}${Math.abs(o.whole.born - of("off")[i].whole.born)}`).join(', ')}.`);
+  const bins = (a: string) => [0, 1, 2, 3, 4].map((b) => sum(of(a).flatMap((o) => gone.map((g) => o[g].deathsByAge[b] ?? 0))));
+  lines.push(`- Under-5 dead by real days of life (0–47, 48–95, 96–143, 144–191, 192–239): \`built\` ${bins('built').join(', ')}; \`off\` ${bins('off').join(', ')}.`);
+  const byPhase = (ph: string) => of('built').flatMap((o) => o[ph].restarts);
+  lines.push(`- Breasts started again in each rung (\`built\`; reached 0.1 kg a day; milk taken in 30 days, kg; of a woman with a child of her own under 5 alive): ${RUNGS.map((ph) => `${ph} ${byPhase(ph).length} (${byPhase(ph).filter((r) => r.mostPerDay >= 0.1).length}; ${sum(byPhase(ph).map((r) => r.takenKg)).toFixed(0)}; ${byPhase(ph).filter((r) => r.ownYoung).length})`).join(', ')}.`, '');
   lines.push('| phase | `built`: growth (valleys at 0 or more), under 5 dead, relactations | `off` | p (sign-flip, growth) |', '|---|---|---|---|');
   for (const ph of ['raising', ...RUNGS]) {
     const g = (a: string) => of(a).map((o) => (o[ph].born - o[ph].died) / o[ph].years);
