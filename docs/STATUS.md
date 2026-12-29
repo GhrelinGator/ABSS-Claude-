@@ -19,22 +19,24 @@ Phases 0–3 are done (Phase 1 exited with the fire criterion failed, D-037; Pha
 **Where lives stand** (2026-12-28, `main` with 4.4p):
 - **Founders in the wild:** 2,086 of 4,800 alive at day 48 (seeds 123–138; 1,124 without the inborn pull). They die of animals (1,033), starvation (909) and thirst (674, of whom 484 never had water within reach in need); 28 of poison, 28 of cold, 18 of blows (`experiments/P4-swallowing/results.md`, D-143, D-145). They are within 150 m of anyone in 5.5% of hours. What was measured before (why they starve, thirst, never meet, bear no young that live) is in `HISTORY.md`, "STATUS as it stood on 2026-12-28".
 - **Villages held up by script** (E0's rig): with nobody brought home, 59% are home at night in years 3–5, 39% if everyone is missed as before, 42% if no one is (sixteen villages, D-144). Need met only at home holds people too; danger only kills. **All of it is a crowd at a place, none of it a group** (D-142). Learning by watching shows no effect on lives.
-- **What a village still needs from the script:** the ladder (`experiments/P4-ladder/`), growth in births less deaths a village-year with one support gone. *Being run again with today's minds (4.6a).*
+- **What a village still needs from the script:** the ladder (`experiments/P4-ladder/results.md`, D-147), births less deaths a village-year over four years with one support gone, valleys 1001–1008. *Stands:* 0 or more on average and in five valleys of eight.
 
-| support gone | E0's minds (D-142) | today's |
-|---|---|---|
-| none | +0.63 | +0.66 (pilot's valleys) |
-| food | −1.78 | −0.34 (pilot's valleys) |
-| water | −2.84 | −0.38 (pilot's valleys) |
-| food and water | – | −0.41; **+0.09 if babies go only to someone who makes milk** (Q32's pilot) |
-| warmth | −1.59 | |
-| healing | −3.63 | |
-| safety from animals | −2.19 | |
-| poison | +0.56 | |
+| support gone | E0's minds (D-142) | now (4.4p) | stands | what they die of |
+|---|---|---|---|---|
+| none | +0.63 | +0.94 | yes | |
+| nobody brought home at dusk | – | +0.84 | **yes** | |
+| nobody shown how to eat and drink | half never did | as many people | **yes** | |
+| poison | +0.56 | +0.94 | **yes** | |
+| food | −1.78 | +0.03 | no, 4 of 8 | hunger, over half of them babies |
+| water | −2.84 | −0.09 | no, 4 of 8 | thirst, many of them babies |
+| food and water | – | −0.53 | no | both; +0.09 in Q32's pilot |
+| safety from animals | −2.19 | −0.50 | no | animals 42 |
+| warmth | −1.59 | −0.63 | no | cold 43 |
+| healing | −3.63 | **−1.22** | no, the worst | blows 50 of 77 |
 
 ## Next action
 
-**`ROADMAP.md`, 4.6: take the first of its steps whose results or answer are there** (4.6a, then b, c, d, e, f, g, h). Each says what to do and what it ends with. In short: read the ladder; how often animals kill, at the source; why people hit each other; what keeps a villager warm; how milk dries up and comes back; a pilot of going *along*; water out of reach; then all supports away at once.
+**`ROADMAP.md`, 4.6: take the first of its steps that is not done and not claimed, in this order: 4.6c, b, d, e, f, g, h** (worst hole first; 4.6a is done). Each says what to do and what it ends with. In short: why people hit each other; how often animals kill, at the source; what keeps a villager warm; how milk dries up and comes back (or Q32's mechanism, 4.4q, once he says yes: then it goes first); a pilot of going *along*; water out of reach; then all supports away at once.
 - **After a merge that changes bodies, minds or the world:** `node scripts/compute.ts send ladder experiments/P4-ladder/run.json` from `main`. No run waits for GitHub: it sends, commits, logs and ends, or takes the next step.
 - If every step waits, the fillers below: 36, 30, 32.
 
