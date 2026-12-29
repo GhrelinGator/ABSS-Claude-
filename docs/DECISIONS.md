@@ -1649,7 +1649,7 @@ Format: ID, date, status, decision, why, alternatives considered.
 - **Set aside:** a preference by mass for cats (above); a refuge or fire for founders (minds' and acts' work, not the world's); founders' density (a harness choice, and per-head risk from a cat does not fall with it).
 - **Null-model re-run:** N against `main` on fresh seeds, above; the ladder sent from `main` after the merge.
 
-### D-152: The owner said no to Q32: an inborn behaviour needs concrete data that it occurs; Q33 is held to the same bar
+### D-153: The owner said no to Q32: an inborn behaviour needs concrete data that it occurs; Q33 is held to the same bar
 - **Date:** 2026-12-29 · **Status:** Accepted
 - **Who:** the owner, in his chat, asked whether babies' inborn suckling should be drawn only to someone who makes milk: "No I think that should be avoided unless there's concrete data that that occurs".
 - **Decision:** Q32's mechanism is not built. **The bar is read as holding for every inborn behaviour** (this session's reading; he was told so in the reply): before one is asked for, studies that test that very behaviour are looked for, in people first, and ones against it as hard; a sensible story, a pilot that helps, or data on something near it is not enough. Added to `CLAUDE.md`.
