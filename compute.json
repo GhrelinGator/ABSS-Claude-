@@ -1,0 +1,18 @@
+{
+ "perMachine": 2,
+ "atOnce": 2,
+ "minutes": 300,
+ "commands": [
+  "experiments/P4-along/village.ts 1123",
+  "experiments/P4-along/village.ts 1124",
+  "experiments/P4-along/village.ts 1125",
+  "experiments/P4-along/village.ts 1126",
+  "experiments/P4-along/village.ts 1127",
+  "experiments/P4-along/village.ts 1128",
+  "experiments/P4-along/village.ts 1129",
+  "experiments/P4-along/village.ts 1130"
+ ],
+ "keep": [
+  "experiments/P4-along/out"
+ ]
+}
