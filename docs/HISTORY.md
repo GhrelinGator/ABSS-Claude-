@@ -15,6 +15,7 @@ Nothing is blocking. Q22 was answered on 2026-12-19 (D-098). Q20 and Q21 were an
 
 | # | Question | Needed by |
 |---|---|---|
+| Q34 | *Answered 2026-12-29 (D-164): yes.* Keep a baby's pull to suck at any body it lies against, but make it about three times stronger toward someone who makes milk (`RESEARCH.md`, "Whom do newborns suck at?")? *To be built as 4.4q.* | |
 | Q33 | *Not asked in his chat; held on 2026-12-29 to the bar he set for Q32 (D-153).* **People strike each other because a blow costs the striker nothing** (D-148): an inborn reluctance to strike a person (piloted at 0.09: deaths by blows 50 to 6 in villages without the script's healing, D-150)? | |
 | Q32 | *Answered 2026-12-29 (D-153): no, "unless there's concrete data that that occurs".* **Babies suckle at whomever they lie against and starve while their mothers' milk dries up** (D-146): draw a baby only to someone who makes milk? *Not built; the data contradict "only".* | |
 | Q31 | *Answered 2026-12-28 (D-143): yes.* **Founders die of thirst with water at their feet** (D-141): give minds the inborn pull to swallow what is at the mouth, stronger the greater the need, as newborns here already have toward a body? Heritable, zero turns it off. *Built as 4.4n.* | |
