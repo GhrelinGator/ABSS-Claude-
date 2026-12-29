@@ -10,7 +10,7 @@ import { auditConserved } from '../../src/sim/core/audit.ts';
 import { cosTurn } from '../../src/sim/core/dmath.ts';
 import { defineSystem } from '../../src/sim/core/registry.ts';
 import type { SystemDef } from '../../src/sim/core/registry.ts';
-import { EXPOSURE } from '../../src/sim/body/exposure.ts';
+import { EXPOSURE, exposureSystem } from '../../src/sim/body/exposure.ts';
 import { HEAT, HEAT_COLUMNS, SHELL_COLUMN, SURROUNDINGS, drink, fullWaterKg, heat, saturationKPa, skinAreaM2 } from '../../src/sim/body/heat.ts';
 import { BODY_COLUMNS, BODY_PARTS, DeathCause, Effort, Sex, basalKcalPerDay, metabolism } from '../../src/sim/body/metabolism.ts';
 import type { BodySpec } from '../../src/sim/body/metabolism.ts';
@@ -21,7 +21,7 @@ import { CLIMATE_PARTS, airTemperatureC } from '../../src/sim/world/climate.ts';
 import { FIRE_FIELDS, FIRE_PARTS, fireConditions } from '../../src/sim/world/fire.ts';
 import { Material, OBJECT_STORE, ROCK_SHELTER_STORE, RockShelterKind, spawnObject } from '../../src/sim/world/materials.ts';
 import { TERRAIN_LAYERS } from '../../src/sim/world/terrain.ts';
-import { HADZA_MAN, MAN_DAY, dayScript, spawnWithBody, withoutMinds } from '../fixtures/bodies.ts';
+import { HADZA_MAN, HADZA_WOMAN, MAN_DAY, dayScript, spawnWithBody, withoutMinds } from '../fixtures/bodies.ts';
 import type { Step } from '../fixtures/bodies.ts';
 import { fxSurroundings, still } from '../fixtures/surroundings.ts';
 import type { Weather } from '../fixtures/surroundings.ts';
@@ -333,3 +333,57 @@ test('body.exposure reads air, wind, sky, hides, fire and neighbours from the wo
   assert.deepEqual(auditConserved(sim.state.agents), []);
   assert.ok(Math.abs(col(sim, HEAT_COLUMNS.coreC.name)[apart] - HEAT.coreC) < 0.5);
 });
+
+test('a body small enough to lie on a larger one has a fifth of its skin against it, the same area of the larger; off, every pair is as before (§3.9.2, T-055)', () => {
+  const NEWBORN: BodySpec = { sex: Sex.FEMALE, ageYears: 0, leanKg: 2.838, fatKg: 0.462 };
+  const GIRL8: BodySpec = { sex: Sex.FEMALE, ageYears: 8, leanKg: 13.1, fatKg: 2.3 };
+  const world = (lieOn: boolean) => {
+    const raw = JSON.parse(JSON.stringify(defaultConfig(11)));
+    raw.world.widthCells = 48;
+    raw.world.heightCells = 48;
+    const pipeline = withoutMinds(SIM_PIPELINE).map((s) => (s.name === 'body.exposure' ? exposureSystem({ lieOn }) : s));
+    const sim = createSim(validateConfig(raw), pipeline);
+    const at = (x: number, specs: BodySpec[]) => specs.map((spec, n) => spawnWithBody(sim, x + 0.1 * n, 600, spec));
+    const held = at(600, [HADZA_WOMAN, NEWBORN]);
+    const pile = at(1200, [NEWBORN, HADZA_WOMAN, HADZA_WOMAN, HADZA_WOMAN, HADZA_WOMAN]);
+    const twins = at(1800, [NEWBORN, NEWBORN]);
+    const big = at(2000, [HADZA_WOMAN, GIRL8]);
+    stepSim(sim, 1);
+    return { sim, contact: col(sim, SURROUNDINGS.contact.name), held, pile, twins, big };
+  };
+  const on = world(true);
+  const off = world(false);
+  const near = (a: number, b: number, tol: number, what: string) => assert.ok(Math.abs(a - b) < tol, `${what}: ${a} against ${b}`);
+  const ratio = skinAreaM2(3.3) / skinAreaM2(43);
+  assert.ok(ratio < EXPOSURE.lieOnSkinShare, 'a 3.3 kg newborn fits on a 43 kg woman');
+  assert.ok(skinAreaM2(15.4) / skinAreaM2(43) > EXPOSURE.lieOnSkinShare, 'a girl of 8 does not');
+  // Held: the newborn has 19.5% of its skin against the woman, she the same area of hers.
+  near(on.contact[on.held[1]], EXPOSURE.lieOnShare, 1e-9, 'the newborn on the woman');
+  near(on.contact[on.held[0]], EXPOSURE.lieOnShare * ratio, 2e-3, 'the woman under the newborn');
+  near(off.contact[off.held[1]], EXPOSURE.contactShare, 1e-9, 'off: the newborn at 12%');
+  near(off.contact[off.held[0]], EXPOSURE.contactShare * ratio, 2e-3, 'off: the woman at 12% of the newborn');
+  // In a pile it lies on one, and three count at most: 19.5% + 2 × 12%.
+  near(on.contact[on.pile[0]], EXPOSURE.lieOnShare + 2 * EXPOSURE.contactShare, 1e-9, 'the newborn in a pile of four women');
+  near(off.contact[off.pile[0]], 3 * EXPOSURE.contactShare, 1e-9, 'off: three at 12%');
+  // Bodies of one size, and a child too big to lie on a woman, are as before.
+  for (const r of [on, off]) {
+    near(r.contact[r.twins[0]], EXPOSURE.contactShare, 1e-9, 'twins together');
+    near(r.contact[r.big[1]], EXPOSURE.contactShare, 1e-9, 'the girl of 8 against the woman');
+  }
+  near(on.contact[on.big[0]], off.contact[off.big[0]], 1e-12, 'the woman against the girl, on and off');
+});
+
+test('with no body small enough to lie on another, the rule changes nothing: the same hash on and off (T-055)', () => {
+  const run = (lieOn: boolean) => {
+    const raw = JSON.parse(JSON.stringify(defaultConfig(12)));
+    raw.world.widthCells = 48;
+    raw.world.heightCells = 48;
+    const pipeline = withoutMinds(SIM_PIPELINE).map((s) => (s.name === 'body.exposure' ? exposureSystem({ lieOn }) : s));
+    const sim = createSim(validateConfig(raw), pipeline);
+    for (let n = 0; n < 4; n++) spawnWithBody(sim, 900 + 0.2 * n, 900, n % 2 === 0 ? HADZA_MAN : HADZA_WOMAN);
+    stepSim(sim, 30);
+    return hashSim(sim);
+  };
+  assert.equal(run(true), run(false));
+});
+
