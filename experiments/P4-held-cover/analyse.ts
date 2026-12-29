@@ -5,10 +5,16 @@
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { DEATH_F } from '../P4-warmth/instrument.ts';
+import { defaultConfig } from '../../src/sim/config.ts';
 
 const dir = new URL('./out/', import.meta.url).pathname;
 const CAUSES = ['', 'starvation', 'thirst', 'heat', 'cold', 'shock', 'infection', 'lightning', 'old age', 'congenital', 'poison', 'animals', 'blows'];
-const AGES: [string, number, number][] = [['under 30 days', 0, 30 / 365], ['30 days–1', 30 / 365, 1], ['1–2.5', 1, 2.5], ['2.5–15', 2.5, 15], ['15 and over', 15, 999]];
+// Ages are in the model's years, 48 real days each (config.time.daysPerYear); days are real (DESIGN.md §1.1). As first
+// written (before the read, 2026-12-29) the bins took a year as 365 days, so "under 30 days" held only the first 3.9 real
+// days and the newborns' hours were 7.6 times too many; both are printed, the preregistration's words scored (D-157).
+const DAYS = defaultConfig().time.daysPerYear;
+const AGES: [string, number, number][] = [['under 30 days', 0, 30 / DAYS], ['30 days–1', 30 / DAYS, 1], ['1–2.5', 1, 2.5], ['2.5–15', 2.5, 15], ['15 and over', 15, 999]];
+const AGES_FIRST: [string, number, number][] = [['under 3.9 days', 0, 30 / 365], ['3.9 days–1', 30 / 365, 1], ['1–2.5', 1, 2.5], ['2.5–15', 2.5, 15], ['15 and over', 15, 999]];
 const f = (name: (typeof DEATH_F)[number]) => DEATH_F.indexOf(name);
 const median = (xs: number[]) => {
   if (xs.length === 0) return NaN;
@@ -37,10 +43,11 @@ for (const s of sited) {
 }
 
 // The rungs, pooled.
+const coldOf = new Map<string, number[][]>();
 for (const rung of ['warmth-0', 'whole']) {
   console.log(`\n## \`${rung}\`, ${sited.length} valleys pooled, four years each\n`);
-  console.log('| arm | born | died | births less deaths a village-year | dead of cold | under 30 days / 30 days–1 / 1–2.5 / 2.5–15 / 15+ | newborns dead of cold: median age, hours | their contact, mean of last 6 h | deaths by cause |');
-  console.log('|---|---|---|---|---|---|---|---|---|');
+  console.log('| arm | born | died | births less deaths a village-year | dead of cold | under 30 days / 30 days–1 / 1–2.5 / 2.5–15 / 15+ | as first coded: under 3.9 days / 3.9 days–1 / … | newborns (under 30 days) dead of cold: median age, real hours | their contact, mean of last 6 h | deaths by cause |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|');
   for (const arm of ['built', 'off']) {
     let born = 0;
     let died = 0;
@@ -58,9 +65,11 @@ for (const rung of ['warmth-0', 'whole']) {
       }
     }
     const groups = AGES.map(([, lo, hi]) => cold.filter((d) => d[f('age')] >= lo && d[f('age')] < hi).length);
-    const newborn = cold.filter((d) => d[f('age')] < 30 / 365);
+    const first = AGES_FIRST.map(([, lo, hi]) => cold.filter((d) => d[f('age')] >= lo && d[f('age')] < hi).length);
+    const newborn = cold.filter((d) => d[f('age')] < 30 / DAYS);
+    if (rung === 'warmth-0') coldOf.set(arm, cold);
     const causes = byCause.map((c, i) => (c > 0 && CAUSES[i] ? `${CAUSES[i]} ${c}` : '')).filter(Boolean).join(', ');
-    console.log(`| ${arm} | ${born} | ${died} | ${fx((born - died) / (4 * sited.length))} | ${cold.length} | ${groups.join(' / ')} | ${fx(median(newborn.map((d) => d[f('age')] * 365 * 24)), 1)} | ${fx(mean(newborn.map((d) => d[f('contactMean6h')])), 3)} | ${causes} |`);
+    console.log(`| ${arm} | ${born} | ${died} | ${fx((born - died) / (4 * sited.length))} | ${cold.length} | ${groups.join(' / ')} | ${first.join(' / ')} | ${fx(median(newborn.map((d) => d[f('age')] * DAYS * 24)), 1)} | ${fx(mean(newborn.map((d) => d[f('contactMean6h')])), 3)} | ${causes} |`);
   }
   console.log('\nBy valley (births less deaths a village-year; dead of cold under 1):\n');
   console.log(`| arm | ${sited.join(' | ')} |`);
@@ -95,4 +104,18 @@ for (const arm of ['built', 'off']) {
     there += r.there;
   }
   console.log(`| ${arm} | ${born} | ${died} | ${cold} | ${there} |`);
+}
+
+// Added after the predictions (2026-12-29, D-157): the dead of cold in `warmth-0` by age, with their size and cover.
+console.log('\n## Added after: the dead of cold in `warmth-0` by age (real days lived), size and cover\n');
+console.log('| arm | age | n | real days lived, median (range) | fat + lean kg, median (range) | covered, mean of last 6 h | none against them in last 6 h |');
+console.log('|---|---|---|---|---|---|---|');
+for (const arm of ['built', 'off']) {
+  for (const [name, lo, hi] of AGES) {
+    const g = (coldOf.get(arm) ?? []).filter((d) => d[f('age')] >= lo && d[f('age')] < hi);
+    if (g.length === 0) continue;
+    const days = g.map((d) => d[f('age')] * DAYS);
+    const kg = g.map((d) => d[f('fatKg')] + d[f('leanKg')]);
+    console.log(`| ${arm} | ${name} | ${g.length} | ${fx(median(days), 1)} (${fx(Math.min(...days), 1)}–${fx(Math.max(...days), 1)}) | ${fx(median(kg), 2)} (${fx(Math.min(...kg), 1)}–${fx(Math.max(...kg), 1)}) | ${fx(mean(g.map((d) => d[f('contactMean6h')])), 3)} | ${g.filter((d) => d[f('contactAny6h')] === 0).length} |`);
+  }
 }
