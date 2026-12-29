@@ -1,0 +1,26 @@
+{
+ "perMachine": 2,
+ "atOnce": 2,
+ "minutes": 150,
+ "commands": [
+  "experiments/P4-held-cover/held.ts 1091 built",
+  "experiments/P4-held-cover/held.ts 1091 off",
+  "experiments/P4-held-cover/held.ts 1092 built",
+  "experiments/P4-held-cover/held.ts 1092 off",
+  "experiments/P4-held-cover/held.ts 1093 built",
+  "experiments/P4-held-cover/held.ts 1093 off",
+  "experiments/P4-held-cover/held.ts 1094 built",
+  "experiments/P4-held-cover/held.ts 1094 off",
+  "experiments/P4-held-cover/held.ts 1095 built",
+  "experiments/P4-held-cover/held.ts 1095 off",
+  "experiments/P4-held-cover/held.ts 1096 built",
+  "experiments/P4-held-cover/held.ts 1096 off",
+  "experiments/P4-held-cover/held.ts 1097 built",
+  "experiments/P4-held-cover/held.ts 1097 off",
+  "experiments/P4-held-cover/held.ts 1098 built",
+  "experiments/P4-held-cover/held.ts 1098 off"
+ ],
+ "keep": [
+  "experiments/P4-held-cover/out"
+ ]
+}
