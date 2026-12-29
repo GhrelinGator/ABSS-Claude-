@@ -6,22 +6,22 @@ Made by `analyse.ts` from `warm.ts`'s JSON: valleys 1001, 1002, 1003, 1004, 1005
 
 | run | hash | the ladder's | equal | choices recomputed | acts checked | seconds |
 |---|---|---|---|---|---|---|
-| valley 1001 whole | bd4a8738ca11acca5c27e0e360dd3bd9 | – | – | 622578 | 622578 | 885 |
-| valley 1001 warmth-0 | 1d9a3263c261a972e27af3a50d3fd1b5 | – | – | 592811 | 592811 | 885 |
-| valley 1002 whole | c87698685ac0a4a86c2230cf46e22474 | – | – | 592997 | 592997 | 705 |
-| valley 1002 warmth-0 | c4e9a735e9cb30cb86893e787fe20e2f | – | – | 580344 | 580344 | 705 |
-| valley 1003 whole | 0da4de39018506309cbdf3af91c696e6 | – | – | 536251 | 536251 | 398 |
-| valley 1003 warmth-0 | a0bbb3c8b66576a44be867b6b02dbcb5 | – | – | 534728 | 534728 | 398 |
-| valley 1004 whole | 2ca378114bb65d18eb67cb58983a04e9 | – | – | 570027 | 570027 | 405 |
-| valley 1004 warmth-0 | c6315ad0fa91fc761384f21140e07fd1 | – | – | 506646 | 506646 | 405 |
-| valley 1005 whole | 01c47f431654d1de36947da029512604 | – | – | 500265 | 500265 | 935 |
-| valley 1005 warmth-0 | e29641f94eb4a8958066141b414d56a6 | – | – | 428489 | 428489 | 935 |
-| valley 1006 whole | 26946f5bdc82d83463df401c27c76aa5 | – | – | 492516 | 492516 | 697 |
-| valley 1006 warmth-0 | 2fd8aa89a82fd690d0ce149fb70d242e | – | – | 465880 | 465880 | 697 |
-| valley 1007 whole | 70df017182f434d3db437769cb3f32a8 | – | – | 516646 | 516646 | 678 |
-| valley 1007 warmth-0 | 8bbd2fd1d78f91c66612704b690b6787 | – | – | 450076 | 450076 | 678 |
-| valley 1008 whole | 9f86af45184a5e549c54e7c945bc0edf | – | – | 550778 | 550778 | 742 |
-| valley 1008 warmth-0 | cafba138535376a663b95f1dae6d7048 | – | – | 479493 | 479493 | 742 |
+| valley 1001 whole | bd4a8738ca11acca5c27e0e360dd3bd9 | bd4a8738ca11acca5c27e0e360dd3bd9 | yes | 622578 | 622578 | 885 |
+| valley 1001 warmth-0 | 1d9a3263c261a972e27af3a50d3fd1b5 | 1d9a3263c261a972e27af3a50d3fd1b5 | yes | 592811 | 592811 | 885 |
+| valley 1002 whole | c87698685ac0a4a86c2230cf46e22474 | c87698685ac0a4a86c2230cf46e22474 | yes | 592997 | 592997 | 705 |
+| valley 1002 warmth-0 | c4e9a735e9cb30cb86893e787fe20e2f | c4e9a735e9cb30cb86893e787fe20e2f | yes | 580344 | 580344 | 705 |
+| valley 1003 whole | 0da4de39018506309cbdf3af91c696e6 | 0da4de39018506309cbdf3af91c696e6 | yes | 536251 | 536251 | 398 |
+| valley 1003 warmth-0 | a0bbb3c8b66576a44be867b6b02dbcb5 | a0bbb3c8b66576a44be867b6b02dbcb5 | yes | 534728 | 534728 | 398 |
+| valley 1004 whole | 2ca378114bb65d18eb67cb58983a04e9 | 2ca378114bb65d18eb67cb58983a04e9 | yes | 570027 | 570027 | 405 |
+| valley 1004 warmth-0 | c6315ad0fa91fc761384f21140e07fd1 | c6315ad0fa91fc761384f21140e07fd1 | yes | 506646 | 506646 | 405 |
+| valley 1005 whole | 01c47f431654d1de36947da029512604 | 01c47f431654d1de36947da029512604 | yes | 500265 | 500265 | 935 |
+| valley 1005 warmth-0 | e29641f94eb4a8958066141b414d56a6 | e29641f94eb4a8958066141b414d56a6 | yes | 428489 | 428489 | 935 |
+| valley 1006 whole | 26946f5bdc82d83463df401c27c76aa5 | 26946f5bdc82d83463df401c27c76aa5 | yes | 492516 | 492516 | 697 |
+| valley 1006 warmth-0 | 2fd8aa89a82fd690d0ce149fb70d242e | 2fd8aa89a82fd690d0ce149fb70d242e | yes | 465880 | 465880 | 697 |
+| valley 1007 whole | 70df017182f434d3db437769cb3f32a8 | 70df017182f434d3db437769cb3f32a8 | yes | 516646 | 516646 | 678 |
+| valley 1007 warmth-0 | 8bbd2fd1d78f91c66612704b690b6787 | 8bbd2fd1d78f91c66612704b690b6787 | yes | 450076 | 450076 | 678 |
+| valley 1008 whole | 9f86af45184a5e549c54e7c945bc0edf | 9f86af45184a5e549c54e7c945bc0edf | yes | 550778 | 550778 | 742 |
+| valley 1008 warmth-0 | cafba138535376a663b95f1dae6d7048 | cafba138535376a663b95f1dae6d7048 | yes | 479493 | 479493 | 742 |
 | kept 1065 | 1c11fb8f4e64352c08afd617a6496875 | (= bare, checked in the run) | yes | 168166 | 168166 | 73 |
 | kept 1066 | 734088b5d3cf96a0a01f53eb89634657 | (= bare, checked in the run) | yes | 167237 | 167237 | 71 |
 | kept 1067 | 6ac19a3a12c05a76af9a758c7ed465fb | (= bare, checked in the run) | yes | 167456 | 167456 | 41 |
@@ -36,21 +36,23 @@ Made by `analyse.ts` from `warm.ts`'s JSON: valleys 1001, 1002, 1003, 1004, 1005
 | | whole | warmth-0 | kept world |
 |---|---|---|---|
 | starvation | 0 | 0 | 1 |
-| heat | 0 | 3 | 1 |
-| cold | 0 | 37 | 40 |
+| heat | 2 | 3 | 1 |
+| cold | 0 | 43 | 40 |
 | infection | 0 | 0 | 9 |
-| old age | 4 | 6 | 3 |
-| congenital | 2 | 1 | 0 |
-| poison | 1 | 3 | 13 |
+| old age | 4 | 4 | 3 |
+| congenital | 1 | 0 | 0 |
+| poison | 0 | 0 | 13 |
 | animals | 0 | 0 | 202 |
 | blows | 0 | 0 | 9 |
 | all | 7 | 50 | 278 |
 
-**warmth-0: 37 dead of cold.** Under 1: 28; 1–2.5: 6; 2.5–15: 3; 15 and over: 0 (under 2.5: 92%).
-- Between 19:00 and 07:00: 97%; by hour: 2 7 6 3 4 1 0 0 0 0 0 0 0 0 0 0 0 1 0 1 2 1 3 6 (0 to 23 h).
-- In the cooler half of the year (eighths 4, 5, 6, 7 by night air at sleepers): 32%; by eighth: 6 5 6 8 2 2 5 3.
-- Asleep at death: 24%; median air 11.1 °C, radiant 7.4, wind 1.0 m/s; rain over 0: 43%; median distance from home 23 m.
-- Under 2.5 (34): mother alive 100%, within 1 m of her 88%; contact over the 6 hours before, mean share 0.238, never in contact 0%; median lean 2.6 kg, fat 0.39 kg; median age 0.01 years.
+The first death of 10 village runs was filed by the instrument under a cause the raising years had counted, and is mended from the year log (D-154); every count above equals the year log's.
+
+**warmth-0: 43 dead of cold.** Under 1: 34; 1–2.5: 6; 2.5–15: 3; 15 and over: 0 (under 2.5: 93%).
+- Between 19:00 and 07:00: 98%; by hour: 3 7 8 3 6 1 0 0 0 0 0 0 0 0 0 0 0 1 0 1 2 2 3 6 (0 to 23 h).
+- In the cooler half of the year (eighths 4, 5, 6, 7 by night air at sleepers): 33%; by eighth: 10 5 6 8 2 3 5 4.
+- Asleep at death: 28%; median air 10.9 °C, radiant 7.3, wind 1.0 m/s; rain over 0: 44%; median distance from home 25 m.
+- Under 2.5 (40): mother alive 100%, within 1 m of her 88%; contact over the 6 hours before, mean share 0.236, never in contact 0%; median lean 2.8 kg, fat 0.38 kg; median age 0.02 years.
 - 2.5 and over (3): no contact in the 6 hours before 67%; median nearest person 321 m; median fat 0.58 kg, lean 8.4 kg; median age 3.7.
 
 **kept: 40 dead of cold.** Under 1: 4; 1–2.5: 0; 2.5–15: 0; 15 and over: 36 (under 2.5: 10%).
