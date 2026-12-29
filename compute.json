@@ -1,0 +1,26 @@
+{
+ "perMachine": 2,
+ "atOnce": 2,
+ "minutes": 150,
+ "commands": [
+  "experiments/P4-warmth/warm.ts village 1001",
+  "experiments/P4-warmth/warm.ts kept 1065",
+  "experiments/P4-warmth/warm.ts village 1002",
+  "experiments/P4-warmth/warm.ts kept 1066",
+  "experiments/P4-warmth/warm.ts village 1003",
+  "experiments/P4-warmth/warm.ts kept 1067",
+  "experiments/P4-warmth/warm.ts village 1004",
+  "experiments/P4-warmth/warm.ts kept 1068",
+  "experiments/P4-warmth/warm.ts village 1005",
+  "experiments/P4-warmth/warm.ts kept 1069",
+  "experiments/P4-warmth/warm.ts village 1006",
+  "experiments/P4-warmth/warm.ts kept 1070",
+  "experiments/P4-warmth/warm.ts village 1007",
+  "experiments/P4-warmth/warm.ts kept 1071",
+  "experiments/P4-warmth/warm.ts village 1008",
+  "experiments/P4-warmth/warm.ts kept 1072"
+ ],
+ "keep": [
+  "experiments/P4-warmth/out"
+ ]
+}
