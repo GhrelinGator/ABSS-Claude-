@@ -1,0 +1,18 @@
+{
+ "perMachine": 2,
+ "atOnce": 2,
+ "minutes": 330,
+ "commands": [
+  "experiments/P4-ladder/ladder.ts 1001",
+  "experiments/P4-ladder/ladder.ts 1002",
+  "experiments/P4-ladder/ladder.ts 1003",
+  "experiments/P4-ladder/ladder.ts 1004",
+  "experiments/P4-ladder/ladder.ts 1005",
+  "experiments/P4-ladder/ladder.ts 1006",
+  "experiments/P4-ladder/ladder.ts 1007",
+  "experiments/P4-ladder/ladder.ts 1008"
+ ],
+ "keep": [
+  "experiments/P4-ladder/out"
+ ]
+}
