@@ -199,6 +199,19 @@ test('wolves never attack a healthy lone adult; a lone child they run down; it d
   assert.equal(deaths[DeathCause.SHOCK], 0);
 });
 
+test('wolves take size from the body grown, not from what hunger leaves: a woman shrunk under 30 kg lean is left alone (T-053)', () => {
+  const sim = makeSim(7);
+  clearAnimals(sim);
+  const [x, y] = openPoint(sim, 500);
+  const woman = spawnWithBody(sim, x, y, HADZA_WOMAN);
+  // A quarter of the way to death by starvation and more: lean 28 kg of the 34 she grew to.
+  sim.state.agents.column<Float64Array>('leanKg').data[woman] = 28;
+  placeGroup(sim, AnimalKind.WOLF, x + 400, y, 5, 0.3);
+  stepSim(sim, 18);
+  assert.equal(counts(sim)[F.wolfAttacksPerson], 0, 'a starving adult is not small');
+  assert.ok(sim.state.agents.column<Float64Array>('leanKg').data[woman] < 30, 'she is still under 30 kg lean');
+});
+
 test('a hold kills by shock within the tick; a mauling leaves a fed adult alive a day later; a body in jaws does not walk', () => {
   const wounds: [number, keyof typeof ENCOUNTER][] = [];
   // ALIBI: test fixture: deals chosen animal wounds right after the animals run, as a landed attack would.

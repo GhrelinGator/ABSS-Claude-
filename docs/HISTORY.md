@@ -239,3 +239,8 @@ The world has land, water, weather, plants, animals, pathogens, materials and fi
 ### Older baselines
 
 **Founders' runs measure against `experiments/P4-need-context/logs/baseline-main.md`** (`main` since D-138, seeds 27–42 × three throws: 998 of 4,800 alive at day 48). Older baselines are from before 4.4m, each with its own ablation arm: R (rain water, seeds 11–26 × five throws, `experiments/P4-rain-water/logs/analysis.md`), L (4.4l, `experiments/P4-last-seen/logs/analysis.md`), T (5.4, `experiments/P5-transmission/logs/analysis.md`); thirsty choices in `experiments/P4-thirsty-choices/logs/analysis.md`, eaten ÷ spent in `experiments/P4-infant-warmth/logs/analysis-persist.md`; kept-world runs against `experiments/P5-kept-world/logs/analysis.md` (KL, KL0, KH, PL; `apart.ts`); newborns' runs against `experiments/P4-last-seen/logs/analysis-newborns.md` (arm A, and A0 = `main` before 4.4l; 4.4k's tables predate Phase 5; covers by script in `experiments/P4-infant-cover/logs/analysis.md`).
+
+## STATUS lines replaced by 4.6b (2026-12-28, D-151)
+
+- **Founders in the wild:** 2,086 of 4,800 alive at day 48 (seeds 123–138; 1,124 without the inborn pull). They die of animals (1,033), starvation (909) and thirst (674, of whom 484 never had water within reach in need); 28 of poison, 28 of cold, 18 of blows (`experiments/P4-swallowing/results.md`, D-143, D-145). They are within 150 m of anyone in 5.5% of hours. What was measured before (why they starve, thirst, never meet, bear no young that live) is in `HISTORY.md`, "STATUS as it stood on 2026-12-28".
+- Next action as it stood: 4.6b first (how often animals kill, at the source), then d, e, f, g, h.

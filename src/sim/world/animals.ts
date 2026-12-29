@@ -288,12 +288,15 @@ export const ENCOUNTER = {
   leastConcealed: 0.3,
   /** Metres walked in the last tick above which a person counts as moving. */
   movingFromM: 1,
-  /** A person of this lean mass or more counts as company for another, kg. */
+  /** A person of this grown lean mass (`leanBuiltKg`) or more counts as company for another, kg. */
   companyLeanKg: 20,
   /** Within this distance another person makes a person not alone, m: to a cat, to wolves. */
   catAloneM: 50,
   wolfAloneM: 100,
-  /** Wolves take a lone person only if smaller than this lean mass, kg, or with mobility under `lameBelow` (Linnell et al. 2002). */
+  /**
+   * Wolves take a lone person only if smaller than this grown lean mass, kg, or with mobility under `lameBelow`
+   * (Linnell et al. 2002: mainly children). Size is the lean a body has grown to, which hunger does not shrink (T-053).
+   */
   wolfPreyLeanKg: 30,
   lameBelow: 0.5,
   /** A landed attack holds with chance min(holdMost, H ÷ lean mass): H for a cat, and for each wolf in the pack, kg. */
@@ -960,6 +963,8 @@ export const animals: SystemDef = defineSystem({
     let personX: Float64Array = new Float64Array(0);
     let personY: Float64Array = new Float64Array(0);
     let personLean: Float64Array = new Float64Array(0);
+    /** A person's size as an animal sees it: the lean it has grown to (§3.12), not what hunger has left of it (T-053). */
+    let personSize: Float64Array = new Float64Array(0);
     let personMobility: Float64Array | null = null;
     let personMoved: Float64Array | null = null;
     let personIds: Uint32Array = new Uint32Array(0);
@@ -978,7 +983,7 @@ export const animals: SystemDef = defineSystem({
     /** Index the persons; returns how many there are. Nothing about persons runs when there are none. */
     function indexPersons(): number {
       personsN = 0;
-      if (agents.count === 0 || !agents.hasColumn('sex') || !agents.hasColumn('leanKg')) return 0;
+      if (agents.count === 0 || !agents.hasColumn('sex') || !agents.hasColumn('leanKg') || !agents.hasColumn('leanBuiltKg')) return 0;
       const hw = agents.highWater;
       if (personMask.length < hw) {
         let n = personMask.length;
@@ -996,6 +1001,7 @@ export const animals: SystemDef = defineSystem({
       personX = agents.column<Float64Array>('x').data;
       personY = agents.column<Float64Array>('y').data;
       personLean = agents.column<Float64Array>('leanKg').data;
+      personSize = agents.column<Float64Array>('leanBuiltKg').data;
       personMobility = agents.hasColumn('mobility') ? agents.column<Float64Array>('mobility').data : null;
       personMoved = agents.hasColumn(MOVED_TICK_COLUMN) ? agents.column<Float64Array>(MOVED_TICK_COLUMN).data : null;
       personIds = agents.id.data;
@@ -1018,7 +1024,7 @@ export const animals: SystemDef = defineSystem({
       const r = personGrid.result;
       for (let q = 0; q < n; q++) {
         const o = r[q];
-        if (o !== p && personLean[o] >= E.companyLeanKg) return false;
+        if (o !== p && personSize[o] >= E.companyLeanKg) return false;
       }
       return true;
     }
@@ -1039,7 +1045,7 @@ export const animals: SystemDef = defineSystem({
         const d = dx * dx + dy * dy;
         if (d > bestD || (d === bestD && p > best)) continue;
         // Mobility is 0 only before body.injury has first seen a body: that is not a limp.
-        if (wolf && !(personLean[p] < E.wolfPreyLeanKg || (personMobility !== null && personMobility[p] > 0 && personMobility[p] < E.lameBelow))) continue;
+        if (wolf && !(personSize[p] < E.wolfPreyLeanKg || (personMobility !== null && personMobility[p] > 0 && personMobility[p] < E.lameBelow))) continue;
         if (fireTooClose(kind, personX[p], personY[p]) >= 0) continue;
         if (!alone(p, wolf ? E.wolfAloneM : E.catAloneM)) continue;
         best = p;
