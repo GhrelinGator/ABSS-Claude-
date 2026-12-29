@@ -249,3 +249,10 @@ Phase 1.8's numbers come from these as remembered; check them before the ecology
 - **Falls under 1.5 m kill fewer than 0.48 children under 5 a million a year** (6 possible deaths among 2.5 million young children in California over 5 years; none reliably reported from day care; Chadwick et al. 2008, *Pediatrics*, [doi](https://doi.org/10.1542/peds.2007-2281)).
 - **So, for §5.8.4's 8 J a kg:** a fall's whole energy as a landed blow would kill a 12 kg toddler from 1.5 m (177 J against 21 + 96) and a 6 kg infant (88 J against 69), which falls almost never do; the head's own share of the fall's energy would not reach 21 J. These sources do not say which share a body takes, so they do not settle the number. The Blunt Criterion scales injuring energy by body mass to the third power and body-wall thickness (Sturdivan et al. 2004, [doi](https://doi.org/10.1097/01.ta.0000074108.36517.d4), the chest and abdomen, abstract only; its formula not read).
 - **How hard a blow at a person is, against a full swing:** nothing found in PubMed that measures it.
+
+## How much of a held newborn is covered? (read 2026-12-29 through PubMed and the web for 4.6d2, T-055; sources and quotes in `experiments/P4-held-cover/results.md`)
+
+- **Delanaud, Gossart, Leclercq & Libert 2023**, *Applied Sciences* 13:4412: a 1.5 kg newborn manikin prone on a heated mattress shaped like a mother's belly (skin-to-skin care): 0.195 of its surface in contact, a value defined for that manikin by Museux et al. 2008 (unread). The model's 19.5% for a body lying on another's front.
+- **Apedoh et al. 1999**, *Biomed Instrum Technol* 33:446: a term-newborn manikin reclining on a mattress, 10.4% in contact, 78% radiating. **Hey, Katz & O'Connell 1970**: about 10% on a mattress.
+- **Wheldon & Rutter 1982**, *Phys Med Biol* 27:285: 0.48 of a newborn manikin's skin exchanges radiation in a foetal posture, 0.76 spread out (not modelled; side item 43).
+- **Konner 2016** (quoting Konner 1972) and **Eaton, Shostak & Konner 1988**: !Kung newborns carried skin to skin "pressed against the mother's side", in contact most of the day, asleep with their mothers; no share of skin anywhere.
