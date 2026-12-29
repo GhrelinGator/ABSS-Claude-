@@ -1,0 +1,26 @@
+{
+ "perMachine": 2,
+ "atOnce": 2,
+ "minutes": 150,
+ "commands": [
+  "experiments/P4-village-thirst/thirst.ts 1001",
+  "experiments/P4-village-thirst/thirst.ts 1147",
+  "experiments/P4-village-thirst/thirst.ts 1002",
+  "experiments/P4-village-thirst/thirst.ts 1148",
+  "experiments/P4-village-thirst/thirst.ts 1003",
+  "experiments/P4-village-thirst/thirst.ts 1149",
+  "experiments/P4-village-thirst/thirst.ts 1004",
+  "experiments/P4-village-thirst/thirst.ts 1150",
+  "experiments/P4-village-thirst/thirst.ts 1005",
+  "experiments/P4-village-thirst/thirst.ts 1151",
+  "experiments/P4-village-thirst/thirst.ts 1006",
+  "experiments/P4-village-thirst/thirst.ts 1152",
+  "experiments/P4-village-thirst/thirst.ts 1007",
+  "experiments/P4-village-thirst/thirst.ts 1153",
+  "experiments/P4-village-thirst/thirst.ts 1008",
+  "experiments/P4-village-thirst/thirst.ts 1154"
+ ],
+ "keep": [
+  "experiments/P4-village-thirst/out"
+ ]
+}
