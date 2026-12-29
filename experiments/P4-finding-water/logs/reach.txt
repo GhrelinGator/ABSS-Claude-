@@ -1,0 +1,42 @@
+runs 32 (100 founders each, 48 days): alive at the end 1440, dead of thirst 605
+
+## 1. The last spell of the 605 dead of thirst
+days from a third to death: median 5.7
+real distance to water as it began, m: quartiles 752 / 1518 / 2729
+real water within 400 m at some choice: 73%; within 1 km 85%; within 2 km 93%
+choices 90530: in bright light 34%; mean range factor 0.34
+choices with water within 400 m and none seen 8%; within 400 m × the look's factor and none seen 0%
+saw water at some choice: 59% (nearest seen, median 18 m)
+water seen beyond reach: in 57% of spells, 4227 times, chosen 0; consume on it predicted a thirst change of -0.021 on average
+water at hand: 15% of spells, 419 times, chosen 0
+remembered water offered: 13% of spells (nearest median 4375 m), chosen 59 times
+had begun a drink at a third or more before this spell: 10%; this was the founder's first spell: 61%
+drinks begun in the spell: at hand 0, seen 0, remembered 59; walks toward water 4
+a sign (reed or greens) seen with no water in sight: 99% of spells
+  at those choices, the sign nearest water, to water, median 1840 m (quartiles 982–2971); the founder to water median 1840 m; a sign more than a cell (100 m) nearer water than the founder at 0% of them
+never saw water in it: 249, real distance as it began median 2080 m, quartiles 1151–3021; water within 400 m at some choice 34%
+saw water: 356, nearest seen median 18 m, within 2 m 25%, within 23 m 52%
+of choices with real water within 400 m, none seen at 62%
+swallowingPull: dead with water at hand median 0.74 (quartiles 0.53–1.05) (n 90); spells eased by a drink at hand median 1.06 (quartiles 0.77–1.32); all dead of thirst median 1.01 (quartiles 0.72–1.33); all spells eased median 0.98 (quartiles 0.69–1.28)
+needContext: dead of thirst median 1.06 (quartiles 0.79–1.32); spells eased median 1.02 (quartiles 0.69–1.31)
+
+## 2. Every spell of thirst (founders, from a third)
+eased: 4680, real distance as it began median 1134 m; saw water 51%; remembered offered 34%
+thirst: 605, real distance as it began median 1518 m; saw water 59%; remembered offered 13%
+other: 77, real distance as it began median 852 m; saw water 49%; remembered offered 16%
+end: 274, real distance as it began median 1051 m; saw water 43%; remembered offered 47%
+eased spells, the drink that ended them: at hand 24%, seen beyond reach 12%, remembered 19%, none (eased by food or water in food) 48%
+
+## 3. Drinks begun by founders, by thirst at the choice
+under 0.1: 8507 (64%); at hand 82%, seen 16%, remembered 2%; the cell remembered after 70%
+0.1 to a third: 2089 (16%); at hand 37%, seen 34%, remembered 29%; the cell remembered after 87%
+a third to two: 2108 (16%); at hand 33%, seen 21%, remembered 45%; the cell remembered after 94%
+two thirds up: 632 (5%); at hand 64%, seen 18%, remembered 18%; the cell remembered after 98%
+drinks in daylight: 6656; to the next look 2.3 ticks; cold 0.001 (begun deep: -0.021), thirst -0.151 (begun deep: -0.448, n 1566)
+drinks dim or dark: 6663; to the next look 1.8 ticks; cold 0.074 (begun deep: 0.024), thirst -0.118 (begun deep: -0.513, n 1163)
+founders who drank: 1779; first drink a sip 1094, deep 685; ever deep 1106 (sips before the first deep, mean 1.7)
+
+## 4. Spells after the founder had begun a drink at a third or more
+after a deep drink: 1857 spells; remembered water offered 80%, at a deep drink's place 79%; chosen 47%; drank there again 48%; ended eased 87%, dead of thirst 3%
+never a deep drink before: 1642 spells; remembered water offered 8%, at a deep drink's place 1%; chosen 2%; drank there again 0%; ended eased 84%, dead of thirst 11%
+first spells: 2137 spells; remembered water offered 8%, at a deep drink's place 0%; chosen 3%; drank there again 0%; ended eased 79%, dead of thirst 17%
