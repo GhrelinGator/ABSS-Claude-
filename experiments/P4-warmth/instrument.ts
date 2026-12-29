@@ -49,7 +49,7 @@ const SIX_H = 36;
 const fieldsOf = <T extends readonly string[]>(f: T) => Object.fromEntries(f.map((k, i) => [k, i])) as Record<T[number], number>;
 const ch8 = (p: string) => Array.from({ length: CHANNELS }, (_, c) => `${p}${c}`);
 
-export const TICK_F = ['ticks', 'asleep', 'shiverKcal', 'cold', 'coreBelow35'] as const;
+export const TICK_F = ['ticks', 'asleep', 'shiverKcal', 'cold', 'coreBelow35', 'coldAsleep', 'shiverKcalAsleep'] as const;
 export const SEASON_F = ['ticks', 'contact', 'shiverKcal', 'cold'] as const;
 export const AIR_F = ['n', 'air', 'radiant', 'wind', 'rain'] as const;
 export const REST_F = [
@@ -513,6 +513,10 @@ export function createInstrument(sim: Sim, fromTick: number, home: [number, numb
       tickAgg[t + TK.shiverKcal] += kcal;
       tickAgg[t + TK.cold] += dr[COLD];
       if (core[s] < 35) tickAgg[t + TK.coreBelow35] += 1;
+      if (asleep) {
+        tickAgg[t + TK.coldAsleep] += dr[COLD];
+        tickAgg[t + TK.shiverKcalAsleep] += kcal;
+      }
       const o = ((g * 8 + part) * 2 + night) * SEASON_F.length;
       seasonAgg[o + SE.ticks] += 1;
       if (c >= 0.005) seasonAgg[o + SE.contact] += 1;

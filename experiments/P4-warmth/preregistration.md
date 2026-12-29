@@ -35,3 +35,5 @@ On the ladder (`experiments/P4-ladder/`, 2026-12-28) a village without the scrip
 ## Limits, said before
 
 Contact as built counts bodies within 0.5 m, and persons are points, so "against someone" is "at the same spot". The script places infants under 2.5 on their mothers each tick and sets everyone down at dusk at random within 40 m of home. One throw of the dice a valley. Lessons a sleep teaches are shared out among the keys present by their variances; the instrument reads keys, not why a key holds what it holds.
+
+*Amended 2026-12-29, before any village or kept-world result was read (the first send was cancelled while queued):* the per-tick grid also sums the cold drive and shivering over sleepers alone, since prediction 4 is about sleepers and those awake at night are walking and mostly alone. Nothing else changed.
