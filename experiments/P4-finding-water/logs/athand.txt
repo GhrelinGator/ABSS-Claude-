@@ -1,0 +1,13 @@
+seeds 1131, 1132, 1134, 1140: 583 choices at a thirst of a third or more with water within 2 m
+the drink's chance at the softmax: mean 0.232; under 1% at 410, over half at 134
+
+under 1% (410): thirst median 0.41
+  the drink: value by the drives -0.382, bonus 0.161, swallowing pull 0.167, in all -0.018 (medians)
+  the winner: value -0.036, bonus 0.061, innate 0.099, in all 0.229
+  the drink's prediction, mean: hunger 0.146, thirst -0.196, cold 0.145, heat -0.049, pain 0.003, fatigue 0.075, mating -0.001, separation 0.000
+  the drives, mean: hunger 0.48, thirst 0.45, cold 0.31, heat 0.00, pain 0.03, fatigue 0.62, mating 0.53, separation 0.00
+  the key (this water's class, consume) held in 252: now cold -0.003, later cold 0.062, now thirst -0.148, later thirst 0.001; the whole prediction there: cold 0.114, thirst -0.317
+  no key held (158): the whole prediction cold 0.194, thirst -0.003
+  winners: CONSUME nut, bearing 210; EXPLORE kind 8 66; MATE kind 2 29; SLEEP kind 8 18; PICK_UP wood, small 12; DROP wood, small 12
+
+1% or more (173): the drink's prediction, mean: cold 0.082, thirst -0.101; drives cold 0.16, thirst 0.58
