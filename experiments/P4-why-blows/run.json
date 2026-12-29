@@ -1,0 +1,1 @@
+{"commands": ["experiments/P4-why-blows/blows.ts village 1001", "experiments/P4-why-blows/blows.ts village 1002", "experiments/P4-why-blows/blows.ts village 1003", "experiments/P4-why-blows/blows.ts village 1004", "experiments/P4-why-blows/blows.ts village 1007"], "keep": ["experiments/P4-why-blows/out"], "perMachine": 1, "atOnce": 1, "minutes": 90}
